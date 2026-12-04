@@ -54,6 +54,7 @@ from curated_content import (  # noqa: E402
     INTERNATIONAL_ORGS,
     LANGUAGES_CATALOG,
     LIMITED_RECOGNITION,
+    MEDIA_COMMONS_FILES,
     MEDIA_PHOTO_OVERRIDES,
     NO_AIRPORT_NOTES,
     NON_CAPITAL_LARGEST_CITIES,
@@ -1968,6 +1969,7 @@ def run_refresh(
         if show.get("commonsFile")
     ]
     tv_commons_urls = fetch_wikipedia_file_thumbs(tv_commons_files, width=800)
+    media_commons_urls = fetch_wikipedia_file_thumbs(list(MEDIA_COMMONS_FILES.values()), width=800)
     for cc, (cname, csym) in sorted(all_currency_meta.items()):
         c_wiki = CURRENCY_WIKI_PHOTOS.get(cc) or cname
         c_ph = wiki_photos.get(c_wiki) or wiki_photos.get(cname) or {}
@@ -2397,15 +2399,20 @@ def run_refresh(
             for item in items:
                 copy = dict(item)
                 raw_w = copy.pop("_wiki", None)
-                override_w = MEDIA_PHOTO_OVERRIDES.get(copy["name"])
-                wt = override_w or raw_w or resolve_media_wiki_title(copy["name"])
-                ph = wiki_photos.get(wt) or (wiki_photos.get(raw_w) if raw_w else None)
-                if ph:
-                    copy["photoUrl"] = ph.get("url")
-                    copy["sourceUrl"] = ph.get("sourceUrl")
+                cf = MEDIA_COMMONS_FILES.get(copy["name"])
+                if cf and media_commons_urls.get(cf):
+                    copy["photoUrl"] = media_commons_urls[cf]
+                    copy["sourceUrl"] = f"https://commons.wikimedia.org/wiki/{urllib.parse.quote(cf.replace(' ', '_'))}"
                 else:
-                    copy["photoUrl"] = copy.get("photoUrl")
-                    copy["sourceUrl"] = copy.get("sourceUrl") or f"https://en.wikipedia.org/wiki/{urllib.parse.quote(wt.replace(' ', '_'))}"
+                    override_w = MEDIA_PHOTO_OVERRIDES.get(copy["name"])
+                    wt = override_w or raw_w or resolve_media_wiki_title(copy["name"])
+                    ph = wiki_photos.get(wt) or (wiki_photos.get(raw_w) if raw_w else None)
+                    if ph:
+                        copy["photoUrl"] = ph.get("url")
+                        copy["sourceUrl"] = ph.get("sourceUrl")
+                    else:
+                        copy["photoUrl"] = copy.get("photoUrl")
+                        copy["sourceUrl"] = copy.get("sourceUrl") or f"https://en.wikipedia.org/wiki/{urllib.parse.quote(wt.replace(' ', '_'))}"
                 enriched.append(copy)
             return enriched
 
@@ -2759,7 +2766,7 @@ def run_refresh(
 
     manifest = {
         "appName": "AtlasQuest World Explorer",
-        "schemaVersion": "1.12",
+        "schemaVersion": "1.13",
         "lastRefreshedAt": now_iso,
         "nextScheduledRefresh": next_iso,
         "refreshSchedule": schedule_label,

@@ -30,7 +30,12 @@ from .languages_catalog import (
     LANGUAGES_CATALOG,
     infer_language_family,
 )
-from .media_queries import MEDIA_PHOTO_OVERRIDES, SPECIAL_ANTHEMS, resolve_media_wiki_title
+from .media_queries import (
+    MEDIA_COMMONS_FILES,
+    MEDIA_PHOTO_OVERRIDES,
+    SPECIAL_ANTHEMS,
+    resolve_media_wiki_title,
+)
 from .recognition_and_airports import (
     EXPLICIT_AIRPORTS,
     LIMITED_RECOGNITION,
