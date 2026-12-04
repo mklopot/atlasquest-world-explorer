@@ -16,8 +16,8 @@ import {
   formatPopulation,
   formatPopulationExact,
   formatUsdPerCapita,
-} from './formatters.js?v=1.7.0';
-import { buildCountryQuiz } from './quiz.js?v=1.7.0';
+} from './formatters.js?v=1.8.0';
+import { buildCountryQuiz } from './quiz.js?v=1.8.0';
 
 // Shared audio playback state so switching countries or playing another clip stops the previous one cleanly
 let activeAudio = null;
@@ -439,13 +439,6 @@ export function renderCountryPanel({
         <div class="currency-ppp-note">Approximate everyday prices estimated from World Bank cost-of-living data &amp; live exchange rates.</div>
       </div>
     `;
-  } else {
-    buyingPowerHtml = `
-      <div class="currency-bp-box">
-        <div class="currency-bp-head"><span>🛒 Everyday Buying Power</span></div>
-        <p class="currency-bp-text" style="margin:0;">Everyday shop price surveys aren't published separately for ${escapeHtml(country.name)}; prices generally reflect regional trade and import costs.</p>
-      </div>
-    `;
   }
 
   const invRate = curRate && curRate > 0 ? 1 / curRate : null;
@@ -527,7 +520,7 @@ export function renderCountryPanel({
       .join('');
 
     automotiveSectionHtml = `
-      <section id="sec-auto" class="fact-section">
+      <div id="sec-auto" style="margin-top: 18px;">
         <h2 class="section-heading"><span class="sec-emoji">🚗</span> Automotive Industry &amp; Cars Produced</h2>
         <div class="auto-card">
           <p class="auto-summary">${escapeHtml(auto.summary || '')}</p>
@@ -543,9 +536,35 @@ export function renderCountryPanel({
             ${carsGridHtml}
           </div>
         </div>
-      </section>
+      </div>
     `;
   }
+
+  // Optional Popular Children's TV Programs card (ONLY rendered for countries with curated kids' TV shows)
+  const tvShows = Array.isArray(country.childrensTv) ? country.childrensTv : [];
+  const childrensTvHtml = tvShows.length > 0
+    ? `
+        <h2 id="sec-tv" class="section-heading" style="margin-top: 18px;"><span class="sec-emoji">📺</span> Popular Children&rsquo;s TV Programs</h2>
+        <div class="tv-card-wrap">
+          <div class="photo-grid">
+            ${tvShows
+              .map((show) =>
+                renderPhotoCard({
+                  url: show.photoUrl,
+                  title: show.name,
+                  subtitle: show.note,
+                  badge: show.years || 'Kids TV',
+                  badgeClass: 'badge-tv',
+                  caption: `${show.name}${show.years ? ` (${show.years})` : ''} — ${show.note}`,
+                  sourceUrl: show.sourceUrl,
+                  emojiFallback: '📺',
+                })
+              )
+              .join('')}
+          </div>
+        </div>
+      `
+    : '';
 
   // Cities & Iconic View photo gallery
   const capPhoto = country.capital?.photo || {};
@@ -660,12 +679,13 @@ export function renderCountryPanel({
       <button class="sec-pill" data-jump="sec-intro">📖 Overview</button>
       <button class="sec-pill" data-jump="sec-overview">📊 Facts</button>
       <button class="sec-pill" data-jump="sec-currency">💵 Currency</button>
-      ${automotiveSectionHtml ? '<button class="sec-pill" data-jump="sec-auto">🚗 Cars</button>' : ''}
       <button class="sec-pill" data-jump="sec-civics">🏛️ Gov</button>
       <button class="sec-pill" data-jump="sec-orgs">🌐 Alliances</button>
       <button class="sec-pill" data-jump="sec-cities">✈️ Cities</button>
       <button class="sec-pill" data-jump="sec-nature">🌿 Wildlife</button>
       <button class="sec-pill" data-jump="sec-culture">⭐ People &amp; Culture</button>
+      ${childrensTvHtml ? '<button class="sec-pill" data-jump="sec-tv">📺 Kids TV</button>' : ''}
+      ${automotiveSectionHtml ? '<button class="sec-pill" data-jump="sec-auto">🚗 Cars</button>' : ''}
       <button class="sec-pill" data-jump="sec-history">📜 History</button>
       <button class="sec-pill quiz-pill" data-jump="sec-quiz">⚡ Quiz</button>
     </nav>
@@ -724,8 +744,6 @@ export function renderCountryPanel({
       </section>
 
       ${currencySectionHtml}
-
-      ${automotiveSectionHtml}
 
       <!-- 2. Head of State, System of Government + Explanation, International Organizations, Elevation -->
       <section id="sec-civics" class="fact-section">
@@ -900,6 +918,10 @@ export function renderCountryPanel({
             .join('')}
         </div>
 
+        ${childrensTvHtml}
+
+        ${automotiveSectionHtml}
+
         <h2 class="section-heading" style="margin-top: 18px;"><span class="sec-emoji">✨</span> Interesting Tidbits About Daily Life</h2>
         <ul class="tidbits-list">
           ${(country.wayOfLifeTidbits || [])
@@ -926,10 +948,19 @@ export function renderCountryPanel({
             .sort((a, b) => parseEventYearNum(a.year) - parseEventYearNum(b.year))
             .map(
               (ev) => `
-                <article class="timeline-event">
-                  <span class="timeline-year">${escapeHtml(ev.year)}</span>
-                  <h4 class="timeline-title">${escapeHtml(ev.title)}</h4>
-                  <p class="timeline-summary">${escapeHtml(ev.summary)}</p>
+                <article class="timeline-event${ev.photoUrl ? ' timeline-event-with-photo' : ''}">
+                  <div class="timeline-event-text">
+                    <span class="timeline-year">${escapeHtml(ev.year)}</span>
+                    <h4 class="timeline-title">${escapeHtml(ev.title)}</h4>
+                    <p class="timeline-summary">${escapeHtml(ev.summary)}</p>
+                  </div>
+                  ${
+                    ev.photoUrl
+                      ? `<div class="timeline-photo-wrap" data-lightbox-url="${escapeHtml(ev.photoUrl)}" data-lightbox-caption="${escapeHtml(`${ev.year} — ${ev.title}: ${ev.summary}`)}" data-lightbox-source="${escapeHtml(ev.sourceUrl || '')}" role="button" tabindex="0" aria-label="Enlarge historical photo: ${escapeHtml(ev.title)}">
+                           <img class="timeline-photo" src="${escapeHtml(ev.photoUrl)}" alt="${escapeHtml(ev.title)}" loading="lazy" referrerpolicy="no-referrer" />
+                         </div>`
+                      : ''
+                  }
                 </article>
               `
             )

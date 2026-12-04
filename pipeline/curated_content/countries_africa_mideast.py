@@ -394,7 +394,7 @@ CURATED_AFRICA_MIDEAST: dict[str, dict] = {
         "highestPoint": {"name": "Mount Ararat (Ağrı Dağı)", "meters": 5137},
         "lowestPoint": {"name": "Mediterranean & Black Seas (Sea Level)", "meters": 0},
         "biomes": ["mediterranean", "steppe", "alpine_mountains"],
-        "animals": ["turkish_van_wolf", "golden_eagle", "mediterranean_monk_seal"],
+        "animals": ["turkish_van_wolf", "golden_eagle", "wild_boar"],
         "crops": ["Hazelnuts (World's #1!)", "Cherries", "Figs", "Apricots", "Tea", "Wheat"],
         "famousPeople": [
             {"name": "Mustafa Kemal Atatürk", "role": "Founding President", "note": "Founded the modern Republic of Turkey in 1923, expanded public schools, and introduced women's voting rights in 1934."},
@@ -695,7 +695,7 @@ CURATED_AFRICA_MIDEAST: dict[str, dict] = {
         "highestPoint": {"name": "Mount Olympus (Troodos)", "meters": 1952},
         "lowestPoint": {"name": "Mediterranean Sea (Sea Level)", "meters": 0},
         "biomes": ["mediterranean", "alpine_mountains", "island_tropical"],
-        "animals": ["mediterranean_monk_seal", "green_sea_turtle", "flamingo"],
+        "animals": ["bottlenose_dolphin", "green_sea_turtle", "flamingo"],
         "crops": ["Olives", "Citrus Fruits", "Grapes", "Carob", "Potatoes", "Halloumi Dairy"],
         "famousPeople": [
             {"name": "Zeno of Citium", "role": "Ancient Philosopher", "note": "Born in Larnaca (ancient Citium) around 334 BCE; founded Stoicism, teaching calm wisdom and resilience!"},
@@ -731,7 +731,7 @@ CURATED_AFRICA_MIDEAST: dict[str, dict] = {
         "highestPoint": {"name": "Mount Selvili (Kyrenia Mountains)", "meters": 1024},
         "lowestPoint": {"name": "Mediterranean Sea (Sea Level)", "meters": 0},
         "biomes": ["mediterranean", "island_tropical", "alpine_mountains"],
-        "animals": ["green_sea_turtle", "mediterranean_monk_seal", "red_fox"],
+        "animals": ["green_sea_turtle", "bottlenose_dolphin", "red_fox"],
         "crops": ["Citrus Fruits", "Olives", "Carob", "Potatoes", "Grapes", "Barley"],
         "famousPeople": [
             {"name": "Rauf Denktaş", "role": "Political Leader", "note": "First president of the Turkish Republic of Northern Cyprus and longtime negotiator in Cyprus peace talks."},
@@ -801,7 +801,7 @@ CURATED_AFRICA_MIDEAST: dict[str, dict] = {
         "highestPoint": {"name": "Unnamed Hill (Eastern Plateau)", "meters": 805},
         "lowestPoint": {"name": "Sebjet Tah", "meters": -55},
         "biomes": ["hot_desert", "coral_reef"],
-        "animals": ["dromedary_camel", "fennec_fox", "mediterranean_monk_seal"],
+        "animals": ["dromedary_camel", "fennec_fox", "bottlenose_dolphin"],
         "crops": ["Dates (Oases)", "Barley", "Greenhouse Tomatoes", "Melons"],
         "famousPeople": [
             {"name": "Aminatou Haidar", "role": "Human Rights Activist", "note": "Recipient of the Right Livelihood Award ('Alternative Nobel') for peaceful advocacy of Sahrawi self-determination."},

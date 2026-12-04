@@ -65,7 +65,7 @@ INVENTION_AND_CULTURE_WIKI: dict[str, str] = {
     "Arepas, Bandeja Paisa & Fresh Fruit": "Arepa",
     "Cumbia & Vallenato Music": "Accordion",
     "Sombrero Vueltiao & Mochila Bags": "Sombrero vueltiao",
-    "Medellín Flower Festival": "Festival of the Flowers",
+    "Medellín Flower Festival": "Cattleya trianae",
     # --- Chile ---
     "Fog Catchers (Atrapanieblas)": "Fog collection",
     "World-Leading Astronomical Observatories": "Atacama Large Millimeter Array",
@@ -236,7 +236,7 @@ INVENTION_AND_CULTURE_WIKI: dict[str, str] = {
     "Matryoshka Nesting Dolls": "Matryoshka doll",
     "Classical Ballet & Saint Basil's Cathedral": "Saint Basil's Cathedral",
     # --- Japan ---
-    "Shinkansen (Bullet Train)": "Shinkansen",
+    "Shinkansen (Bullet Train)": "N700 Series Shinkansen",
     "QR Code & Emoji": "QR code",
     "Instant Ramen Noodles": "Instant noodles",
     "Blue LEDs & Portable Walkman": "Walkman",
@@ -255,7 +255,7 @@ INVENTION_AND_CULTURE_WIKI: dict[str, str] = {
     "Calligraphy & Ping-Pong (Table Tennis)": "Table tennis",
     # --- Taiwan ---
     "Bubble Tea (Boba)": "Bubble tea",
-    "Ultra-Tiny Microchip Manufacturing": "Semiconductor device fabrication",
+    "Ultra-Tiny Microchip Manufacturing": "Wafer (electronics)",
     "Modern Night Market Street Food Culture": "Night markets in Taiwan",
     "Beef Noodle Soup, Xiao Long Bao & Boba Tea": "Xiaolongbao",
     "Taipei 101": "Taipei 101",
@@ -413,7 +413,7 @@ INVENTION_AND_CULTURE_WIKI: dict[str, str] = {
     "Kente Cloth & Fantasy Coffins": "Kente cloth",
     "Kakum Rainforest Canopy Walk": "Kakum National Park",
     # --- South Africa ---
-    "First Human Heart Transplant & CT Scan Math": "CT scan",
+    "First Human Heart Transplant & CT Scan Math": "Radiology",
     "Kreepy Krauly Pool Cleaner & Pratley Putty": "Swimming pool",
     "Rooibos Herbal Tea": "Rooibos",
     "Braai (Barbecue), Bobotie & Bunny Chow": "Bobotie",
@@ -674,7 +674,7 @@ INVENTION_AND_CULTURE_WIKI: dict[str, str] = {
     "Cardiopad Medical Tablet (Arthur Zang)": "Electrocardiography",
     "M-Pesa Mobile Phone Banking (Kenya & East Africa)": "M-Pesa",
     "Lateen-Sail Swahili Dhows & Zipline Medical Drones": "Dhow",
-    "CT Medical Scanner (Allan Cormack) & First Heart Transplant (Christiaan Barnard)": "CT scan",
+    "CT Medical Scanner (Allan Cormack) & First Heart Transplant (Christiaan Barnard)": "Radiology",
     "Great Zimbabwe Mortarless Stone Walls & Eastgate Biomimicry Cooling": "Great Zimbabwe",
     "Cuneiform Script, The Wheel & The Phoenician Alphabet": "Cuneiform",
     "Pinhole Camera Optics (Ibn al-Haytham) & Crankshaft (Al-Jazari)": "Camera obscura",
@@ -683,7 +683,7 @@ INVENTION_AND_CULTURE_WIKI: dict[str, str] = {
     "Zero & Decimal Place Value (Aryabhata & Brahmagupta)": "Hindu–Arabic numeral system",
     "Chess (Chaturanga) & Wootz Crucible Steel": "Chess",
     "Papermaking (Cai Lun) & Magnetic Compass": "Compass",
-    "Shinkansen Bullet Train (Hideo Shima) & QR Codes (Masahiro Hara)": "Shinkansen",
+    "Shinkansen Bullet Train (Hideo Shima) & QR Codes (Masahiro Hara)": "N700 Series Shinkansen",
     "USB Flash Drive (Henn Tan & Pua Khein-Seng)": "USB flash drive",
     "Subak Cooperative Rice Terraces & Bamboo Incubator (Fe del Mundo)": "Subak (irrigation)",
     "Kuk Swamp Drainage Canals & Outrigger Sailing Canoes": "Outrigger canoe",
@@ -710,14 +710,14 @@ INVENTION_AND_CULTURE_WIKI: dict[str, str] = {
 SPECIAL_ANTHEMS: dict[str, dict] = {
     "XKX": {
         "name": "Europe (National Anthem of Kosovo)",
-        "audioUrl": "https://commons.wikimedia.org/wiki/Special:FilePath/National_anthem_of_Kosovo.ogg",
-        "pageUrl": "https://commons.wikimedia.org/wiki/File:National_anthem_of_Kosovo.ogg",
+        "audioUrl": "https://commons.wikimedia.org/wiki/Special:FilePath/National_Anthem_of_the_Republic_of_Kosovo.ogg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:National_Anthem_of_the_Republic_of_Kosovo.ogg",
         "wikiUrl": "https://en.wikipedia.org/wiki/Europe_(anthem)",
     },
     "SML": {
         "name": "Samo ku waar (Long Life with Peace)",
-        "audioUrl": "https://commons.wikimedia.org/wiki/Special:FilePath/Samo_ku_waar.ogg",
-        "pageUrl": "https://commons.wikimedia.org/wiki/File:Samo_ku_waar.ogg",
+        "audioUrl": "https://commons.wikimedia.org/wiki/Special:FilePath/Samo_ku_waar_-_Anthem_of_Somaliland_(Instrumental).ogg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Samo_ku_waar_-_Anthem_of_Somaliland_(Instrumental).ogg",
         "wikiUrl": "https://en.wikipedia.org/wiki/Samo_ku_waar",
     },
     "NCY": {
@@ -728,14 +728,14 @@ SPECIAL_ANTHEMS: dict[str, dict] = {
     },
     "PSE": {
         "name": "Fida'i (My Country)",
-        "audioUrl": "https://commons.wikimedia.org/wiki/Special:FilePath/Fida%27i.ogg",
-        "pageUrl": "https://commons.wikimedia.org/wiki/File:Fida%27i.ogg",
+        "audioUrl": None,
+        "pageUrl": "https://en.wikipedia.org/wiki/Fida%27i",
         "wikiUrl": "https://en.wikipedia.org/wiki/Fida%27i",
     },
     "ESH": {
         "name": "Yā Banīy As-Saharā (O Sons of the Sahara)",
-        "audioUrl": "https://commons.wikimedia.org/wiki/Special:FilePath/Ya_Baniy_As-Sahara.ogg",
-        "pageUrl": "https://commons.wikimedia.org/wiki/File:Ya_Baniy_As-Sahara.ogg",
+        "audioUrl": "https://commons.wikimedia.org/wiki/Special:FilePath/Yabaniy_es-sahara_SADR_anthem.ogg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Yabaniy_es-sahara_SADR_anthem.ogg",
         "wikiUrl": "https://en.wikipedia.org/wiki/Y%C4%81_Ban%C4%ABy_As-Sahar%C4%81",
     },
     "ATA": {
@@ -744,16 +744,22 @@ SPECIAL_ANTHEMS: dict[str, dict] = {
         "pageUrl": None,
         "wikiUrl": "https://en.wikipedia.org/wiki/Antarctic_Treaty_System",
     },
+    "UKR": {
+        "name": "Shche ne vmerla Ukrainy i slava, i volia",
+        "audioUrl": "https://commons.wikimedia.org/wiki/Special:FilePath/Ukrainian_National_Anthem_played_by_U.S._Navy_Band.mp3",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Ukrainian_National_Anthem_played_by_U.S._Navy_Band.mp3",
+        "wikiUrl": "https://en.wikipedia.org/wiki/State_Anthem_of_Ukraine",
+    },
     "CRM": {
         "name": "Disputed: Shche ne vmerla Ukrainy (Ukraine) / State Anthem of Russia (de facto)",
-        "audioUrl": "https://commons.wikimedia.org/wiki/Special:FilePath/Anthem_of_Ukraine_instrumental.oga",
-        "pageUrl": "https://commons.wikimedia.org/wiki/File:Anthem_of_Ukraine_instrumental.oga",
+        "audioUrl": "https://commons.wikimedia.org/wiki/Special:FilePath/Ukrainian_National_Anthem_played_by_U.S._Navy_Band.mp3",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:Ukrainian_National_Anthem_played_by_U.S._Navy_Band.mp3",
         "wikiUrl": "https://en.wikipedia.org/wiki/Crimea",
     },
     "PMR": {
         "name": "We Sing the Praises of Transnistria (De Facto Regional Anthem)",
-        "audioUrl": "https://commons.wikimedia.org/wiki/Special:FilePath/Transnistria_anthem_instrumental.ogg",
-        "pageUrl": "https://commons.wikimedia.org/wiki/File:Transnistria_anthem_instrumental.ogg",
+        "audioUrl": "https://commons.wikimedia.org/wiki/Special:FilePath/National_Anthem_of_Transnistria_(Instrumental).ogg",
+        "pageUrl": "https://commons.wikimedia.org/wiki/File:National_Anthem_of_Transnistria_(Instrumental).ogg",
         "wikiUrl": "https://en.wikipedia.org/wiki/Anthem_of_Transnistria",
     },
 }

@@ -666,7 +666,7 @@ CURATED_AMERICAS_EUROPE: dict[str, dict] = {
         "highestPoint": {"name": "Mount Teide (Canary Islands)", "meters": 3715},
         "lowestPoint": {"name": "Atlantic Ocean / Mediterranean Sea", "meters": 0},
         "biomes": ["mediterranean", "alpine_mountains", "temperate_forest"],
-        "animals": ["iberian_lynx", "golden_eagle", "mediterranean_monk_seal"],
+        "animals": ["iberian_lynx", "golden_eagle", "wild_boar"],
         "crops": ["Olives", "Oranges", "Grapes", "Almonds", "Tomatoes", "Saffron"],
         "famousPeople": [
             {"name": "Pablo Picasso", "role": "Artist", "note": "Co-founded Cubism and reshaped 20th-century painting with bold geometric masterpieces like 'Guernica.'"},
@@ -1060,7 +1060,7 @@ CURATED_AMERICAS_EUROPE: dict[str, dict] = {
         "highestPoint": {"name": "Mount Olympus", "meters": 2917},
         "lowestPoint": {"name": "Mediterranean Sea (Sea Level)", "meters": 0},
         "biomes": ["mediterranean", "alpine_mountains", "island_tropical"],
-        "animals": ["mediterranean_monk_seal", "golden_eagle", "green_sea_turtle"],
+        "animals": ["bottlenose_dolphin", "golden_eagle", "green_sea_turtle"],
         "crops": ["Olives", "Grapes", "Oranges", "Peaches", "Cotton", "Pistachios"],
         "famousPeople": [
             {"name": "Aristotle & Socrates", "role": "Ancient Philosophers", "note": "Taught critical thinking, logic, biology, and asking 'why?'—foundations of science and education today."},

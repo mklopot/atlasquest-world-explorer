@@ -35,11 +35,13 @@ from curated_content import (  # noqa: E402
     AUTOMOTIVE_INDUSTRY,
     BIOMES,
     CAPITAL_PHOTO_WIKI_OVERRIDES,
+    CHILDRENS_TV,
     CLDR_NAME_NORMALIZE,
     COUNTRY_BIOME_PHOTOS,
     COUNTRY_FOUNDING_EVENTS,
     COUNTRY_HISTORIES,
     COUNTRY_INVENTIONS,
+    COUNTRY_WILDLIFE_OVERRIDES,
     CURATED_COUNTRIES,
     CURATED_PERSON_WIKI_OVERRIDES,
     CURRENCY_COMMONS_FILES,
@@ -47,6 +49,7 @@ from curated_content import (  # noqa: E402
     EXPLICIT_AIRPORTS,
     FAMOUS_PEOPLE_EXTRA,
     HERITAGE_SPOKEN_LANGUAGES,
+    HISTORICAL_EVENT_WIKI_RULES,
     ICONIC_VIEWS,
     INTERNATIONAL_ORGS,
     LANGUAGES_CATALOG,
@@ -63,6 +66,7 @@ from curated_content import (  # noqa: E402
     build_founding_milestones,
     get_country_org_ids,
     infer_language_family,
+    resolve_historical_event_wiki,
     resolve_leader_titles,
     resolve_media_wiki_title,
 )
@@ -560,19 +564,53 @@ def fetch_wikipedia_pageimages(titles: list[str], thumb_size: int = 800) -> dict
             ptitle = page.get("title")
             thumb = page.get("thumbnail", {}).get("source")
             if ptitle and thumb:
-                # Skip SVG diagrams, flags, coats of arms, and locator maps when looking for real photographs
-                low = thumb.lower()
+                # Strictly reject SVG diagrams, GIF animations, flags, logos, infographics,
+                # maps, charts, collages/montages, banners, stamps, and entrance signs so
+                # every photo card displays a genuine photograph (never an infographic!).
+                fname_clean = urllib.parse.unquote(thumb.split("/")[-1].split("?")[0]).lower()
+                fname_safe = (
+                    fname_clean.replace("geograph.org.uk", "")
+                    .replace("maputo", "")
+                    .replace("photograph", "")
+                    .replace("montenegro", "")
+                )
                 if any(
-                    bad in low
+                    bad in fname_safe
                     for bad in (
                         ".svg",
+                        ".gif",
                         "flag_of_",
                         "coat_of_arms",
                         "emblem_of_",
                         "seal_of_",
+                        "logo",
                         "location_map",
                         "locator_map",
                         "orthographic_projection",
+                        "_map",
+                        "map_",
+                        "map.",
+                        "karte-",
+                        "carte_topographique",
+                        "geography",
+                        "infographic",
+                        "diagram",
+                        "drawing_of_",
+                        "illustration",
+                        "flowchart",
+                        "chart.",
+                        "_chart",
+                        "collage",
+                        "montage",
+                        "banner",
+                        "sign_at_entrance",
+                        "info_board",
+                        "screenshot",
+                        "title_card",
+                        "stamp_of_",
+                        "front_cover",
+                        "dust_jacket",
+                        "sketch_of_",
                     )
                 ):
                     continue
@@ -626,6 +664,109 @@ def fetch_wikipedia_file_thumbs(file_titles: list[str], width: int = 160) -> dic
             if cur in by_title:
                 results[orig] = by_title[cur]
         time.sleep(0.1)
+    return results
+
+
+def extract_commons_file_title(raw_url: str | None) -> str | None:
+    """Extract canonical 'File:Name.ext' from a Special:FilePath or upload.wikimedia.org URL."""
+    if not raw_url:
+        return None
+    u = raw_url.strip().split("?")[0]
+    if "/Special:FilePath/" in u:
+        fname = urllib.parse.unquote(u.split("/Special:FilePath/", 1)[1]).replace("_", " ").strip()
+        return f"File:{fname}" if fname else None
+    if "/wiki/File:" in u:
+        fname = urllib.parse.unquote(u.split("/wiki/File:", 1)[1]).replace("_", " ").strip()
+        return f"File:{fname}" if fname else None
+    if "upload.wikimedia.org/wikipedia/commons/" in u:
+        if "/transcoded/" in u:
+            # .../transcoded/a/ab/Name.ogg/Name.ogg.mp3 -> Name.ogg
+            parts = u.split("/transcoded/", 1)[1].split("/")
+            if len(parts) >= 3:
+                fname = urllib.parse.unquote(parts[2]).replace("_", " ").strip()
+                return f"File:{fname}" if fname else None
+        else:
+            fname = urllib.parse.unquote(u.rsplit("/", 1)[-1]).replace("_", " ").strip()
+            return f"File:{fname}" if fname else None
+    if u.lower().startswith("file:"):
+        return "File:" + u[5:].replace("_", " ").strip()
+    return None
+
+
+def fetch_commons_playable_audio(file_titles: list[str]) -> dict[str, tuple[str, str]]:
+    """Verify Wikimedia Commons audio files and resolve each to a cross-browser playable URL.
+
+    Prefers Wikimedia's official 'audio/mpeg' (.mp3) derivative transcode so Ogg/Flac
+    files play smoothly on Safari/iOS as well as Chrome/Firefox/Edge. Rejects missing
+    (404) files and non-browser formats like audio/midi (.mid).
+    Returns: original_file_title -> (playable_direct_https_url, commons_file_page_url)
+    """
+    unique_files = list(dict.fromkeys(f.strip() for f in file_titles if f and f.strip()))
+    results: dict[str, tuple[str, str]] = {}
+    batch_size = 35
+    commons_api = "https://commons.wikimedia.org/w/api.php"
+
+    for i in range(0, len(unique_files), batch_size):
+        batch = unique_files[i : i + batch_size]
+        params = urllib.parse.urlencode({
+            "action": "query",
+            "prop": "videoinfo",
+            "viprop": "url|mime|derivatives",
+            "redirects": "1",
+            "format": "json",
+            "titles": "|".join(batch),
+        })
+        try:
+            data = fetch_json(f"{commons_api}?{params}", timeout=30, retries=2)
+        except Exception as exc:
+            print(f"  [WARN] Commons audio verification batch {i // batch_size + 1} failed: {exc}")
+            continue
+
+        query = data.get("query", {})
+        norm_map = {n["from"]: n["to"] for n in query.get("normalized", [])}
+        redir_map = {r["from"]: r["to"] for r in query.get("redirects", [])}
+        resolved_by_title: dict[str, tuple[str, str]] = {}
+
+        for page in query.get("pages", {}).values():
+            if "missing" in page:
+                continue
+            ptitle = page.get("title")
+            vi_list = page.get("videoinfo") or []
+            if not ptitle or not vi_list:
+                continue
+            vi = vi_list[0]
+            mime = (vi.get("mime") or "").lower()
+            if not mime.startswith(("audio/", "application/ogg")) or "midi" in mime:
+                continue
+            orig_url = (vi.get("url") or "").split("?")[0]
+            if not orig_url:
+                continue
+
+            # Prefer official Wikimedia MP3 transcode (works on Safari, iOS, Chrome, Edge, Firefox)
+            playable_url = None
+            if mime == "audio/mpeg" or orig_url.lower().endswith(".mp3"):
+                playable_url = orig_url
+            else:
+                for deriv in vi.get("derivatives") or []:
+                    dtype = (deriv.get("type") or "").lower()
+                    dsrc = (deriv.get("src") or "").split("?")[0]
+                    if dsrc and ("mpeg" in dtype or dsrc.lower().endswith(".mp3")):
+                        playable_url = dsrc
+                        break
+                if not playable_url and mime in ("audio/wav", "audio/x-wav", "audio/ogg", "application/ogg", "audio/flac"):
+                    playable_url = orig_url
+
+            if playable_url:
+                clean_name = ptitle[5:] if ptitle.lower().startswith("file:") else ptitle
+                page_url = f"https://commons.wikimedia.org/wiki/File:{urllib.parse.quote(clean_name.replace(' ', '_'), safe='()_-.,\'')}"
+                resolved_by_title[ptitle] = (playable_url, page_url)
+
+        for orig in batch:
+            cur = norm_map.get(orig, orig)
+            cur = redir_map.get(cur, cur)
+            if cur in resolved_by_title:
+                results[orig] = resolved_by_title[cur]
+        time.sleep(0.12)
     return results
 
 
@@ -1536,6 +1677,12 @@ def run_refresh(
         for car in auto_doc.get("cars", []):
             if car.get("wikiTitle"):
                 photo_titles.append(car["wikiTitle"])
+    for tv_list in CHILDRENS_TV.values():
+        for show in tv_list:
+            if show.get("wikiTitle"):
+                photo_titles.append(show["wikiTitle"])
+    for _needle, hist_wiki in HISTORICAL_EVENT_WIKI_RULES:
+        photo_titles.append(hist_wiki)
     for inv_list in COUNTRY_INVENTIONS.values():
         for inv in inv_list:
             photo_titles.append(inv.get("wiki") or resolve_media_wiki_title(inv["name"]))
@@ -1718,6 +1865,30 @@ def run_refresh(
 
     # Include every catalog language + every dynamically discovered CLDR spoken language
     combined_lang_names = set(LANGUAGES_CATALOG.keys()) | set(all_spoken_lang_names.keys())
+    # Batch-verify ALL language audio & national anthem audio on Wikimedia Commons
+    # and resolve them to cross-browser MP3 / verified direct stream URLs!
+    all_audio_file_titles: list[str] = []
+    for lang_name in sorted(combined_lang_names):
+        linfo = LANGUAGES_CATALOG.get(lang_name)
+        af = (linfo.get("commonsAudio") or discovered_lang_audio.get(linfo.get("wiki") or lang_name)) if linfo else discovered_lang_audio.get(f"{lang_name} language")
+        if af:
+            all_audio_file_titles.append(af)
+    for sp_anth in SPECIAL_ANTHEMS.values():
+        ft = extract_commons_file_title(sp_anth.get("audioUrl"))
+        if ft:
+            all_audio_file_titles.append(ft)
+    for ent in entities:
+        iso3_a = ent["iso3"]
+        wd_a = wd_data.get(iso3_a, {})
+        prev_a = existing_countries.get(iso3_a, {})
+        for raw_u in (wd_a.get("anthemAudio"), prev_a.get("nationalAnthem", {}).get("audioUrl")):
+            ft = extract_commons_file_title(raw_u)
+            if ft:
+                all_audio_file_titles.append(ft)
+    all_audio_file_titles.append("File:La Marseillaise.ogg")
+    verified_audio_map = fetch_commons_playable_audio(all_audio_file_titles)
+    print(f"  Verified cross-browser playable Commons audio streams: {len(verified_audio_map)}")
+
     for lang_name in sorted(combined_lang_names):
         linfo = LANGUAGES_CATALOG.get(lang_name)
         if linfo:
@@ -1736,7 +1907,10 @@ def run_refresh(
             is_sign = "sign language" in lang_name.lower()
             greeting = None
             meaning = None
-        audio_url, audio_page_url = commons_file_to_urls(audio_file) if audio_file else (None, None)
+        if audio_file and audio_file in verified_audio_map:
+            audio_url, audio_page_url = verified_audio_map[audio_file]
+        else:
+            audio_url, audio_page_url = (None, None)
         shared_media["languages"][lang_name] = {
             "name": lang_name,
             "family": family,
@@ -1771,6 +1945,13 @@ def run_refresh(
             all_currency_meta.setdefault(cc.upper(), (cm.get("name") or cc.upper(), cm.get("symbol") or ""))
 
     currency_commons_urls = fetch_wikipedia_file_thumbs(list(CURRENCY_COMMONS_FILES.values()), width=800)
+    tv_commons_files = [
+        show["commonsFile"]
+        for shows in CHILDRENS_TV.values()
+        for show in shows
+        if show.get("commonsFile")
+    ]
+    tv_commons_urls = fetch_wikipedia_file_thumbs(tv_commons_files, width=800)
     for cc, (cname, csym) in sorted(all_currency_meta.items()):
         c_wiki = CURRENCY_WIKI_PHOTOS.get(cc) or cname
         c_ph = wiki_photos.get(c_wiki) or wiki_photos.get(cname) or {}
@@ -1949,18 +2130,21 @@ def run_refresh(
         iconic_entry = ICONIC_VIEWS.get(iso3) if same_as_cap else None
         lg_ph = wiki_photos.get(lg_wiki) or wiki_photos.get(country_wiki)
 
-        # If iconic view page lacked a clean photo, fall back to a curated in-country biome photo before capital photo
-        if same_as_cap and not is_clean_photo(lg_ph):
+        # If iconic view page lacked a clean photo (or matched the capital photo),
+        # try an unused curated in-country biome photo instead of duplicating the capital photo!
+        cap_norm_url = (cap_ph.get("url") or "").split("?")[0] if isinstance(cap_ph, dict) else ""
+        lg_norm_url = (lg_ph.get("url") or "").split("?")[0] if isinstance(lg_ph, dict) else ""
+        if same_as_cap and (not is_clean_photo(lg_ph) or (cap_norm_url and lg_norm_url == cap_norm_url)):
+            lg_ph = None
             for _b_id, (b_wiki_t, _b_loc) in COUNTRY_BIOME_PHOTOS.get(iso3, {}).items():
                 cand_ph = wiki_photos.get(b_wiki_t)
-                if is_clean_photo(cand_ph):
+                cand_norm = (cand_ph.get("url") or "").split("?")[0] if isinstance(cand_ph, dict) else ""
+                if is_clean_photo(cand_ph) and cand_norm != cap_norm_url:
                     lg_ph = cand_ph
                     break
-        if not is_clean_photo(lg_ph):
-            lg_ph = cap_ph
-
         if not is_clean_photo(cap_ph) and is_clean_photo(lg_ph):
             cap_ph = lg_ph
+            lg_ph = None
 
         cap_photo_obj = {
             "url": cap_ph.get("url") if isinstance(cap_ph, dict) else None,
@@ -2023,7 +2207,7 @@ def run_refresh(
                         }
                         break
 
-        animal_ids = cur.get("animals") or sub_prof["animals"]
+        animal_ids = COUNTRY_WILDLIFE_OVERRIDES.get(iso3) or cur.get("animals") or sub_prof["animals"]
         crops = cur.get("crops") or sub_prof["crops"]
         spoken_langs = spoken_langs_by_iso3.get(iso3) or [
             {"name": l, "status": "Official", "percent": None}
@@ -2182,14 +2366,24 @@ def run_refresh(
         org_ids = get_country_org_ids(iso3, bool(ent["unMember"]))
 
         # National Anthem (SPECIAL_ANTHEMS -> French DOM inheritance -> live Wikidata P85/P51 -> previous -> fallback)
+        # Every audioUrl is strictly verified against Wikimedia Commons & upgraded to cross-browser MP3!
+        def resolve_verified_anthem(raw_url: str | None) -> tuple[str | None, str | None]:
+            ft = extract_commons_file_title(raw_url)
+            if ft and ft in verified_audio_map:
+                return verified_audio_map[ft]
+            return None, None
+
         if iso3 in SPECIAL_ANTHEMS:
             national_anthem = dict(SPECIAL_ANTHEMS[iso3])
+            v_audio, v_page = resolve_verified_anthem(national_anthem.get("audioUrl"))
+            national_anthem["audioUrl"] = v_audio
+            if v_page:
+                national_anthem["pageUrl"] = v_page
         else:
             anth_name = wd.get("anthemName") or prev.get("nationalAnthem", {}).get("name")
-            anth_audio, anth_page = normalize_commons_audio_url(wd.get("anthemAudio"))
+            anth_audio, anth_page = resolve_verified_anthem(wd.get("anthemAudio"))
             if not anth_audio and prev.get("nationalAnthem", {}).get("audioUrl"):
-                anth_audio = prev["nationalAnthem"]["audioUrl"]
-                anth_page = prev["nationalAnthem"].get("pageUrl")
+                anth_audio, anth_page = resolve_verified_anthem(prev["nationalAnthem"]["audioUrl"])
             anth_wiki_title = wd.get("anthemWikiTitle")
             anth_wiki_url = (
                 f"https://en.wikipedia.org/wiki/{urllib.parse.quote(anth_wiki_title.replace(' ', '_'))}"
@@ -2198,9 +2392,11 @@ def run_refresh(
             )
             if french_dom and not anth_audio:
                 fra_wd = wd_data.get("FRA", {})
-                fra_audio, fra_page = normalize_commons_audio_url(fra_wd.get("anthemAudio"))
+                fra_audio, fra_page = resolve_verified_anthem(fra_wd.get("anthemAudio"))
+                if not fra_audio:
+                    fra_audio, fra_page = verified_audio_map.get("File:La Marseillaise.ogg", (None, None))
                 anth_name = "La Marseillaise (National Anthem of France)"
-                anth_audio = fra_audio or "https://commons.wikimedia.org/wiki/Special:FilePath/La_Marseillaise.ogg"
+                anth_audio = fra_audio
                 anth_page = fra_page or "https://commons.wikimedia.org/wiki/File:La_Marseillaise.ogg"
                 anth_wiki_url = "https://en.wikipedia.org/wiki/La_Marseillaise"
             if not anth_page:
@@ -2268,6 +2464,113 @@ def run_refresh(
                 "cars": enriched_cars,
             }
 
+        # Optional Children's TV Programs card (ONLY included for countries with curated kids' TV shows)
+        tv_raw = CHILDRENS_TV.get(iso3)
+        childrens_tv_list = None
+        if tv_raw:
+            enriched_tv = []
+            for show in tv_raw:
+                cf = show.get("commonsFile")
+                wt = show.get("wikiTitle") or show["name"]
+                lt = show.get("linkTitle") or wt
+                ph = wiki_photos.get(wt)
+                photo_url = (tv_commons_urls.get(cf) if cf else None) or (ph.get("url") if ph else None)
+                src_url = (
+                    f"https://commons.wikimedia.org/wiki/{urllib.parse.quote(cf.replace(' ', '_'))}"
+                    if cf and tv_commons_urls.get(cf)
+                    else f"https://en.wikipedia.org/wiki/{urllib.parse.quote(lt.replace(' ', '_'))}"
+                )
+                enriched_tv.append({
+                    "name": show["name"],
+                    "years": show.get("years"),
+                    "note": show["note"],
+                    "photoUrl": photo_url,
+                    "sourceUrl": src_url,
+                })
+            childrens_tv_list = enriched_tv
+
+        # Enrich Historical Events (majorEvents) with verified Wikimedia Commons photographs
+        enriched_events = []
+        for ev in major_events:
+            ev_copy = dict(ev)
+            ev_wiki = resolve_historical_event_wiki(iso3, ev_copy.get("title", ""), ev_copy.get("summary", ""))
+            ev_ph = wiki_photos.get(ev_wiki) if ev_wiki else None
+            if ev_ph and ev_ph.get("url"):
+                ev_copy["photoUrl"] = ev_ph["url"]
+                ev_copy["sourceUrl"] = ev_ph.get("sourceUrl") or f"https://en.wikipedia.org/wiki/{urllib.parse.quote(ev_wiki.replace(' ', '_'))}"
+            else:
+                ev_copy.pop("photoUrl", None)
+                ev_copy.pop("sourceUrl", None)
+            enriched_events.append(ev_copy)
+        major_events = enriched_events
+
+        # Strict In-Country Photo Deduplication: guarantee ZERO repeated photo URLs within the same country!
+        seen_country_urls: set[str] = set()
+
+        def claim_url(u: str | None) -> str | None:
+            if not u:
+                return None
+            norm = u.split("?")[0]
+            if norm in seen_country_urls:
+                return None
+            seen_country_urls.add(norm)
+            return u
+
+        cap_photo_obj["url"] = claim_url(cap_photo_obj.get("url"))
+        lg_photo_obj["url"] = claim_url(lg_photo_obj.get("url"))
+
+        # Reserve shared animal photos first (since they are canonical species photos)
+        for aid in animal_ids:
+            au = (shared_media["animals"].get(aid) or {}).get("photoUrl")
+            if au:
+                seen_country_urls.add(au.split("?")[0])
+
+        # Deduplicate country-specific biomePhotos against capital/iconic & other biomes
+        dedup_biome_photos: dict[str, dict] = {}
+        for bid in biome_ids:
+            bp = biome_photos.get(bid)
+            if bp and bp.get("url"):
+                kept = claim_url(bp["url"])
+                if kept:
+                    dedup_biome_photos[bid] = bp
+            else:
+                # Claim the fallback shared biome URL so later sections don't duplicate it
+                su = (shared_media["biomes"].get(bid) or {}).get("photoUrl")
+                if su:
+                    seen_country_urls.add(su.split("?")[0])
+        biome_photos = dedup_biome_photos
+
+        for person in famous_people:
+            if person.get("photoUrl"):
+                person["photoUrl"] = claim_url(person["photoUrl"])
+
+        if automotive_obj:
+            for car in automotive_obj.get("cars", []):
+                if car.get("photoUrl"):
+                    car["photoUrl"] = claim_url(car["photoUrl"])
+
+        if childrens_tv_list:
+            for show in childrens_tv_list:
+                if show.get("photoUrl"):
+                    show["photoUrl"] = claim_url(show["photoUrl"])
+
+        for inv in famous_inventions:
+            if inv.get("photoUrl"):
+                inv["photoUrl"] = claim_url(inv["photoUrl"])
+
+        for item in cultural_items:
+            if item.get("photoUrl"):
+                item["photoUrl"] = claim_url(item["photoUrl"])
+
+        for ev in major_events:
+            if ev.get("photoUrl"):
+                kept = claim_url(ev["photoUrl"])
+                if kept:
+                    ev["photoUrl"] = kept
+                else:
+                    ev.pop("photoUrl", None)
+                    ev.pop("sourceUrl", None)
+
         country_doc = {
             "iso3": iso3,
             "iso2": iso2,
@@ -2287,6 +2590,7 @@ def run_refresh(
             },
             "currency": currency_obj,
             "automotive": automotive_obj,
+            "childrensTv": childrens_tv_list,
             "nationalAnthem": national_anthem,
             "languages": [s["name"] for s in spoken_langs],
             "languagesSpoken": spoken_langs,
@@ -2376,7 +2680,7 @@ def run_refresh(
 
     manifest = {
         "appName": "AtlasQuest World Explorer",
-        "schemaVersion": "1.7",
+        "schemaVersion": "1.8",
         "lastRefreshedAt": now_iso,
         "nextScheduledRefresh": next_iso,
         "refreshSchedule": schedule_label,

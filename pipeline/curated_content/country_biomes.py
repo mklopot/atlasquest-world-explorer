@@ -80,7 +80,7 @@ COUNTRY_BIOME_PHOTOS: dict[str, dict[str, tuple[str, str]]] = {
         "fjords_coastal": ("Scottish Highlands", "Glacial Sea Lochs & Highlands, Scotland"),
     },
     "FRA": {
-        "temperate_forest": ("Forest of Fontainebleau", "Fontainebleau Forest, France"),
+        "temperate_forest": ("Vosges", "Vosges Woodlands, France"),
         "alpine_mountains": ("Mont Blanc", "French Alps"),
         "mediterranean": ("Calanques National Park", "Mediterranean Coast, Provence"),
     },
@@ -95,7 +95,7 @@ COUNTRY_BIOME_PHOTOS: dict[str, dict[str, tuple[str, str]]] = {
         "temperate_forest": ("Abruzzo, Lazio and Molise National Park", "Apennine Forest, Central Italy"),
     },
     "ESP": {
-        "mediterranean": ("Sierra de Grazalema", "Mediterranean Woodlands, Andalusia"),
+        "mediterranean": ("Sierra Nevada (Spain)", "Andalusian Hills & Sierra Nevada, Spain"),
         "alpine_mountains": ("Picos de Europa", "Picos de Europa Mountains, Northern Spain"),
         "temperate_forest": ("Ordesa y Monte Perdido National Park", "Pyrenees Forest, Spain"),
     },
@@ -252,7 +252,7 @@ COUNTRY_BIOME_PHOTOS: dict[str, dict[str, tuple[str, str]]] = {
     },
     "SGP": {
         "tropical_rainforest": ("Bukit Timah Nature Reserve", "Primary Rainforest Reserve, Singapore"),
-        "mangrove_coast": ("Sungei Buloh Wetland Reserve", "Coastal Mangroves, Singapore"),
+        "mangrove_coast": ("Chek Jawa", "Coastal Wetlands, Singapore"),
         "coral_reef": ("Sisters' Islands Marine Park", "Coral Reef Marine Park, Singapore"),
     },
     "MYS": {
@@ -298,7 +298,7 @@ COUNTRY_BIOME_PHOTOS: dict[str, dict[str, tuple[str, str]]] = {
     "PNG": {
         "tropical_rainforest": ("Kokoda Track", "Lush Jungle Highlands, Papua New Guinea"),
         "cloud_forest": ("Mount Wilhelm", "Highland Cloud Forest, Papua New Guinea"),
-        "coral_reef": ("Milne Bay", "Coral Sea Reefs, Papua New Guinea"),
+        "coral_reef": ("Rabaul", "Coral Sea Reefs & Bay, Papua New Guinea"),
     },
     "ATA": {
         "polar_ice": ("Ross Ice Shelf", "Antarctic Ice Sheet & Glaciers"),
@@ -327,7 +327,7 @@ COUNTRY_BIOME_PHOTOS: dict[str, dict[str, tuple[str, str]]] = {
     "ETH": {
         "alpine_mountains": ("Simien Mountains National Park", "Simien Mountain Highlands, Ethiopia"),
         "savanna": ("Omo National Park", "Southern Savanna, Ethiopia"),
-        "hot_desert": ("Danakil Depression", "Danakil Geothermal Desert, Afar"),
+        "hot_desert": ("Dallol (hydrothermal system)", "Danakil Geothermal Desert, Afar"),
     },
     "NGA": {
         "tropical_rainforest": ("Cross River National Park", "Cross River Rainforest, Nigeria"),
@@ -337,7 +337,7 @@ COUNTRY_BIOME_PHOTOS: dict[str, dict[str, tuple[str, str]]] = {
     "GHA": {
         "tropical_rainforest": ("Kakum National Park", "Kakum Rainforest Canopy, Ghana"),
         "savanna": ("Mole National Park", "Northern Savanna, Ghana"),
-        "mangrove_coast": ("Cape Coast", "Atlantic Coast & Lagoons, Ghana"),
+        "mangrove_coast": ("Elmina Castle", "Atlantic Coast & Lagoons, Ghana"),
     },
     "ZAF": {
         "savanna": ("Kruger National Park", "Kruger Lowveld Savanna, South Africa"),
@@ -345,7 +345,7 @@ COUNTRY_BIOME_PHOTOS: dict[str, dict[str, tuple[str, str]]] = {
         "hot_desert": ("Kalahari Desert", "Kalahari Semi-Desert, Northern Cape"),
     },
     "MDG": {
-        "tropical_rainforest": ("Ranomafana National Park", "Eastern Rainforest, Madagascar"),
+        "tropical_rainforest": ("Andasibe-Mantadia National Park", "Eastern Rainforest, Madagascar"),
         "tropical_dry_forest": ("Avenue of the Baobabs", "Western Baobab Dry Forest, Madagascar"),
         "coral_reef": ("Nosy Be", "Indian Ocean Coral Reefs, Madagascar"),
     },
@@ -421,7 +421,7 @@ COUNTRY_BIOME_PHOTOS: dict[str, dict[str, tuple[str, str]]] = {
         "coral_reef": ("Dakhla, Western Sahara", "Dakhla Atlantic Lagoon, Western Sahara"),
     },
     "GRL": {
-        "polar_ice": ("Greenland ice sheet", "Greenland Ice Sheet"),
+        "polar_ice": ("Russell Glacier (Greenland)", "Greenland Ice Sheet"),
         "arctic_tundra": ("Scoresby Sund", "Arctic Tundra & Fjords, Greenland"),
         "fjords_coastal": ("Ilulissat Icefjord", "Glacial Fjord, Western Greenland"),
     },

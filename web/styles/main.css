@@ -2580,3 +2580,65 @@ a:focus-visible {
   background: #dbeafe;
   color: #1d4ed8;
 }
+
+/* Popular Children's TV Programs */
+.tv-card-wrap {
+  background: linear-gradient(135deg, #fdf4ff 0%, #fef3c7 100%);
+  border: 1px solid #f5d0fe;
+  border-radius: 16px;
+  padding: 12px;
+  box-shadow: var(--shadow-card);
+}
+
+.badge-tv {
+  background: #f3e8ff;
+  color: #7e22ce;
+}
+
+/* Historical Events Timeline Photos */
+.timeline-event-with-photo {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.timeline-event-text {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.timeline-photo-wrap {
+  flex: 0 0 112px;
+  width: 112px;
+  height: 82px;
+  border-radius: 10px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  background: #e2e8f0;
+  cursor: zoom-in;
+  margin-top: 2px;
+}
+
+.timeline-photo {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transition: transform 0.2s ease;
+}
+
+.timeline-photo-wrap:hover .timeline-photo {
+  transform: scale(1.06);
+}
+
+@media (max-width: 520px) {
+  .timeline-event-with-photo {
+    flex-direction: column;
+  }
+  .timeline-photo-wrap {
+    width: 100%;
+    flex: none;
+    height: 140px;
+  }
+}

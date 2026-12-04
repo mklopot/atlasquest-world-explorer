@@ -409,7 +409,7 @@ COUNTRY_INVENTIONS: dict[str, list[dict]] = {
             "name": "Plan Ceibal (One Laptop Per Public School Student)",
             "year": "2007",
             "note": "Led by engineer Miguel Brechner, Uruguay became the VERY FIRST country on Earth to provide a free laptop and Wi-Fi access to every public primary student!",
-            "wiki": "One Laptop per Child",
+            "wiki": "OLPC XO",
         },
         {
             "name": "GeneXus Automated Software Generator",

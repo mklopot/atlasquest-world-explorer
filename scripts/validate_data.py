@@ -106,6 +106,8 @@ def main() -> int:
         errors.append("countryPanel.js must not use the red flag emoji")
     if "speechSynthesis" in panel_js or "meta.greeting || langName" in panel_js:
         errors.append("countryPanel.js must not fall back to speechSynthesis / English language names")
+    if "Everyday shop price surveys aren't published separately" in panel_js:
+        errors.append("countryPanel.js must omit the Everyday Buying Power card when common-item prices are unavailable")
 
     # 2. Verify every index entry has a corresponding sharded JSON file & passes schema checks
     required_limited = {"TWN", "XKX", "PSE", "ESH", "SML", "NCY", "CRM", "PMR"}
@@ -134,9 +136,12 @@ def main() -> int:
         for lobj in d.get("languagesSpoken", []):
             if lobj["name"] not in shared.get("languages", {}):
                 errors.append(f"{iso3}: language '{lobj['name']}' missing from shared-media.json")
-        # National anthem
+        # National anthem (never unplayable .mid or unverified Special:FilePath!)
         if not d.get("nationalAnthem", {}).get("name"):
             errors.append(f"{iso3}: missing nationalAnthem")
+        anth_audio = (d.get("nationalAnthem", {}).get("audioUrl") or "").lower()
+        if anth_audio and (anth_audio.endswith(".mid") or "special:filepath" in anth_audio):
+            errors.append(f"{iso3}: nationalAnthem.audioUrl must be a verified playable audio stream, got {anth_audio}")
         # International organizations
         for oid in d.get("organizationIds", []):
             if oid not in shared.get("organizations", {}):
@@ -186,6 +191,60 @@ def main() -> int:
         for aid in d.get("wildAnimalIds", []):
             if aid not in shared["animals"]:
                 errors.append(f"{iso3}: unknown wildAnimalId '{aid}'")
+        # Check wildAnimalIds for geographic accuracy (no rare vagrants / wrong-continent species!)
+        aids_set = set(d.get("wildAnimalIds", []))
+        if iso3 in ("LVA", "EST", "LTU", "ALA", "GGY", "JEY", "IMN") and "atlantic_puffin" in aids_set:
+            errors.append(f"{iso3} ({d['name']}): must not list Atlantic puffin (not common resident there)")
+        if iso3 in ("LVA", "EST", "LTU", "ALA", "GGY", "JEY", "IMN") and "reindeer" in aids_set:
+            errors.append(f"{iso3} ({d['name']}): must not list reindeer (not common wild resident there)")
+        if iso3 in ("CCK", "CXR", "NFK") and ({"red_kangaroo", "koala", "platypus"} & aids_set):
+            errors.append(f"{iso3} ({d['name']}): tiny island must not list mainland Australian marsupials")
+        if iso3 in ("MDV", "MUS", "SYC", "COM", "CPV", "STP", "BMU", "FLK") and ({"african_lion", "bengal_tiger", "jaguar", "grizzly_bear", "mountain_gorilla"} & aids_set):
+            errors.append(f"{iso3} ({d['name']}): island must not list non-native mainland megafauna")
+
+        # Strict check: ZERO repeated photo URLs within the same country & ZERO infographics/maps/logos
+        country_photo_urls: list[tuple[str, str]] = []
+        if cap_url:
+            country_photo_urls.append(("capital", cap_url))
+        if lg_url:
+            country_photo_urls.append(("largestCity", lg_url))
+        for bid in d.get("biomeIds", []):
+            bu = (d.get("biomePhotos", {}).get(bid) or {}).get("url")
+            if bu:
+                country_photo_urls.append((f"biome:{bid}", bu))
+        for p in d.get("famousPeople", []):
+            if p.get("photoUrl"):
+                country_photo_urls.append((f"person:{p['name']}", p["photoUrl"]))
+        for inv in d.get("famousInventions", []):
+            if inv.get("photoUrl"):
+                country_photo_urls.append((f"invention:{inv['name']}", inv["photoUrl"]))
+        for item in d.get("culturalItemsAndFoods", []):
+            if item.get("photoUrl"):
+                country_photo_urls.append((f"culture:{item['name']}", item["photoUrl"]))
+        if d.get("automotive"):
+            for car in d["automotive"].get("cars", []):
+                if car.get("photoUrl"):
+                    country_photo_urls.append((f"car:{car['name']}", car["photoUrl"]))
+        for show in (d.get("childrensTv") or []):
+            if not show.get("name") or not show.get("note"):
+                errors.append(f"{iso3}: childrensTv entry missing name or note")
+            if show.get("photoUrl"):
+                country_photo_urls.append((f"tv:{show['name']}", show["photoUrl"]))
+        for ev in d.get("majorEvents", []):
+            if ev.get("photoUrl"):
+                country_photo_urls.append((f"event:{ev['title']}", ev["photoUrl"]))
+
+        seen_in_country: dict[str, str] = {}
+        non_photo_bad = (".svg", ".gif", "location_map", "locator_map", "_map", "map_", "karte-", "infographic", "diagram", "drawing_of_", "logo", "collage", "montage", "sign_at_entrance", "info_board", "screenshot", "title_card")
+        for label, u in country_photo_urls:
+            norm_u = u.split("?")[0]
+            if norm_u in seen_in_country:
+                errors.append(f"{iso3} ({d['name']}): repeated photo between '{seen_in_country[norm_u]}' and '{label}'")
+            seen_in_country[norm_u] = label
+            fname = norm_u.split("/")[-1].lower().replace("geograph.org.uk", "").replace("maputo", "").replace("photograph", "").replace("montenegro", "")
+            if any(b in fname for b in non_photo_bad):
+                errors.append(f"{iso3} ({d['name']}): non-photo infographic/map/logo in '{label}': {fname}")
+
         # Crops
         if not d.get("crops"):
             errors.append(f"{iso3}: missing crops")
