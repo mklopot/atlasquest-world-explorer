@@ -3,7 +3,7 @@
  * Zero-backend static web app optimized for S3 + CloudFront delivery.
  */
 
-import { renderCountryPanel } from './countryPanel.js';
+import { renderCountryPanel, stopAllAudio } from './countryPanel.js';
 import { escapeHtml, formatFriendlyDate, getExplorerRank } from './formatters.js';
 import { WorldMap } from './map.js';
 
@@ -167,11 +167,13 @@ function renderCurrentCountryPanel(resetScroll = false) {
     unitSystem: state.unitSystem,
     onClose: closeDrawer,
     onOpenLightbox: openLightbox,
+    onSelectCountry: (iso3) => selectCountry(iso3, { updateHash: true, fly: true }),
   });
   dom.drawerContent.scrollTop = resetScroll ? 0 : prevScroll;
 }
 
 function closeDrawer() {
+  stopAllAudio();
   state.selectedIso3 = null;
   state.selectedCountry = null;
   dom.drawer.classList.remove('open');

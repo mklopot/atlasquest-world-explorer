@@ -137,6 +137,12 @@ a:focus-visible {
   stroke-width: calc(1.15px * var(--zoom-inv, 1));
 }
 
+.country-path.overseas-region {
+  stroke: rgba(224, 242, 254, 0.92);
+  stroke-dasharray: calc(2.6px * var(--zoom-inv, 1)) calc(1.8px * var(--zoom-inv, 1));
+  stroke-width: calc(1.1px * var(--zoom-inv, 1));
+}
+
 .country-path.visited {
   filter: saturate(1.12);
 }
@@ -1185,7 +1191,315 @@ a:focus-visible {
   margin-bottom: 8px;
 }
 
-/* Photo Galleries (Cities, Biomes, Wild Animals) */
+/* National Anthem Audio Card */
+.anthem-card {
+  background: linear-gradient(135deg, #fdf4ff 0%, #eff6ff 100%);
+  border-color: #c4b5fd;
+}
+
+.anthem-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 2px;
+}
+
+.anthem-info {
+  min-width: 0;
+}
+
+.anthem-title {
+  font-family: var(--font-display);
+  font-size: 1.04rem;
+  color: var(--ink);
+  line-height: 1.25;
+}
+
+.anthem-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 5px;
+  font-size: 0.8rem;
+}
+
+.anthem-audio-link {
+  color: #5b21b6;
+  font-weight: 800;
+  text-decoration: none;
+}
+
+.anthem-audio-link:hover {
+  text-decoration: underline;
+}
+
+.anthem-wiki-link {
+  color: var(--ink-muted);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.anthem-wiki-link:hover {
+  color: var(--accent-dark);
+  text-decoration: underline;
+}
+
+/* Languages Spoken + Language Families + Audio Samples */
+.lang-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.lang-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 11px;
+  border-radius: 11px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+}
+
+.lang-row[hidden] {
+  display: none;
+}
+
+.lang-info {
+  min-width: 0;
+  flex: 1;
+}
+
+.lang-name-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.lang-name {
+  font-weight: 800;
+  font-size: 0.92rem;
+  color: var(--ink);
+}
+
+.lang-status-tag {
+  font-size: 0.7rem;
+  font-weight: 800;
+  padding: 2px 7px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.lang-status-official {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.lang-status-spoken {
+  background: #e0f2fe;
+  color: #075985;
+}
+
+.lang-status-heritage {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.lang-family-badge {
+  font-size: 0.71rem;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #ede9fe;
+  color: #5b21b6;
+  white-space: nowrap;
+}
+
+.lang-greeting {
+  margin-top: 3px;
+  font-size: 0.79rem;
+  color: var(--ink-muted);
+  line-height: 1.35;
+}
+
+.lang-greeting span {
+  color: var(--ink-subtle);
+}
+
+.lang-audio-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+}
+
+.audio-play-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  border: 1px solid #0284c7;
+  background: #e0f2fe;
+  color: #0369a1;
+  font-size: 0.76rem;
+  font-weight: 800;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.14s ease;
+}
+
+.audio-play-btn:hover {
+  background: #0284c7;
+  color: #ffffff;
+}
+
+.audio-play-btn.playing {
+  background: #e11d48;
+  border-color: #e11d48;
+  color: #ffffff;
+}
+
+.anthem-play-btn {
+  border-color: #7c3aed;
+  background: #7c3aed;
+  color: #ffffff;
+  padding: 7px 13px;
+  font-size: 0.8rem;
+}
+
+.anthem-play-btn:hover {
+  background: #6d28d9;
+}
+
+.audio-ext-link {
+  display: inline-grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: #e2e8f0;
+  color: #334155;
+  font-size: 0.78rem;
+  font-weight: 800;
+  text-decoration: none;
+}
+
+.audio-ext-link:hover {
+  background: #cbd5e1;
+}
+
+.lang-sign-badge {
+  font-size: 0.74rem;
+  font-weight: 800;
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: #fae8ff;
+  color: #86198f;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.lang-more-btn {
+  margin-top: 9px;
+  width: 100%;
+  padding: 7px 12px;
+  border-radius: 10px;
+  border: 1px dashed #94a3b8;
+  background: #f8fafc;
+  color: #0369a1;
+  font-size: 0.8rem;
+  font-weight: 800;
+  cursor: pointer;
+  transition: background 0.14s ease;
+}
+
+.lang-more-btn:hover {
+  background: #e0f2fe;
+}
+
+/* International Organizations & Alliances */
+.org-cards {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.org-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-left: 4px solid #6366f1;
+  border-radius: 13px;
+  padding: 11px 13px;
+  box-shadow: var(--shadow-card);
+}
+
+.org-card-head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-bottom: 4px;
+}
+
+.org-acronym {
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+  font-weight: 700;
+  background: #1e1b4b;
+  color: #c7d2fe;
+  padding: 2px 8px;
+  border-radius: 6px;
+}
+
+.org-fullname {
+  font-weight: 800;
+  font-size: 0.9rem;
+  color: var(--ink);
+}
+
+.org-cat-badge {
+  margin-left: auto;
+  font-size: 0.7rem;
+  font-weight: 800;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #e0e7ff;
+  color: #3730a3;
+}
+
+.org-expl {
+  margin: 0;
+  font-size: 0.84rem;
+  color: var(--ink-muted);
+  line-height: 1.46;
+}
+
+/* Photo Galleries (Cities, Biomes, Wild Animals, Inventions, National Foods) */
+.photo-card-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 6px;
+  margin-bottom: 3px;
+}
+
+.photo-card-head .photo-card-title {
+  margin: 0;
+}
+
+.biome-location-tag {
+  font-size: 0.74rem;
+  font-weight: 800;
+  color: #0f766e;
+  margin: 2px 0 4px;
+}
+
 .photo-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1776,4 +2090,55 @@ a:focus-visible {
   .welcome-hint {
     display: none;
   }
+}
+
+/* Overseas region & disputed territory links + flag adoption date */
+.tooltip-overseas-tag {
+  margin-top: 3px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #bae6fd;
+}
+
+.badge-overseas {
+  background: rgba(56, 189, 248, 0.24);
+  border: 1px solid rgba(186, 230, 253, 0.55);
+  color: #e0f2fe;
+  cursor: pointer;
+  font-family: inherit;
+  transition: background 0.16s ease, transform 0.14s ease;
+}
+
+.badge-overseas:hover {
+  background: rgba(56, 189, 248, 0.38);
+  transform: translateY(-1px);
+}
+
+.flag-adopted-tag {
+  font-weight: 600;
+  color: #bae6fd;
+}
+
+.dispute-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.dispute-jump-btn {
+  padding: 5px 11px;
+  border-radius: 999px;
+  border: 1px solid #d97706;
+  background: #ffffff;
+  color: #92400e;
+  font-size: 0.78rem;
+  font-family: inherit;
+  cursor: pointer;
+  transition: background 0.15s ease, transform 0.14s ease;
+}
+
+.dispute-jump-btn:hover {
+  background: #fef3c7;
+  transform: translateY(-1px);
 }

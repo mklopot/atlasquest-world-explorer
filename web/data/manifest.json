@@ -1,16 +1,17 @@
 {
   "appName": "AtlasQuest World Explorer",
-  "schemaVersion": "1.1",
-  "lastRefreshedAt": "2026-12-04T02:46:15Z",
-  "nextScheduledRefresh": "2026-12-11T02:46:15Z",
+  "schemaVersion": "1.3",
+  "lastRefreshedAt": "2026-12-04T07:32:58Z",
+  "nextScheduledRefresh": "2026-12-11T07:32:58Z",
   "refreshSchedule": "Weekly (Sundays 06:00 UTC via AWS EventBridge + Lambda)",
-  "countryCount": 252,
-  "curatedDeepCount": 80,
-  "limitedRecognitionCount": 14,
+  "countryCount": 254,
+  "curatedDeepCount": 82,
+  "limitedRecognitionCount": 16,
   "sources": {
     "countryMetadata": "world-countries (ISO 3166)",
+    "spokenLanguages": "Unicode CLDR Territory Info + Regional/Indigenous Heritage Catalog",
     "populationAndGdp": "World Bank Open Data (updated 2026-11-11)",
-    "leadersAndGeography": "Wikidata Live Knowledge Graph",
+    "leadersAndGeography": "Wikidata Live Knowledge Graph (Leaders, Elevation & Anthems)",
     "airports": "OurAirports Open Aviation Dataset (IATA)",
     "photosAndSummaries": "Wikipedia & Wikimedia Commons (CC / Public Domain)"
   }

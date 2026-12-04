@@ -7,6 +7,18 @@ from .countries_africa_mideast import CURATED_AFRICA_MIDEAST
 from .countries_americas_europe import CURATED_AMERICAS_EUROPE
 from .countries_asia_oceania import CURATED_ASIA_OCEANIA
 from .countries_extra import CURATED_EXTRA, SPECIAL_MAP_ENTITIES
+from .country_biomes import COUNTRY_BIOME_PHOTOS
+from .country_histories import COUNTRY_HISTORIES
+from .country_inventions import COUNTRY_INVENTIONS
+from .iconic_views import CAPITAL_PHOTO_WIKI_OVERRIDES, ICONIC_VIEWS
+from .international_orgs import INTERNATIONAL_ORGS, get_country_org_ids
+from .languages_catalog import (
+    CLDR_NAME_NORMALIZE,
+    HERITAGE_SPOKEN_LANGUAGES,
+    LANGUAGES_CATALOG,
+    infer_language_family,
+)
+from .media_queries import SPECIAL_ANTHEMS, resolve_media_wiki_title
 from .recognition_and_airports import (
     EXPLICIT_AIRPORTS,
     LIMITED_RECOGNITION,
@@ -70,8 +82,8 @@ NON_CAPITAL_LARGEST_CITIES: dict[str, str] = {
 SUBREGION_CULTURE_FALLBACKS: dict[str, dict] = {
     "Caribbean": {
         "inventions": [
-            {"name": "Caribbean Maritime & Reef Navigation", "year": "Traditional", "note": "Island boatbuilders and fishers developed deep ecological knowledge of trade winds, ocean currents, and coral lagoons."},
-            {"name": "Steelpan & Calypso Musical Traditions", "year": "1900s", "note": "Caribbean musicians transformed repurposed steel drums and percussion into joyous orchestral instruments loved worldwide."},
+            {"name": "The Hammock (Taíno Hamaka)", "year": "Pre-1492", "note": "Indigenous Taíno weavers across the Caribbean invented woven cotton hammocks ('hamaka') to sleep cool above tropical bugs—soon adopted by sailors worldwide!"},
+            {"name": "The Steelpan (Winston 'Spree' Simon & Ellie Mannette)", "year": "1930s–1940s", "note": "Caribbean pioneers hammered repurposed 55-gallon oil drums into tuned orchestral steelpans—the only acoustic instrument invented in the 20th century!"},
         ],
         "culturalItemsAndFoods": [
             {"name": "Plantains, Rice & Peas, and Fresh Seafood", "type": "Food", "note": "Island kitchens blend African, Indigenous Taíno/Carib, European, and Asian spices with sweet fried plantains and tropical fruit."},
@@ -80,8 +92,8 @@ SUBREGION_CULTURE_FALLBACKS: dict[str, dict] = {
     },
     "Central America": {
         "inventions": [
-            {"name": "Mesoamerican Cacao & Maize Cultivation", "year": "Ancient", "note": "Indigenous farmers across Central America perfected growing corn, beans, squash, and cacao together sustainably."},
-            {"name": "Shade-Grown Mountain Coffee & Eco-Corridors", "year": "Modern", "note": "Farmers preserve bird-friendly rainforest canopies right over highland coffee groves."},
+            {"name": "Chocolate & Nixtamalized Corn Tortillas (Olmec & Maya)", "year": "c. 1500 BCE", "note": "Ancient Mesoamericans fermented cacao beans into chocolate and treated maize with mineral lime (nixtamalization) to unlock vital nutrients in tortillas!"},
+            {"name": "Vulcanized Rubber Balls (Ancient Mesoamerica)", "year": "c. 1600 BCE", "note": "Indigenous chemists mixed rubber tree latex with morning-glory vine juice to craft bouncy rubber balls over 3,000 years before Charles Goodyear!"},
         ],
         "culturalItemsAndFoods": [
             {"name": "Corn Tortillas, Pupusas, Tamales & Plantains", "type": "Food", "note": "Warm handmade corn dough dishes paired with savory black beans, avocado, and tropical fruit drinks."},
@@ -90,8 +102,8 @@ SUBREGION_CULTURE_FALLBACKS: dict[str, dict] = {
     },
     "South America": {
         "inventions": [
-            {"name": "Andean & Amazonian Botanical Knowledge", "year": "Ancient–Present", "note": "Indigenous cultures domesticated potatoes, cassava, peanuts, pineapples, and medicinal rainforest plants used worldwide today."},
-            {"name": "Terrace Farming & Canoe Engineering", "year": "Traditional", "note": "Engineered steep mountain step-fields and sleek dugout canoes to travel vast river systems."},
+            {"name": "Freeze-Dried Potatoes (Chuño) & Quipu Knotted Records", "year": "c. 400–1500 CE", "note": "Andean farmers invented freeze-drying potatoes using mountain frost and sun, while Inca accountants recorded census numbers on knotted cotton quipu cords!"},
+            {"name": "Quinine Bark Medicine (Quechua Healers)", "year": "1600s", "note": "Indigenous Andean healers discovered that cinchona tree bark ('quina-quina') cured malaria—saving millions of lives worldwide!"},
         ],
         "culturalItemsAndFoods": [
             {"name": "Empanadas, Arepas, Ceviche & Yerba Mate", "type": "Food", "note": "Rich regional specialties celebrating fresh corn, Andean grains, tropical fruits, and shared family meals."},
@@ -100,8 +112,8 @@ SUBREGION_CULTURE_FALLBACKS: dict[str, dict] = {
     },
     "Northern Europe": {
         "inventions": [
-            {"name": "Nordic & Baltic Clean Energy & Digital Governance", "year": "Modern", "note": "Pioneered green hydropower, wind energy, coastal navigation, and modern e-government services."},
-            {"name": "Traditional Wooden Shipbuilding", "year": "Medieval–Modern", "note": "Seafaring craftspeople designed sturdy clinker-built boats suited for chilly northern seas."},
+            {"name": "Clinker-Built Longships (Nordic Shipwrights)", "year": "c. 700–1000 CE", "note": "Northern European boatbuilders invented overlapping oak-plank hulls flexible enough to cross the stormy North Atlantic yet shallow enough to sail up rivers!"},
+            {"name": "Celsius Temperature Scale (Anders Celsius) & Bluetooth", "year": "1742 / 1994", "note": "Swedish astronomer Anders Celsius created the 0°–100° thermometer scale, and Nordic engineers later invented Bluetooth—named after King Harald Bluetooth!"},
         ],
         "culturalItemsAndFoods": [
             {"name": "Rye Bread, Smoked Fish & Wild Berries", "type": "Food", "note": "Hearty whole-grain sourdough breads paired with lingonberries, bilberries, and fresh coastal seafood."},
@@ -110,8 +122,8 @@ SUBREGION_CULTURE_FALLBACKS: dict[str, dict] = {
     },
     "Western Europe": {
         "inventions": [
-            {"name": "Precision Engineering & Rail Networks", "year": "1800s–Present", "note": "Centuries of scientific academies, printing, and interconnected high-speed railways."},
-            {"name": "Artisan Cheese, Pastry & Architecture", "year": "Medieval–Modern", "note": "Preserved historic town squares alongside modern green urban design."},
+            {"name": "Movable-Type Printing Press (Johannes Gutenberg)", "year": "c. 1440", "note": "Johannes Gutenberg's metal-type press in Mainz sparked Europe's book revolution, making affordable books and schools possible across the continent!"},
+            {"name": "The Metric System & Braille (Louis Braille)", "year": "1795 / 1824", "note": "Western European scientists standardized meters and kilograms, and 15-year-old Louis Braille invented raised-dot reading for blind readers!"},
         ],
         "culturalItemsAndFoods": [
             {"name": "Artisan Breads, Regional Cheeses & Pastries", "type": "Food", "note": "Local bakery traditions and farm-to-table regional recipes celebrated at weekly open-air town markets."},
@@ -120,8 +132,8 @@ SUBREGION_CULTURE_FALLBACKS: dict[str, dict] = {
     },
     "Southern Europe": {
         "inventions": [
-            {"name": "Mediterranean Shipbuilding & Stone Architecture", "year": "Ancient–Modern", "note": "Millennia of maritime navigation, vaulted stone plazas, and sun-smart cooling architecture."},
-            {"name": "Olive Oil Pressing & Terrace Orchards", "year": "Ancient", "note": "Hillside stone terraces conserved soil and rainfall for olive groves and vineyards across generations."},
+            {"name": "Roman Concrete Arches & Aqueducts (Vitruvius)", "year": "c. 200 BCE–100 CE", "note": "Mediterranean engineers mixed volcanic ash with lime to invent self-healing underwater concrete and vaulted aqueducts still standing 2,000 years later!"},
+            {"name": "The Magnetic Mariner's Compass Rose & Portolan Charts", "year": "1200s–1300s", "note": "Mediterranean cartographers drew precision wind-rose sea charts and boxed pivot-needle compasses that guided ocean voyages!"},
         ],
         "culturalItemsAndFoods": [
             {"name": "Mediterranean Diet (Olive Oil, Seafood & Fresh Vegetables)", "type": "Food", "note": "UNESCO-recognized healthy cooking featuring grilled fish, sun-ripened tomatoes, legumes, and fragrant herbs."},
@@ -130,8 +142,8 @@ SUBREGION_CULTURE_FALLBACKS: dict[str, dict] = {
     },
     "Eastern Europe": {
         "inventions": [
-            {"name": "Mathematics, Physics & Software Innovation", "year": "1800s–Present", "note": "Strong STEM traditions have produced renowned mathematicians, space engineers, and modern tech startups."},
-            {"name": "Folk Embroidery & Wooden Architecture", "year": "Traditional", "note": "Detailed hand-carved timber halls and geometric textiles passed down through generations."},
+            {"name": "The Periodic Table (Dmitri Mendeleev) & Helicopter (Igor Sikorsky)", "year": "1869 / 1939", "note": "Eastern European pioneers organized all chemical elements into the Periodic Table and built the first practical single-rotor helicopter!"},
+            {"name": "Kerosene Lamp (Ignacy Łukasiewicz) & Tetris (Alexey Pajitnov)", "year": "1853 / 1984", "note": "Pharmacist Ignacy Łukasiewicz invented the modern kerosene lamp in Lviv, and programmer Alexey Pajitnov coded Tetris—one of history's most beloved games!"},
         ],
         "culturalItemsAndFoods": [
             {"name": "Hearty Soups, Stuffed Dumplings & Honey Cakes", "type": "Food", "note": "Warming comfort foods built around rich harvests of wheat, beets, cabbage, berries, and orchard fruits."},
@@ -140,8 +152,8 @@ SUBREGION_CULTURE_FALLBACKS: dict[str, dict] = {
     },
     "Central Europe": {
         "inventions": [
-            {"name": "Classical Music, Optics & Engineering", "year": "1700s–Present", "note": "Historic universities and workshops pioneered musical instruments, precision glasswork, and clean railways."},
-            {"name": "Thermal Spa Architecture", "year": "Roman–Modern", "note": "Natural mineral hot springs transformed into stunning public bathhouses and wellness centers."},
+            {"name": "Soft Contact Lenses (Otto Wichterle) & Rubik's Cube (Ernő Rubik)", "year": "1961 / 1974", "note": "Czech chemist Otto Wichterle spun the first soft hydrogel contact lenses on a toy erector set, and Hungarian professor Ernő Rubik invented the Rubik's Cube!"},
+            {"name": "The Snow Globe (Erwin Perzy) & Ballpoint Pen (László Bíró)", "year": "1900 / 1938", "note": "Central European workshops gave the world swirling miniature snow globes and quick-drying ballpoint pens!"},
         ],
         "culturalItemsAndFoods": [
             {"name": "Goulash, Dumplings, Strudel & Pretzels", "type": "Food", "note": "Paprika-spiced stews, pillowy dumplings, and golden flaky fruit pastries."},
@@ -150,8 +162,8 @@ SUBREGION_CULTURE_FALLBACKS: dict[str, dict] = {
     },
     "Southeast Europe": {
         "inventions": [
-            {"name": "Crossroads Stone Bridges & Acoustic Craft", "year": "Medieval–Modern", "note": "Graceful arched Ottoman and Roman stone bridges linking mountain valleys across the Balkans."},
-            {"name": "Herbal Teas & Orchard Preserves", "year": "Traditional", "note": "Generations of preserving mountain plums, figs, honey, and wild mountain herbs."},
+            {"name": "Alternating Current Induction Motor (Nikola Tesla)", "year": "1887", "note": "Balkan-born inventor Nikola Tesla pioneered alternating-current motors and transformers that power modern electrical grids!"},
+            {"name": "The Cyrillic Alphabet (Saints Cyril, Methodius & Clement of Ohrid)", "year": "863–893 CE", "note": "Scholars at Preslav and Ohrid created the Cyrillic writing system used today across Eastern and Southeastern Europe!"},
         ],
         "culturalItemsAndFoods": [
             {"name": "Burek, Ćevapi, Shopska Salad & Baklava", "type": "Food", "note": "Flaky spiral cheese pies, crisp cucumber-tomato salads topped with salty white cheese, and honeyed pastries."},
@@ -160,8 +172,8 @@ SUBREGION_CULTURE_FALLBACKS: dict[str, dict] = {
     },
     "Northern Africa": {
         "inventions": [
-            {"name": "Desert Astronomy, Oasis Irrigation & Geometric Tilework", "year": "Ancient–Medieval", "note": "Clever underground water channels (foggaras/qanats) and star-guided caravan routes sustained thriving desert oases."},
-            {"name": "Solar & Wind Clean Energy Projects", "year": "Modern", "note": "Turning abundant Sahara sunshine and coastal winds into renewable electricity."},
+            {"name": "Al-Qarawiyyin University (Fatima al-Fihri) & Qanat Aqueducts", "year": "859 CE", "note": "Fatima al-Fihri founded the world's oldest continuously operating university in Fez, while Saharan engineers dug gravity-fed underground foggara water channels!"},
+            {"name": "The Muqaddimah of Ibn Khaldun", "year": "1377", "note": "North African historian Ibn Khaldun authored the founding treatise of sociology and economic history!"},
         ],
         "culturalItemsAndFoods": [
             {"name": "Couscous, Flatbreads, Dates & Mint Tea", "type": "Food", "note": "Aromatic spice blends like cumin, coriander, and saffron bring families together around large shared platters."},
@@ -170,8 +182,8 @@ SUBREGION_CULTURE_FALLBACKS: dict[str, dict] = {
     },
     "Western Africa": {
         "inventions": [
-            {"name": "Griots Oral History & Talking Drums", "year": "Ancient–Present", "note": "Master storytellers (griots) preserve centuries of history through kora harp songs and rhythmic drumming."},
-            {"name": "Hand-Woven Indigo & Strip-Loom Textiles", "year": "Traditional", "note": "Rich natural indigo dyeing and woven narrow-strip fabrics admired worldwide."},
+            {"name": "The 21-String Kora Harp & Talking Drum (Dundun)", "year": "1500s–Present", "note": "West African jeli (griot) luthiers crafted the 21-string calabash kora harp and pitch-bending talking drums that mimic spoken language across miles!"},
+            {"name": "Kente Strip-Loom Weaving & Lost-Wax Benin Bronzes", "year": "1300s–1600s", "note": "Akan weavers invented multi-shuttle silk strip looms and Edo metalworkers perfected intricate lost-wax brass casting!"},
         ],
         "culturalItemsAndFoods": [
             {"name": "Jollof Rice, Peanut Stew (Maafe) & Fried Plantains", "type": "Food", "note": "Bold, colorful West African cooking uniting smoky tomato rice, sweet plantains, and savory stews."},
@@ -180,8 +192,8 @@ SUBREGION_CULTURE_FALLBACKS: dict[str, dict] = {
     },
     "Middle Africa": {
         "inventions": [
-            {"name": "Rainforest Botanical Wisdom & Ironworking", "year": "Ancient–Present", "note": "Millennia of skilled iron smelting, woven raffia artistry, and deep knowledge of rainforest ecosystems."},
-            {"name": "Acoustic Guitar & Percussion Fusion", "year": "1900s–Present", "note": "Central African rumba, makossa, and soukous rhythms swept across the entire continent!"},
+            {"name": "The Ishango Counting Bone", "year": "c. 20,000 BCE", "note": "Discovered along Lake Edward in Central Africa, this notched baboon fibula bone displays prime-number groupings—one of humanity's oldest mathematical tools!"},
+            {"name": "Cardiopad Medical Tablet (Arthur Zang)", "year": "2011", "note": "Cameroonian engineer Arthur Zang invented Africa's first touch-screen medical tablet to wirelessly send rural heart ECG readings to city doctors!"},
         ],
         "culturalItemsAndFoods": [
             {"name": "Plantains, Cassava, Peanut Sauces & Grilled River Fish", "type": "Food", "note": "Fresh tropical ingredients cooked over glowing embers with aromatic forest herbs and spices."},
@@ -190,8 +202,8 @@ SUBREGION_CULTURE_FALLBACKS: dict[str, dict] = {
     },
     "Eastern Africa": {
         "inventions": [
-            {"name": "Mobile Money & Solar Off-Grid Innovation", "year": "2000s–Present", "note": "East Africa leads the world in mobile banking, pay-as-you-go home solar kits, and youth tech hubs!"},
-            {"name": "Swahili Dhow Sailing & Rift Valley Terracing", "year": "Ancient–Modern", "note": "Monsoon-powered wooden sailing vessels connected East Africa across the Indian Ocean for centuries."},
+            {"name": "M-Pesa Mobile Phone Banking (Kenya & East Africa)", "year": "2007", "note": "East African engineers pioneered sending money safely via simple SMS text messages—leapfrogging traditional bank branches worldwide!"},
+            {"name": "Lateen-Sail Swahili Dhows & Zipline Medical Drones", "year": "Ancient / 2016", "note": "Swahili shipwrights sailed triangular-sail dhows on Indian Ocean monsoons, and Rwanda launched the world's first nationwide medical delivery drone network!"},
         ],
         "culturalItemsAndFoods": [
             {"name": "Ugali, Chapati, Samosas & Spiced Chai", "type": "Food", "note": "Warm cardamom tea, flaky pan-fried chapati bread, and savory bean and coconut curries."},
@@ -200,8 +212,8 @@ SUBREGION_CULTURE_FALLBACKS: dict[str, dict] = {
     },
     "Southern Africa": {
         "inventions": [
-            {"name": "Community Wildlife Conservancies", "year": "1980s–Present", "note": "Pioneered partnering with local villages to protect elephants, rhinos, and savannas while funding local schools."},
-            {"name": "Ancient Stone-Wall Architecture & Rock Art", "year": "1000s–1400s", "note": "Dry-stone citadels built without mortar and thousands of expressive prehistoric rock paintings."},
+            {"name": "CT Medical Scanner (Allan Cormack) & First Heart Transplant (Christiaan Barnard)", "year": "1963 / 1967", "note": "Southern African doctors invented the math behind 3D hospital CT scans and performed humanity's first successful heart transplant!"},
+            {"name": "Great Zimbabwe Mortarless Stone Walls & Eastgate Biomimicry Cooling", "year": "1200s / 1996", "note": "Shona masons stacked 11-meter curved granite walls with zero mortar, and architect Mick Pearce copied termite mounds to air-condition buildings naturally!"},
         ],
         "culturalItemsAndFoods": [
             {"name": "Sadza / Pap, Grilled Meats & Stewed Greens", "type": "Food", "note": "Comforting maize-meal staples served alongside smoky outdoor barbecues and hearty tomato relishes."},
@@ -210,8 +222,8 @@ SUBREGION_CULTURE_FALLBACKS: dict[str, dict] = {
     },
     "Western Asia": {
         "inventions": [
-            {"name": "Ancient Writing, Wheel & Mathematical Heritage", "year": "c. 3200 BCE–Medieval", "note": "The Fertile Crescent and Golden Age scholars invented early writing, algebra, optics, and astronomy!"},
-            {"name": "Desert Water Conservation & Desalination", "year": "Ancient–Modern", "note": "From underground aqueducts to modern solar desalination turning sea water into fresh drinking water."},
+            {"name": "Cuneiform Script, The Wheel & The Phoenician Alphabet", "year": "c. 3200–1050 BCE", "note": "Sumerian scribes in Mesopotamia invented writing and wheeled carts, and Phoenician traders along the Levant created the 22-letter phonetic alphabet!"},
+            {"name": "Pinhole Camera Optics (Ibn al-Haytham) & Crankshaft (Al-Jazari)", "year": "1021 / 1206 CE", "note": "Ibn al-Haytham pioneered experimental optics in Basra, and inventor Al-Jazari built programmable water clocks and the mechanical crankshaft!"},
         ],
         "culturalItemsAndFoods": [
             {"name": "Hummus, Falafel, Flatbreads, Dates & Spiced Rice", "type": "Food", "note": "Warm pita breads dipped in creamy chickpea hummus, fragrant saffron rice, and sweet pistachio pastries."},
@@ -220,8 +232,8 @@ SUBREGION_CULTURE_FALLBACKS: dict[str, dict] = {
     },
     "Central Asia": {
         "inventions": [
-            {"name": "Silk Road Astronomy & Portable Yurt Engineering", "year": "Ancient–1400s", "note": "Great Silk Road cities like Samarkand and Bukhara built giant star observatories, libraries, and wind-proof felt yurts."},
-            {"name": "Ikat Silk Dyeing & Ceramic Glazes", "year": "Traditional", "note": "Tie-dyed silk threads woven into dazzling rainbow waves and cobalt-blue dome tiles."},
+            {"name": "Algebra & Algorithms (Muhammad ibn Musa al-Khwarizmi)", "year": "c. 820 CE", "note": "Khwarazm-born mathematician al-Khwarizmi wrote the founding book of algebra—and the modern computer word 'algorithm' comes straight from his name!"},
+            {"name": "The Canon of Medicine (Ibn Sina) & Portable Felt Yurt", "year": "1025 CE", "note": "Bukhara-born physician Ibn Sina (Avicenna) wrote the medical encyclopedia used across Europe and Asia for 600 years, alongside steppe nomads' storm-proof collapsible yurts!"},
         ],
         "culturalItemsAndFoods": [
             {"name": "Plov (Pilaf), Samsa, Non Bread & Sweet Melons", "type": "Food", "note": "Golden carrot-and-spice rice cooked in huge cast-iron cauldrons, stamped tandoor round breads, and ultra-sweet summer melons!"},
@@ -230,8 +242,8 @@ SUBREGION_CULTURE_FALLBACKS: dict[str, dict] = {
     },
     "Southern Asia": {
         "inventions": [
-            {"name": "Zero, Astronomy & Fine Cotton Weaving", "year": "Ancient", "note": "South Asian mathematicians and weavers shaped modern arithmetic, chess, medicine, and ultra-fine muslin textiles."},
-            {"name": "Monsoon Water Tanks & Stepwells", "year": "Ancient–Medieval", "note": "Architectural stone stepwells captured seasonal monsoon rains to keep communities cool and hydrated all year."},
+            {"name": "Zero & Decimal Place Value (Aryabhata & Brahmagupta)", "year": "c. 500–628 CE", "note": "South Asian mathematicians formalized zero (0) and the 0–9 decimal digits used in every math class and computer on Earth!"},
+            {"name": "Chess (Chaturanga) & Wootz Crucible Steel", "year": "c. 600 CE", "note": "Ancient South Asian strategists invented chaturanga (ancestor of modern chess) and forged legendary high-carbon crucible steel!"},
         ],
         "culturalItemsAndFoods": [
             {"name": "Rice, Lentil Dal, Flatbreads & Fragrant Spices", "type": "Food", "note": "Turmeric, cinnamon, cardamom, cumin, and fresh chilies create thousands of flavorful regional dishes."},
@@ -240,8 +252,8 @@ SUBREGION_CULTURE_FALLBACKS: dict[str, dict] = {
     },
     "Eastern Asia": {
         "inventions": [
-            {"name": "Papermaking, Tea Culture & Precision Electronics", "year": "Ancient–Modern", "note": "Millennia of calligraphy, ceramics, silk, and today's leading high-speed rail and semiconductor breakthroughs."},
-            {"name": "Terraced Mountain Farming", "year": "Ancient", "note": "Sculpted hillside rice paddies mirror the sky while conserving mountain rainwater."},
+            {"name": "Papermaking (Cai Lun) & Magnetic Compass", "year": "105 CE", "note": "Han Dynasty official Cai Lun standardized plant-fiber papermaking, and East Asian navigators developed the south-pointing magnetic compass!"},
+            {"name": "Shinkansen Bullet Train (Hideo Shima) & QR Codes (Masahiro Hara)", "year": "1964 / 1994", "note": "Engineer Hideo Shima led the world's first high-speed bullet train, and Masahiro Hara invented scannable QR codes inspired by the board game Go!"},
         ],
         "culturalItemsAndFoods": [
             {"name": "Noodles, Dumplings, Steamed Rice & Tea", "type": "Food", "note": "Chopstick-friendly dishes balancing fresh vegetables, savory broths, ginger, and soy."},
@@ -250,8 +262,8 @@ SUBREGION_CULTURE_FALLBACKS: dict[str, dict] = {
     },
     "South-Eastern Asia": {
         "inventions": [
-            {"name": "Wet-Rice Irrigation & Spice Maritime Routes", "year": "Ancient", "note": "Cooperative village irrigation canals and skilled outrigger sailing connected islands across the Indian and Pacific Oceans."},
-            {"name": "Bamboo Architecture & Batik/Ikat Weaving", "year": "Traditional", "note": "Strong, flexible earthquake-smart bamboo construction and vibrant hand-dyed textiles."},
+            {"name": "USB Flash Drive (Henn Tan & Pua Khein-Seng)", "year": "1999–2000", "note": "Engineers in Singapore and Malaysia pioneered the single-chip USB flash drive, replacing bulky floppy disks worldwide!"},
+            {"name": "Subak Cooperative Rice Terraces & Bamboo Incubator (Fe del Mundo)", "year": "800s / 1941", "note": "Balinese farmers built UNESCO temple-guided rice terrace canals, and Filipina doctor Fe del Mundo invented an electricity-free bamboo incubator for newborns!"},
         ],
         "culturalItemsAndFoods": [
             {"name": "Fragrant Rice, Coconut Curries, Noodle Soups & Tropical Fruit", "type": "Food", "note": "Lemongrass, lime, coconut milk, mangoes, and rambutan create vibrant sweet-savory-zesty flavors."},
@@ -260,8 +272,8 @@ SUBREGION_CULTURE_FALLBACKS: dict[str, dict] = {
     },
     "Melanesia": {
         "inventions": [
-            {"name": "Outrigger Sailing Canoes & Ancient Island Farming", "year": "3000+ Years Ago", "note": "Master navigators engineered swift ocean canoes and sustainable hillside gardens of taro, yams, and bananas."},
-            {"name": "Carved Storyboards & Barkcloth Art", "year": "Traditional", "note": "Intricate woodcarving and natural-dye textiles preserving island legends."},
+            {"name": "Kuk Swamp Drainage Canals & Outrigger Sailing Canoes", "year": "c. 7000 BCE", "note": "Highland farmers in Melanesia dug agricultural drainage ditches to domesticate bananas and taro 9,000 years ago, and Lapita boatbuilders engineered swift outrigger canoes!"},
+            {"name": "Kundu Hourglass Drums & Tapa Barkcloth", "year": "Traditional", "note": "Island carvers shaped acoustic lizard-skin kundu drums and beat mulberry bark into waterproof geometric cloth."},
         ],
         "culturalItemsAndFoods": [
             {"name": "Taro, Coconut Cream & Earth-Oven Feasts", "type": "Food", "note": "Freshly caught reef fish and root vegetables wrapped in banana leaves and slow-roasted over hot volcanic rocks."},
@@ -270,8 +282,8 @@ SUBREGION_CULTURE_FALLBACKS: dict[str, dict] = {
     },
     "Micronesia": {
         "inventions": [
-            {"name": "Stick-Chart Wave Navigation (No Compass Needed!)", "year": "Ancient Pacific", "note": "Micronesian master navigators mapped subtle ocean swell reflections between islands using woven coconut-frond stick charts and star paths!"},
-            {"name": "Atoll Rainwater Harvesting & Stone Architecture", "year": "Ancient", "note": "Built remarkable basalt stone canal cities like Nan Madol and sustainable coral-island fishing practices."},
+            {"name": "Marshallese Rebbelib Stick-Chart Wave Maps", "year": "Ancient Pacific", "note": "Micronesian master navigators like Mau Piailug mapped invisible ocean swell reflections between islands using woven coconut-frond stick charts—with zero compasses!"},
+            {"name": "Nan Madol Basalt Canal City", "year": "c. 1200 CE", "note": "Pohnpeian engineers stacked giant natural hexagonal basalt stone columns onto 92 artificial coral-reef islets linked by ocean canals!"},
         ],
         "culturalItemsAndFoods": [
             {"name": "Breadfruit, Taro, Coconut & Fresh Ocean Tuna", "type": "Food", "note": "Roasted breadfruit, sweet tropical coconut treats, and sashimi-fresh fish caught from turquoise lagoons."},
@@ -280,8 +292,8 @@ SUBREGION_CULTURE_FALLBACKS: dict[str, dict] = {
     },
     "Polynesia": {
         "inventions": [
-            {"name": "Polynesian Wayfinding (Star & Ocean Navigation)", "year": "c. 1000 BCE–Present", "note": "Master navigators crossed thousands of miles of open Pacific Ocean in double-hulled canoes guided purely by stars, wave patterns, and seabirds!"},
-            {"name": "Tapa Barkcloth & Sustainable Lagoon Stewardship", "year": "Traditional", "note": "Hand-beaten mulberry barkcloth painted with bold geometric ocean and plant motifs."},
+            {"name": "Polynesian Double-Hulled Voyaging Canoes & Star Compass", "year": "c. 1000 BCE–Present", "note": "Master wayfinders like Tupaia and Nainoa Thompson crossed thousands of miles of open Pacific Ocean guided purely by rising star horizons, swells, and seabirds!"},
+            {"name": "Surfing (Heʻe Nalu) & Wooden Paipo/Alaia Boards", "year": "Ancient Polynesia", "note": "Polynesian ocean-riders invented standing wave surfing on hand-shaped koa and breadfruit-wood boards centuries before it became a global Olympic sport!"},
         ],
         "culturalItemsAndFoods": [
             {"name": "Poisson Cru / Oka, Taro & Umu Earth-Oven Feasts", "type": "Food", "note": "Fresh fish marinated in lime and creamy pressed coconut milk alongside warm roasted taro and sweet bananas."},

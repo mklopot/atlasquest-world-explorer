@@ -1,7 +1,10 @@
 /**
  * Renders the extended middle-school Country Fact Sheet inside the slide-over drawer.
- * Displays all 21 required facts, interactive elevation & recognition meters,
- * clickable photo lightbox galleries, IATA airport boarding-pass cards, and Quick Quiz.
+ * Features: Flag, National Anthem audio link & preview, Languages with Language Family
+ * & playable audio samples, International Organizations & Alliances with explanations,
+ * Elevation profile, Capital/City photos, IATA Airports, Biomes, Wild Animals, Crops,
+ * Famous People, Photos of Famous Inventions & National Foods/Cultural Items,
+ * Daily Life Tidbits, Founding History, Historical Events timeline, and Quick Quiz.
  */
 
 import {
@@ -16,7 +19,111 @@ import {
 } from './formatters.js';
 import { buildCountryQuiz } from './quiz.js';
 
-function renderPhotoCard({ url, title, subtitle, caption, sourceUrl, emojiFallback = '🖼️' }) {
+// Shared audio playback state so switching countries or playing another clip stops the previous one cleanly
+let activeAudio = null;
+let activePlayBtn = null;
+
+export function stopAllAudio() {
+  if (activeAudio) {
+    try {
+      activeAudio.pause();
+      activeAudio.currentTime = 0;
+    } catch {
+      // Ignore audio cleanup errors
+    }
+    activeAudio = null;
+  }
+  if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+    try {
+      window.speechSynthesis.cancel();
+    } catch {
+      // Ignore speech cleanup errors
+    }
+  }
+  if (activePlayBtn) {
+    const defaultLabel = activePlayBtn.getAttribute('data-idle-label') || '🔊 Listen';
+    activePlayBtn.textContent = defaultLabel;
+    activePlayBtn.classList.remove('playing');
+    activePlayBtn = null;
+  }
+}
+
+function speakFallbackPhrase(btn, text, bcp47) {
+  if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
+    btn.textContent = '↗ Open Audio';
+    return;
+  }
+  try {
+    window.speechSynthesis.cancel();
+    const utter = new SpeechSynthesisUtterance(text);
+    if (bcp47) utter.lang = bcp47;
+    utter.rate = 0.92;
+    activePlayBtn = btn;
+    btn.textContent = '⏹ Stop';
+    btn.classList.add('playing');
+    utter.onend = () => {
+      if (activePlayBtn === btn) stopAllAudio();
+    };
+    utter.onerror = () => {
+      if (activePlayBtn === btn) stopAllAudio();
+    };
+    window.speechSynthesis.speak(utter);
+  } catch {
+    stopAllAudio();
+  }
+}
+
+function playAudioSample({ btn, audioUrl, fallbackPhrase, bcp47 }) {
+  const wasSame = activePlayBtn === btn;
+  stopAllAudio();
+  if (wasSame) return;
+
+  if (audioUrl) {
+    const audio = new Audio(audioUrl);
+    activeAudio = audio;
+    activePlayBtn = btn;
+    btn.textContent = '⏳ Loading…';
+    btn.classList.add('playing');
+
+    audio.addEventListener('playing', () => {
+      if (activePlayBtn === btn) btn.textContent = '⏹ Stop';
+    });
+    audio.addEventListener('ended', () => {
+      if (activePlayBtn === btn) stopAllAudio();
+    });
+    audio.addEventListener('error', () => {
+      if (activePlayBtn === btn) {
+        activeAudio = null;
+        if (fallbackPhrase) {
+          speakFallbackPhrase(btn, fallbackPhrase, bcp47);
+        } else {
+          stopAllAudio();
+        }
+      }
+    });
+
+    const playPromise = audio.play();
+    if (playPromise && typeof playPromise.catch === 'function') {
+      playPromise.catch(() => {
+        if (activePlayBtn === btn) {
+          activeAudio = null;
+          if (fallbackPhrase) {
+            speakFallbackPhrase(btn, fallbackPhrase, bcp47);
+          } else {
+            stopAllAudio();
+          }
+        }
+      });
+    }
+    return;
+  }
+
+  if (fallbackPhrase) {
+    speakFallbackPhrase(btn, fallbackPhrase, bcp47);
+  }
+}
+
+function renderPhotoCard({ url, title, subtitle, badge = null, badgeClass = '', location = null, caption, sourceUrl, emojiFallback = '🖼️' }) {
   const safeCaption = escapeHtml(caption || title);
   const safeSrc = escapeHtml(sourceUrl || '#');
   const frameHtml = url
@@ -31,11 +138,28 @@ function renderPhotoCard({ url, title, subtitle, caption, sourceUrl, emojiFallba
     <article class="photo-card">
       ${frameHtml}
       <div class="photo-card-body">
-        <h4 class="photo-card-title">${escapeHtml(title)}</h4>
+        <div class="photo-card-head">
+          <h4 class="photo-card-title">${escapeHtml(title)}</h4>
+          ${badge ? `<span class="item-badge ${escapeHtml(badgeClass)}">${escapeHtml(badge)}</span>` : ''}
+        </div>
+        ${location ? `<div class="biome-location-tag">📍 ${escapeHtml(location)}</div>` : ''}
         <p class="photo-card-desc">${escapeHtml(subtitle)}</p>
       </div>
     </article>
   `;
+}
+
+function parseEventYearNum(yearStr) {
+  const s = String(yearStr || '').trim();
+  if (!s) return 9999;
+  const mMillion = s.match(/(\d+(?:\.\d+)?)\s*million\s*bce/i);
+  if (mMillion) return -Math.round(parseFloat(mMillion[1]) * 1000000);
+  const mBce = s.match(/(\d{1,5})\s*(?:bce|bc)\b/i);
+  if (mBce) return -parseInt(mBce[1], 10);
+  const mYr = s.match(/(\d{1,4})/);
+  if (mYr) return parseInt(mYr[1], 10);
+  if (/ancient|prehistoric/i.test(s)) return -5000;
+  return 9999;
 }
 
 export function renderCountryPanel({
@@ -46,7 +170,10 @@ export function renderCountryPanel({
   unitSystem,
   onClose,
   onOpenLightbox,
+  onSelectCountry,
 }) {
+  stopAllAudio();
+
   const rec = country.recognition || { limited: false };
   const pop = country.population || {};
   const gdp = country.gdp || {};
@@ -54,34 +181,209 @@ export function renderCountryPanel({
   const hi = elev.highest || {};
   const lo = elev.lowest || {};
   const airports = country.airports || { list: [], hasDomesticAirport: false, note: null };
+  const anthem = country.nationalAnthem || null;
 
-  // Compute visual elevation bar width relative to Mount Everest (8,849 m)
+  // Visual elevation bar width relative to Mount Everest (8,849 m)
   const hiMeters = typeof hi.meters === 'number' ? hi.meters : null;
   const everestPct = hiMeters !== null ? Math.max(4, Math.min(100, Math.round((hiMeters / 8849) * 100))) : 25;
 
-  // Build limited international recognition callout when applicable
+  // Limited International Recognition / Disputed Territory callout card
   let recognitionHtml = '';
   if (rec.limited) {
-    const pct = typeof rec.recognizingCount === 'number'
+    const isDisputed = rec.category === 'disputed_territory';
+    const hasCount = typeof rec.recognizingCount === 'number';
+    const pct = hasCount
       ? Math.max(2, Math.min(100, Math.round((rec.recognizingCount / (rec.totalUnMembers || 193)) * 100)))
-      : 10;
+      : 0;
+    const disputeLinksHtml = Array.isArray(rec.disputedBetween) && rec.disputedBetween.length > 0
+      ? `<div class="dispute-links">
+           ${rec.disputedBetween
+             .map(
+               (p) => `
+                 <button type="button" class="dispute-jump-btn" data-jump-iso3="${escapeHtml(p.iso3)}">
+                   Compare: <strong>${escapeHtml(p.name)}</strong> (${escapeHtml(p.role)}) →
+                 </button>
+               `
+             )
+             .join('')}
+         </div>`
+      : '';
+
     recognitionHtml = `
       <section id="sec-recognition" class="fact-section">
         <div class="recognition-card">
           <div class="recognition-header">
             <div class="recognition-title">⚖️ ${escapeHtml(rec.statusLabel || 'Limited International Recognition')}</div>
-            <span class="recognition-count-pill">${escapeHtml(rec.recognizingCount)} / ${escapeHtml(rec.totalUnMembers || 193)} UN States Recognize</span>
+            ${
+              hasCount
+                ? `<span class="recognition-count-pill">${escapeHtml(rec.recognizingCount)} / ${escapeHtml(rec.totalUnMembers || 193)} UN States Recognize</span>`
+                : `<span class="recognition-count-pill">Disputed Sovereignty</span>`
+            }
           </div>
-          <div class="recognition-meter" aria-label="Recognized by ${escapeHtml(rec.recognizingCount)} out of 193 UN member states">
-            <div class="recognition-meter-fill" style="width: ${pct}%"></div>
-          </div>
+          ${
+            hasCount
+              ? `<div class="recognition-meter" aria-label="Recognized by ${escapeHtml(rec.recognizingCount)} out of 193 UN member states">
+                   <div class="recognition-meter-fill" style="width: ${pct}%"></div>
+                 </div>`
+              : ''
+          }
           <div class="recognition-un-status">🏛️ UN Status: ${escapeHtml(rec.unStatus || 'Non-UN Entity')}</div>
           ${rec.summary ? `<p class="recognition-summary">${escapeHtml(rec.summary)}</p>` : ''}
-          ${rec.history ? `<p class="recognition-history"><strong>Why is recognition limited?</strong> ${escapeHtml(rec.history)}</p>` : ''}
+          ${rec.history ? `<p class="recognition-history"><strong>${isDisputed ? 'Why is this territory disputed?' : 'Why is recognition limited?'}</strong> ${escapeHtml(rec.history)}</p>` : ''}
+          ${disputeLinksHtml}
         </div>
       </section>
     `;
   }
+
+  // Resolve ALL spoken languages (official, regional, widely spoken %, and indigenous/heritage)
+  // with exact Language Family and playable audio samples from shared-media.json
+  const spokenList = Array.isArray(country.languagesSpoken) && country.languagesSpoken.length > 0
+    ? country.languagesSpoken
+    : (country.languages || []).map((name) => ({ name, status: 'Official', percent: null }));
+
+  const INITIAL_LANG_LIMIT = 6;
+  const languagesHtml = spokenList
+    .map((entry, idx) => {
+      const langName = entry.name;
+      const meta = sharedMedia?.languages?.[langName] || {
+        name: langName,
+        family: 'Regional Language Family',
+        bcp47: 'en',
+        isSign: false,
+        greeting: null,
+        meaning: null,
+        audioUrl: null,
+        audioPageUrl: null,
+        wikiUrl: null,
+      };
+      const statusText = entry.percent !== null && entry.percent !== undefined
+        ? `${entry.status} · ${entry.percent >= 1 ? Math.round(entry.percent * 10) / 10 : entry.percent}%`
+        : entry.status;
+      const statusCls = entry.status === 'Official'
+        ? 'lang-status-official'
+        : entry.status && (entry.status.includes('Indigenous') || entry.status.includes('Heritage'))
+          ? 'lang-status-heritage'
+          : 'lang-status-spoken';
+
+      const audioControls = meta.isSign
+        ? `<a class="lang-sign-badge" href="${escapeHtml(meta.wikiUrl || '#')}" target="_blank" rel="noopener noreferrer">🤟 Sign Language</a>`
+        : `<div class="lang-audio-actions">
+             <button
+               type="button"
+               class="audio-play-btn"
+               data-audio-url="${escapeHtml(meta.audioUrl || '')}"
+               data-speech-phrase="${escapeHtml(meta.greeting || langName)}"
+               data-speech-lang="${escapeHtml(meta.bcp47 || '')}"
+               data-idle-label="🔊 Listen"
+               title="${meta.audioUrl ? 'Play native speaker audio recording' : 'Play spoken greeting sample'}"
+             >🔊 Listen</button>
+             ${
+               meta.audioPageUrl
+                 ? `<a class="audio-ext-link" href="${escapeHtml(meta.audioPageUrl)}" target="_blank" rel="noopener noreferrer" title="Open native recording on Wikimedia Commons">↗</a>`
+                 : ''
+             }
+           </div>`;
+
+      const extraClass = idx >= INITIAL_LANG_LIMIT ? ' lang-row-extra' : '';
+      return `
+        <div class="lang-row${extraClass}"${idx >= INITIAL_LANG_LIMIT ? ' hidden' : ''}>
+          <div class="lang-info">
+            <div class="lang-name-line">
+              <span class="lang-name">${escapeHtml(langName)}</span>
+              ${statusText ? `<span class="lang-status-tag ${statusCls}">${escapeHtml(statusText)}</span>` : ''}
+              <span class="lang-family-badge">${escapeHtml(meta.family)}</span>
+            </div>
+            ${
+              meta.greeting
+                ? `<div class="lang-greeting">“${escapeHtml(meta.greeting)}”${meta.meaning && !meta.isSign ? ` <span>— ${escapeHtml(meta.meaning)}</span>` : ''}</div>`
+                : ''
+            }
+          </div>
+          ${audioControls}
+        </div>
+      `;
+    })
+    .join('');
+
+  const extraLangsCount = Math.max(0, spokenList.length - INITIAL_LANG_LIMIT);
+  const expandLangsBtnHtml = extraLangsCount > 0
+    ? `<button type="button" id="toggle-extra-langs" class="lang-more-btn">+ Show ${extraLangsCount} more spoken languages (${spokenList.length} total)</button>`
+    : '';
+
+  // National Anthem audio card
+  let anthemHtml = '';
+  if (anthem && anthem.name) {
+    const audioLinkUrl = anthem.pageUrl || anthem.audioUrl || anthem.wikiUrl;
+    anthemHtml = `
+      <div class="stat-card full-span anthem-card">
+        <div class="stat-label"><span>🎵 National Anthem</span></div>
+        <div class="anthem-row">
+          <div class="anthem-info">
+            <div class="anthem-title">${escapeHtml(anthem.name)}</div>
+            <div class="anthem-links">
+              ${
+                audioLinkUrl
+                  ? `<a class="anthem-audio-link" href="${escapeHtml(audioLinkUrl)}" target="_blank" rel="noopener noreferrer">🎧 Open National Anthem Audio ↗</a>`
+                  : ''
+              }
+              ${
+                anthem.wikiUrl && anthem.wikiUrl !== audioLinkUrl
+                  ? `<a class="anthem-wiki-link" href="${escapeHtml(anthem.wikiUrl)}" target="_blank" rel="noopener noreferrer">About anthem →</a>`
+                  : ''
+              }
+            </div>
+          </div>
+          ${
+            anthem.audioUrl
+              ? `<button
+                   type="button"
+                   class="audio-play-btn anthem-play-btn"
+                   data-audio-url="${escapeHtml(anthem.audioUrl)}"
+                   data-speech-phrase=""
+                   data-speech-lang=""
+                   data-idle-label="▶ Play"
+                   title="Play National Anthem audio preview"
+                 >▶ Play</button>`
+              : ''
+          }
+        </div>
+      </div>
+    `;
+  }
+
+  // International Organizations & Alliances resolved from shared-media.json
+  const orgs = (country.organizationIds || [])
+    .map((id) => sharedMedia?.organizations?.[id])
+    .filter(Boolean);
+
+  const orgsSectionHtml = `
+    <section id="sec-orgs" class="fact-section">
+      <h2 class="section-heading"><span class="sec-emoji">🌐</span> International Organizations &amp; Alliances</h2>
+      ${
+        orgs.length > 0
+          ? `<div class="org-cards">
+               ${orgs
+                 .map(
+                   (org) => `
+                     <article class="org-card">
+                       <div class="org-card-head">
+                         <span class="org-acronym">${escapeHtml(org.shortName)}</span>
+                         <span class="org-fullname">${escapeHtml(org.fullName)}</span>
+                         <span class="org-cat-badge">${escapeHtml(org.category)}</span>
+                       </div>
+                       <p class="org-expl">${escapeHtml(org.explanation)}</p>
+                     </article>
+                   `
+                 )
+                 .join('')}
+             </div>`
+          : `<div class="stat-card">
+               <p class="stat-sub" style="margin:0;">${escapeHtml(country.name)} is not a full member of the major sovereign international alliances listed (many non-sovereign territories or partially recognized states participate through partner countries or specialized regional forums).</p>
+             </div>`
+      }
+    </section>
+  `;
 
   // Biomes & wild animals resolved from shared-media.json
   const biomes = (country.biomeIds || [])
@@ -91,10 +393,17 @@ export function renderCountryPanel({
     .map((id) => sharedMedia?.animals?.[id])
     .filter(Boolean);
 
-  // Cities photo gallery
+  // Cities & Iconic View photo gallery
   const capPhoto = country.capital?.photo || {};
   const lgPhoto = country.largestCity?.photo || {};
   const sameCapAndLargest = Boolean(country.largestCity?.sameAsCapital);
+
+  const iconicTitle = lgPhoto.title
+    ? `Iconic View: ${lgPhoto.title}`
+    : `Iconic View of ${country.name}`;
+  const iconicSubtitle = lgPhoto.description
+    || lgPhoto.caption
+    || `Signature landmark and scenic view of ${country.name}.`;
 
   const citiesGalleryHtml = `
     <div class="photo-grid">
@@ -108,13 +417,15 @@ export function renderCountryPanel({
       })}
       ${renderPhotoCard({
         url: lgPhoto.url,
-        title: sameCapAndLargest ? `Iconic View of ${country.name}` : `${country.largestCity.name} (Largest City)`,
+        title: sameCapAndLargest ? iconicTitle : `${country.largestCity.name} (Largest City)`,
         subtitle: sameCapAndLargest
-          ? `${country.capital.name} is BOTH the capital and the largest city of ${country.name}!`
-          : (lgPhoto.caption || `Largest city of ${country.name}`),
-        caption: lgPhoto.caption || `${country.largestCity.name}, ${country.name}`,
+          ? iconicSubtitle
+          : (lgPhoto.description || lgPhoto.caption || `Largest city of ${country.name}`),
+        caption: sameCapAndLargest
+          ? (lgPhoto.title && lgPhoto.description ? `${lgPhoto.title} — ${lgPhoto.description}` : iconicSubtitle)
+          : (lgPhoto.caption || `${country.largestCity.name}, ${country.name}`),
         sourceUrl: lgPhoto.sourceUrl,
-        emojiFallback: '🏙️',
+        emojiFallback: sameCapAndLargest ? '🏞️' : '🏙️',
       })}
     </div>
   `;
@@ -139,13 +450,11 @@ export function renderCountryPanel({
     : '';
 
   const gdpPerCapStr = formatUsdPerCapita(gdp.perCapitaUsd);
-
-  // Leaders block
   const hosName = country.headOfState?.name || 'Not listed';
   const hogName = country.headOfState?.headOfGovernment;
 
   container.innerHTML = `
-    <!-- Hero Header with Flag -->
+    <!-- Hero Header with Flag (no red flag emoji!) -->
     <div class="drawer-hero">
       <div class="drawer-hero-top">
         <div class="hero-identity">
@@ -153,7 +462,7 @@ export function renderCountryPanel({
             ${
               country.flag?.svg
                 ? `<img class="hero-flag" src="${escapeHtml(country.flag.svg)}" alt="Flag of ${escapeHtml(country.name)}" referrerpolicy="no-referrer" />`
-                : `<div class="hero-flag" style="display:grid;place-items:center;font-size:2rem;">${escapeHtml(country.flag?.emoji || '🏳️')}</div>`
+                : `<div class="hero-flag" style="display:grid;place-items:center;font-size:2rem;">${escapeHtml(country.flag?.emoji || '🌐')}</div>`
             }
           </div>
           <div class="hero-titles">
@@ -161,8 +470,20 @@ export function renderCountryPanel({
             <p class="hero-official">${escapeHtml(country.officialName || country.name)}</p>
             <div class="hero-badges">
               <span class="hero-badge">🌎 ${escapeHtml(country.subregion || country.region)}</span>
-              <span class="hero-badge badge-visited">✓ Stamped in Passport</span>
-              ${rec.limited ? `<span class="hero-badge badge-limited">⚖️ ${escapeHtml(rec.recognizingCount)}/193 UN</span>` : ''}
+              ${
+                country.sovereignParent
+                  ? `<button type="button" class="hero-badge badge-overseas" data-jump-iso3="${escapeHtml(country.sovereignParent.iso3)}" title="View ${escapeHtml(country.sovereignParent.name)}">🇫🇷 ${escapeHtml(country.sovereignParent.label)} ↗</button>`
+                  : ''
+              }
+              ${
+                rec.limited
+                  ? `<span class="hero-badge badge-limited">⚖️ ${
+                      typeof rec.recognizingCount === 'number'
+                        ? `${escapeHtml(rec.recognizingCount)}/193 UN`
+                        : 'Disputed Territory'
+                    }</span>`
+                  : ''
+              }
             </div>
           </div>
         </div>
@@ -170,26 +491,30 @@ export function renderCountryPanel({
       </div>
       ${
         country.flag?.description
-          ? `<div class="flag-meaning-bar">🚩 <strong>Flag:</strong> ${escapeHtml(country.flag.description)}</div>`
+          ? `<div class="flag-meaning-bar">
+               <strong>National Flag${country.flag.adopted ? ` <span class="flag-adopted-tag">(Adopted ${escapeHtml(country.flag.adopted)})</span>` : ''}:</strong>
+               ${escapeHtml(country.flag.description)}
+             </div>`
           : ''
       }
     </div>
 
     <!-- Sticky Section Jump Navigation -->
     <nav class="section-nav" aria-label="Jump to country fact section">
-      <button class="sec-pill" data-jump="sec-overview">📊 Overview</button>
-      <button class="sec-pill" data-jump="sec-civics">🏛️ Gov &amp; Land</button>
-      <button class="sec-pill" data-jump="sec-cities">✈️ Cities &amp; Flights</button>
+      <button class="sec-pill" data-jump="sec-overview">📊 Facts</button>
+      <button class="sec-pill" data-jump="sec-civics">🏛️ Gov</button>
+      <button class="sec-pill" data-jump="sec-orgs">🌐 Alliances</button>
+      <button class="sec-pill" data-jump="sec-cities">✈️ Cities</button>
       <button class="sec-pill" data-jump="sec-nature">🌿 Biomes &amp; Wildlife</button>
-      <button class="sec-pill" data-jump="sec-culture">🎨 Culture &amp; People</button>
+      <button class="sec-pill" data-jump="sec-culture">💡 Inventions &amp; Foods</button>
       <button class="sec-pill" data-jump="sec-history">📜 History</button>
-      <button class="sec-pill quiz-pill" data-jump="sec-quiz">⚡ Quick Quiz</button>
+      <button class="sec-pill quiz-pill" data-jump="sec-quiz">⚡ Quiz</button>
     </nav>
 
     <div class="drawer-body">
       ${recognitionHtml}
 
-      <!-- 1. At-a-Glance Overview (Population, GDP, Languages, Capital, Largest City, Area) -->
+      <!-- 1. At-a-Glance Overview (Population, GDP, Capital, Largest City, National Anthem, Languages + Family + Audio) -->
       <section id="sec-overview" class="fact-section">
         <h2 class="section-heading"><span class="sec-emoji">📊</span> Quick Country Facts</h2>
         <div class="stats-grid">
@@ -208,7 +533,7 @@ export function renderCountryPanel({
           <div class="stat-card">
             <div class="stat-label"><span>🏛️ Capital City</span></div>
             <div class="stat-value">${escapeHtml(country.capital?.name || 'None')}</div>
-            <div class="stat-sub">${sameCapAndLargest ? 'Also the country\'s largest city!' : `Seat of national government`}</div>
+            <div class="stat-sub">${sameCapAndLargest ? "Also the country's largest city!" : 'Seat of national government'}</div>
           </div>
 
           <div class="stat-card">
@@ -217,16 +542,19 @@ export function renderCountryPanel({
             <div class="stat-sub">Area: ${escapeHtml(formatArea(country.areaKm2, unitSystem))}</div>
           </div>
 
+          ${anthemHtml}
+
           <div class="stat-card full-span">
-            <div class="stat-label"><span>🗣️ Languages Spoken</span></div>
-            <div class="pill-list">
-              ${(country.languages || []).map((lang) => `<span class="tag-pill">${escapeHtml(lang)}</span>`).join('')}
+            <div class="stat-label"><span>🗣️ Languages Spoken &amp; Language Families</span><span>Audio Samples</span></div>
+            <div class="lang-list">
+              ${languagesHtml}
             </div>
+            ${expandLangsBtnHtml}
           </div>
         </div>
       </section>
 
-      <!-- 2. Head of State, System of Government + Explanation, Highest & Lowest Elevation -->
+      <!-- 2. Head of State, System of Government + Explanation, International Organizations, Elevation -->
       <section id="sec-civics" class="fact-section">
         <h2 class="section-heading"><span class="sec-emoji">🏛️</span> Leadership &amp; System of Government</h2>
         <div class="leaders-row">
@@ -249,8 +577,12 @@ export function renderCountryPanel({
           <h3 class="civics-system">${escapeHtml(country.government?.system || 'Constitutional Government')}</h3>
           <p class="civics-expl">${escapeHtml(country.government?.explanation || '')}</p>
         </div>
+      </section>
 
-        <h2 class="section-heading" style="margin-top: 18px;"><span class="sec-emoji">⛰️</span> Lowest &amp; Highest Points Above Sea Level</h2>
+      ${orgsSectionHtml}
+
+      <section id="sec-elevation" class="fact-section">
+        <h2 class="section-heading"><span class="sec-emoji">⛰️</span> Lowest &amp; Highest Points Above Sea Level</h2>
         <div class="elevation-card">
           <div class="elev-columns">
             <div class="elev-box elev-low">
@@ -284,21 +616,26 @@ export function renderCountryPanel({
         ${airportsListHtml}
       </section>
 
-      <!-- 4. Common Biomes, Wild Animals & Crops Grown -->
+      <!-- 4. Common Biomes (using actual in-country photos whenever available!), Wild Animals & Crops Grown -->
       <section id="sec-nature" class="fact-section">
         <h2 class="section-heading"><span class="sec-emoji">🌍</span> Common Biomes</h2>
         <div class="photo-grid single-col-wide">
           ${biomes
-            .map((b) =>
-              renderPhotoCard({
-                url: b.photoUrl,
+            .map((b) => {
+              const localPhoto = country.biomePhotos?.[b.id];
+              const photoUrl = localPhoto?.url || b.photoUrl;
+              const locLabel = localPhoto?.location || null;
+              const srcUrl = localPhoto?.sourceUrl || b.sourceUrl;
+              return renderPhotoCard({
+                url: photoUrl,
                 title: b.name,
+                location: locLabel,
                 subtitle: b.description,
-                caption: `${b.name} — ${b.description}`,
-                sourceUrl: b.sourceUrl,
+                caption: locLabel ? `${b.name} (${locLabel}) — ${b.description}` : `${b.name} — ${b.description}`,
+                sourceUrl: srcUrl,
                 emojiFallback: '🌿',
-              })
-            )
+              });
+            })
             .join('')}
         </div>
 
@@ -326,7 +663,7 @@ export function renderCountryPanel({
         </div>
       </section>
 
-      <!-- 5. Famous People, Famous Inventions, Iconic Cultural Items & Foods, Way of Life Tidbits -->
+      <!-- 5. Famous People, Pictures of Inventions, Pictures of National Foods & Cultural Items, Tidbits -->
       <section id="sec-culture" class="fact-section">
         <h2 class="section-heading"><span class="sec-emoji">⭐</span> Famous People</h2>
         <div class="item-cards">
@@ -346,35 +683,37 @@ export function renderCountryPanel({
         </div>
 
         <h2 class="section-heading" style="margin-top: 18px;"><span class="sec-emoji">💡</span> Famous Inventions &amp; Innovations</h2>
-        <div class="item-cards">
+        <div class="photo-grid">
           ${(country.famousInventions || [])
-            .map(
-              (inv) => `
-                <article class="item-card">
-                  <div class="item-card-head">
-                    <span class="item-card-title">${escapeHtml(inv.name)}</span>
-                    ${inv.year ? `<span class="item-badge badge-year">${escapeHtml(inv.year)}</span>` : ''}
-                  </div>
-                  <p class="item-card-note">${escapeHtml(inv.note)}</p>
-                </article>
-              `
+            .map((inv) =>
+              renderPhotoCard({
+                url: inv.photoUrl,
+                title: inv.name,
+                subtitle: inv.note,
+                badge: inv.year || null,
+                badgeClass: 'badge-year',
+                caption: `${inv.name}${inv.year ? ` (${inv.year})` : ''} — ${inv.note}`,
+                sourceUrl: inv.sourceUrl,
+                emojiFallback: '💡',
+              })
             )
             .join('')}
         </div>
 
-        <h2 class="section-heading" style="margin-top: 18px;"><span class="sec-emoji">🍜</span> Iconic Cultural Items &amp; Foods</h2>
-        <div class="item-cards">
+        <h2 class="section-heading" style="margin-top: 18px;"><span class="sec-emoji">🍜</span> Iconic Cultural Items &amp; National Foods</h2>
+        <div class="photo-grid">
           ${(country.culturalItemsAndFoods || [])
-            .map(
-              (item) => `
-                <article class="item-card">
-                  <div class="item-card-head">
-                    <span class="item-card-title">${escapeHtml(item.name)}</span>
-                    ${item.type ? `<span class="item-badge badge-culture">${escapeHtml(item.type)}</span>` : ''}
-                  </div>
-                  <p class="item-card-note">${escapeHtml(item.note)}</p>
-                </article>
-              `
+            .map((item) =>
+              renderPhotoCard({
+                url: item.photoUrl,
+                title: item.name,
+                subtitle: item.note,
+                badge: item.type || null,
+                badgeClass: 'badge-culture',
+                caption: `${item.name} — ${item.note}`,
+                sourceUrl: item.sourceUrl,
+                emojiFallback: '🍽️',
+              })
             )
             .join('')}
         </div>
@@ -394,14 +733,15 @@ export function renderCountryPanel({
         </ul>
       </section>
 
-      <!-- 6. History of Founding & Major Wars / Historical Events -->
+      <!-- 6. History of Founding & Historical Events -->
       <section id="sec-history" class="fact-section">
         <h2 class="section-heading"><span class="sec-emoji">🏛️</span> History of Founding</h2>
         <div class="story-card">${escapeHtml(country.foundingHistory || '')}</div>
 
-        <h2 class="section-heading" style="margin-top: 18px;"><span class="sec-emoji">📜</span> Major Wars &amp; Historical Events</h2>
+        <h2 class="section-heading" style="margin-top: 18px;"><span class="sec-emoji">📜</span> Historical Events</h2>
         <div class="timeline">
-          ${(country.majorEvents || [])
+          ${[...(country.majorEvents || [])]
+            .sort((a, b) => parseEventYearNum(a.year) - parseEventYearNum(b.year))
             .map(
               (ev) => `
                 <article class="timeline-event">
@@ -415,7 +755,7 @@ export function renderCountryPanel({
         </div>
       </section>
 
-      <!-- 7. Bonus Interactive Middle-School Quick Country Quiz -->
+      <!-- 7. Interactive Middle-School Quick Country Quiz -->
       <section id="sec-quiz" class="fact-section">
         <h2 class="section-heading"><span class="sec-emoji">⚡</span> Quick Country Challenge</h2>
         <div id="country-quiz-root" class="quiz-card"></div>
@@ -433,15 +773,55 @@ export function renderCountryPanel({
     </div>
   `;
 
-  // Wire close button
-  container.querySelector('#drawer-close-btn')?.addEventListener('click', onClose);
+  // Wire close button (also stops any playing audio)
+  container.querySelector('#drawer-close-btn')?.addEventListener('click', () => {
+    stopAllAudio();
+    onClose();
+  });
 
-  // Wire smooth jump-pills
+  // Wire cross-country jump buttons (e.g. Overseas Region of France -> France, Crimea -> Ukraine / Russia)
+  container.querySelectorAll('[data-jump-iso3]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const targetIso = btn.getAttribute('data-jump-iso3');
+      if (targetIso && typeof onSelectCountry === 'function') {
+        onSelectCountry(targetIso);
+      }
+    });
+  });
+
+  // Wire sticky section jump-pills
   container.querySelectorAll('.sec-pill[data-jump]').forEach((btn) => {
     btn.addEventListener('click', () => {
       const targetId = btn.getAttribute('data-jump');
       const el = container.querySelector(`#${targetId}`);
       if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+  });
+
+  // Wire "+ Show more spoken languages" toggle
+  const extraLangBtn = container.querySelector('#toggle-extra-langs');
+  if (extraLangBtn) {
+    let expanded = false;
+    extraLangBtn.addEventListener('click', () => {
+      expanded = !expanded;
+      container.querySelectorAll('.lang-row-extra').forEach((row) => {
+        row.hidden = !expanded;
+      });
+      extraLangBtn.textContent = expanded
+        ? '− Show fewer languages'
+        : `+ Show ${extraLangsCount} more spoken languages (${spokenList.length} total)`;
+    });
+  }
+
+  // Wire audio playback buttons (languages & national anthem)
+  container.querySelectorAll('.audio-play-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      playAudioSample({
+        btn,
+        audioUrl: btn.getAttribute('data-audio-url') || '',
+        fallbackPhrase: btn.getAttribute('data-speech-phrase') || '',
+        bcp47: btn.getAttribute('data-speech-lang') || '',
+      });
     });
   });
 

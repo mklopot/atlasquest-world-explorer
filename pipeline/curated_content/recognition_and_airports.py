@@ -92,6 +92,41 @@ LIMITED_RECOGNITION: dict[str, dict] = {
             "Turkish Cypriot leaders declared the Turkish Republic of Northern Cyprus in 1983, which the UN Security Council rejected; decades of reunification talks have not yet produced a final settlement."
         ),
     },
+    "CRM": {
+        "limited": True,
+        "category": "disputed_territory",
+        "statusLabel": "Disputed Territory (Ukraine / Russia)",
+        "recognizingCount": None,
+        "totalUnMembers": 193,
+        "unStatus": "Internationally recognized by the UN General Assembly as part of Ukraine; annexed & administered by Russia since 2014",
+        "disputedBetween": [
+            {"iso3": "UKR", "name": "Ukraine", "role": "Internationally recognized sovereign"},
+            {"iso3": "RUS", "name": "Russia", "role": "De facto administering power (since 2014)"},
+        ],
+        "summary": "Claimed by both Ukraine and Russia. The vast majority of UN member states (affirmed by UN General Assembly Resolution 68/262) recognize Crimea as part of Ukraine, while Russia has controlled and administered it since March 2014.",
+        "history": (
+            "Crimea was transferred from the Russian SFSR to the Ukrainian SSR within the Soviet Union in 1954 and became an autonomous republic inside independent Ukraine when the USSR dissolved in 1991. "
+            "In February–March 2014, following political upheaval in Ukraine, Russian troops took control of the peninsula and Russia annexed Crimea after a disputed local referendum rejected by Ukraine, the EU, the U.S., and the United Nations. "
+            "Today only a handful of countries recognize Russia's annexation, while Ukraine and most of the world continue to recognize Crimea as Ukrainian territory."
+        ),
+    },
+    "PMR": {
+        "limited": True,
+        "category": "non_un_limited",
+        "statusLabel": "De Facto Breakaway Region (Unrecognized by UN States)",
+        "recognizingCount": 0,
+        "totalUnMembers": 193,
+        "unStatus": "Not a UN member state; all 193 UN member states recognize Transnistria as part of the Republic of Moldova",
+        "disputedBetween": [
+            {"iso3": "MDA", "name": "Moldova", "role": "Internationally recognized sovereign"},
+        ],
+        "summary": "Officially recognized by 0 UN member states (every UN country recognizes it as part of Moldova), though it has governed itself de facto since 1990 with its own parliament, police, and currency.",
+        "history": (
+            "As the Soviet Union began dissolving in 1990, many Russian- and Ukrainian-speaking residents living east of the Dniester River worried Moldova might unite with Romania and declared the breakaway 'Pridnestrovian Moldavian Republic.' "
+            "Fighting broke out between Moldovan forces and separatists backed by the former Soviet 14th Army in 1992 before a ceasefire froze the conflict. "
+            "Today Transnistria runs its own daily institutions, but no UN member state—not even Russia—formally recognizes it as an independent country."
+        ),
+    },
     "COK": {
         "limited": True,
         "category": "free_association",
@@ -365,6 +400,12 @@ NO_AIRPORT_NOTES: dict[str, dict] = {
             {"iata": "PUQ", "name": "Presidente Carlos Ibáñez del Campo Airport (Antarctic Gateway)", "city": "Punta Arenas, Chile"},
         ],
     },
+    "PMR": {
+        "note": "Transnistria has no operational commercial passenger airport (Tiraspol Airfield is inactive for civilian flights). Travelers fly into Chișinău International Airport (RMO) in Moldova, about an hour's drive west!",
+        "nearestAirports": [
+            {"iata": "RMO", "name": "Chișinău International Airport (Nearest gateway, in Moldova)", "city": "Chișinău, Moldova"},
+        ],
+    },
 }
 
 # Explicit airport overrides for special polygons / territories where ISO2 isn't in OurAirports
@@ -382,5 +423,8 @@ EXPLICIT_AIRPORTS: dict[str, list[dict]] = {
     ],
     "XKX": [
         {"iata": "PRN", "name": "Pristina International Airport Adem Jashari", "city": "Pristina"},
+    ],
+    "CRM": [
+        {"iata": "SIP", "name": "Simferopol International Airport (civilian flights suspended since 2022)", "city": "Simferopol"},
     ],
 }

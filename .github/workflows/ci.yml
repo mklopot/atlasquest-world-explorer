@@ -33,7 +33,7 @@ jobs:
             scripts/serve_local.py \
             scripts/validate_data.py
 
-      - name: Validate all 252 country JSON shards & media links
+      - name: Validate all country JSON shards & media links
         run: python scripts/validate_data.py
 
       - name: Set up AWS SAM CLI
@@ -88,13 +88,17 @@ jobs:
           time.sleep(0.5)
 
           checks = [
-              ("USA", False),
-              ("TWN", True),
-              ("SML", True),
-              ("MCO", False),
+              ("USA", "none"),
+              ("TWN", "count"),
+              ("SML", "count"),
+              ("PMR", "count"),
+              ("CRM", "disputed"),
+              ("LVA", "none"),
+              ("GUF", "none"),
+              ("MCO", "none"),
           ]
           failed = False
-          for code, expect_limited in checks:
+          for code, expect_rec in checks:
               res = subprocess.run(
                   [
                       chrome, "--headless=new", "--no-sandbox", "--disable-gpu",
@@ -105,14 +109,21 @@ jobs:
                   capture_output=True, text=True, timeout=45
               )
               dom = res.stdout
+              rec_ok = (
+                  ('UN States Recognize' in dom) if expect_rec == "count"
+                  else ('Disputed Sovereignty' in dom) if expect_rec == "disputed"
+                  else ('UN States Recognize' not in dom and 'Disputed Sovereignty' not in dom)
+              )
               ok = (
                   'class="country-drawer open"' in dom
                   and 'airport-iata' in dom
                   and 'Common Biomes' in dom
                   and 'Common Wild Animals' in dom
+                  and 'Historical Events' in dom
                   and 'QUESTION 1 OF' in dom
+                  and 'Stamped in Passport' not in dom
                   and 'Could not load' not in dom
-                  and (('UN States Recognize' in dom) == expect_limited)
+                  and rec_ok
               )
               print(f"Smoke test {code}: {'PASS' if ok else 'FAIL'}")
               if not ok:

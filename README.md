@@ -6,23 +6,24 @@
 
 - **Scrollable, Zoomable Vector World Map**: Smooth pan/zoom (mouse wheel, click-and-drag, pinch-to-zoom, `+`/`−`/Reset) built with vendored D3 v7 + Natural Earth 1:50m TopoJSON, complete with clickable glowing pins for microstates & tiny island nations (Tuvalu, Singapore, Vatican City, Monaco, Maldives, etc.).
 - **Smart Search & Filters**: Search instantly by **country name, capital city, region, or 3-letter IATA airport code** (`JFK`, `HND`, `LHR`, `DXB`, `TPE`, `PRN`), filter by continent or **⚖️ Limited Recognition**, or hit **🎲 Surprise Me**!
-- **Complete Extended Country Fact Sheets** for all **252 mapped countries & territories**:
-  - 🚩 Flag & flag meaning
-  - 🗣️ Official & spoken languages
+- **Complete Extended Country Fact Sheets** for all **254 mapped countries & territories** (including Crimea and Transnistria):
+  - Full **National Flag** visual description & adoption date, plus **National Anthem** with direct Wikimedia Commons audio link & inline player
+  - 🗣️ **Spoken Languages** (real spoken & regional/heritage languages via Unicode CLDR — e.g. Latvian, Russian, Latgalian, and Livonian in Latvia) with **Language Family** badges and playable audio samples
   - 👥 Live Population & 💰 GDP (with GDP per capita & kid-friendly explainer)
   - 👑 Current Head of State (& Head of Government when distinct)
   - 🏛️ System of Government **with a plain-English middle-school explanation**
-  - ⚖️ **Limited International Recognition** callout card displaying exact recognizing UN member count (`X / 193`), visual recognition meter, UN status, and balanced historical explanation (Taiwan, Kosovo, Palestine, Western Sahara, Somaliland, Northern Cyprus, plus partial-recognition notes for Israel, Cyprus, North/South Korea, China, Armenia, Cook Islands, and Niue)
+  - 🌐 **International Organizations & Alliances** (UN, NATO, EU, AU, ASEAN, G7, G20, BRICS, Commonwealth, etc.) with plain-English explanations
+  - ⚖️ **Limited International Recognition & Disputed Territories** callout card displaying exact recognizing UN member count (`X / 193`), visual recognition meter, UN status, and balanced historical explanation (Taiwan, Kosovo, Palestine, Western Sahara, Somaliland, Northern Cyprus, Transnistria, disputed Crimea between Ukraine & Russia, plus partial-recognition notes for Israel, Cyprus, North/South Korea, China, Armenia, Cook Islands, and Niue)
   - ⛰️ Lowest & Highest points above sea level (interactive visual profile + live **Metric `m / km²` ↔ Imperial `ft / sq mi`** toggle!)
-  - 🏛️ Capital & 🏙️ Largest City with **verified high-resolution photographs** (click to zoom in lightbox!)
+  - 🏛️ Capital, Largest City & **Iconic Views** with **verified high-resolution photographs** and descriptions (click to zoom in lightbox!)
   - ✈️ **Major International Airports with 3-letter IATA airport codes** (plus nearest-gateway facts for airport-less microstates like Monaco and Vatican City)
-  - 🌿 Common Biomes & 🦁 Common Wild Animals with **verified Wikimedia Commons photographs** & wild facts
+  - 🌿 Common Biomes (**in-country landscape & national park photographs** whenever available) & 🦁 Common Wild Animals with **verified Wikimedia Commons photographs** & wild facts
   - 🌾 Major Crops Grown
-  - ⭐ Famous People & 💡 Famous Inventions / Innovations
-  - 🍜 Iconic Cultural Items & Foods
+  - ⭐ Famous People & 💡 Famous Inventions / Innovations **with photographs**
+  - 🍜 Iconic Cultural Items & National Foods **with photographs**
   - ✨ Interesting Tidbits about Daily Way of Life
-  - 📜 History of Founding & Chronological Timeline of Major Wars & Historical Events
-  - ⚡ **Quick Country Challenge**: Dynamic 3-question trivia mini-quiz on every country!
+  - 📜 History of Founding & Chronological Timeline of **Historical Events**
+  - ⚡ **Quick Country Challenge**: Dynamic 3-question trivia mini-quiz on every country (Capitals, Wild Animals, Language Families, Highest Peaks, International Alliances, Famous Inventions & Recognition)!
   - 🛂 **Explorer Passport**: Tracks visited countries locally in `localStorage` with Explorer Ranks!
 
 ## Quick Start (Run Locally)

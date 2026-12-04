@@ -33,21 +33,36 @@ if str(PIPELINE_DIR) not in sys.path:
 from curated_content import (  # noqa: E402
     ANIMALS,
     BIOMES,
+    CAPITAL_PHOTO_WIKI_OVERRIDES,
+    CLDR_NAME_NORMALIZE,
+    COUNTRY_BIOME_PHOTOS,
+    COUNTRY_HISTORIES,
+    COUNTRY_INVENTIONS,
     CURATED_COUNTRIES,
     EXPLICIT_AIRPORTS,
+    HERITAGE_SPOKEN_LANGUAGES,
+    ICONIC_VIEWS,
+    INTERNATIONAL_ORGS,
+    LANGUAGES_CATALOG,
     LIMITED_RECOGNITION,
     NO_AIRPORT_NOTES,
     NON_CAPITAL_LARGEST_CITIES,
     PRIORITY_AIRPORTS_BY_ISO3,
+    SPECIAL_ANTHEMS,
     SPECIAL_MAP_ENTITIES,
     SUBREGION_CULTURE_FALLBACKS,
     SUBREGION_PROFILES,
+    get_country_org_ids,
+    infer_language_family,
+    resolve_media_wiki_title,
 )
 from gov_explainers import normalize_and_explain_government  # noqa: E402
 
-USER_AGENT = "AtlasQuestWorldExplorer/1.0 (Middle School Educational Atlas; https://github.com/atlasquest)"
+USER_AGENT = "AtlasQuestWorldExplorer/1.0 (Middle School Educational Atlas; https://geography.klopot.tech)"
 
 WORLD_COUNTRIES_URL = "https://cdn.jsdelivr.net/npm/world-countries@5/countries.json"
+CLDR_TERRITORY_INFO_URL = "https://cdn.jsdelivr.net/npm/cldr-core@latest/supplemental/territoryInfo.json"
+CLDR_LANG_NAMES_URL = "https://cdn.jsdelivr.net/npm/cldr-localenames-full@latest/main/en/languages.json"
 WB_POP_URL = "https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&mrnev=1&per_page=350"
 WB_GDP_URL = "https://api.worldbank.org/v2/country/all/indicator/NY.GDP.MKTP.CD?format=json&mrnev=1&per_page=350"
 WB_GDP_PC_URL = "https://api.worldbank.org/v2/country/all/indicator/NY.GDP.PCAP.CD?format=json&mrnev=1&per_page=350"
@@ -56,12 +71,13 @@ WIKIDATA_SPARQL_URL = "https://query.wikidata.org/sparql"
 WIKIPEDIA_API_URL = "https://en.wikipedia.org/w/api.php"
 
 # Microstates & tiny island nations that benefit from clickable map pins
+# (Excludes countries with distinct clickable 50m polygons like Cyprus/N. Cyprus, Israel/Palestine, Kuwait, Qatar, Luxembourg)
 MICROSTATE_PIN_ISO3 = {
     "TUV", "VAT", "MCO", "SMR", "LIE", "AND", "MLT", "SGP", "MDV", "BHR",
     "SYC", "NRU", "PLW", "MHL", "FSM", "KIR", "TON", "WSM", "COK", "NIU",
     "BRB", "LCA", "VCT", "GRD", "ATG", "KNA", "DMA", "STP", "COM", "MUS",
-    "CPV", "LUX", "BRN", "GIB", "HKG", "MAC", "BMU", "CYM", "ABW", "CUW",
-    "SXM", "AIA", "VGB", "MSR", "TCA", "KWT", "QAT", "PSE", "NCY",
+    "CPV", "GIB", "HKG", "MAC", "BMU", "CYM", "ABW", "CUW",
+    "SXM", "AIA", "VGB", "MSR", "TCA",
 }
 
 # Disputed/special Wikipedia page title disambiguations where city name alone can be ambiguous
@@ -418,6 +434,9 @@ SELECT ?iso3
   (SAMPLE(?lpElev) AS ?lowestElev)
   (SAMPLE(?inception) AS ?founded)
   (SAMPLE(?wikiTitle) AS ?enWikiTitle)
+  (SAMPLE(?anthemLabel) AS ?anthemName)
+  (SAMPLE(?anthemFile) AS ?anthemAudio)
+  (SAMPLE(?anthemWiki) AS ?anthemWikiTitle)
 WHERE {
   ?country wdt:P298 ?iso3 .
   OPTIONAL {
@@ -451,6 +470,16 @@ WHERE {
     ?article schema:about ?country ;
              schema:isPartOf <https://en.wikipedia.org/> ;
              schema:name ?wikiTitle .
+  }
+  OPTIONAL {
+    ?country wdt:P85 ?anthem .
+    OPTIONAL { ?anthem rdfs:label ?anthemLabel . FILTER(LANG(?anthemLabel) = "en") }
+    OPTIONAL { ?anthem wdt:P51 ?anthemFile . }
+    OPTIONAL {
+      ?anthemArt schema:about ?anthem ;
+                 schema:isPartOf <https://en.wikipedia.org/> ;
+                 schema:name ?anthemWiki .
+    }
   }
 }
 GROUP BY ?iso3
@@ -509,9 +538,21 @@ def fetch_wikipedia_pageimages(titles: list[str], thumb_size: int = 800) -> dict
             ptitle = page.get("title")
             thumb = page.get("thumbnail", {}).get("source")
             if ptitle and thumb:
-                # Skip SVG maps/icons when looking for real photographs
+                # Skip SVG diagrams, flags, coats of arms, and locator maps when looking for real photographs
                 low = thumb.lower()
-                if ".svg" in low and "flag" not in low:
+                if any(
+                    bad in low
+                    for bad in (
+                        ".svg",
+                        "flag_of_",
+                        "coat_of_arms",
+                        "emblem_of_",
+                        "seal_of_",
+                        "location_map",
+                        "locator_map",
+                        "orthographic_projection",
+                    )
+                ):
                     continue
                 pages_by_title[ptitle] = {
                     "url": thumb,
@@ -525,6 +566,94 @@ def fetch_wikipedia_pageimages(titles: list[str], thumb_size: int = 800) -> dict
             cur = redir_map.get(cur, cur)
             if cur in pages_by_title:
                 results[orig] = pages_by_title[cur]
+        time.sleep(0.12)
+    return results
+
+
+def commons_file_to_urls(file_title: str) -> tuple[str, str]:
+    """Convert 'File:Example.ogg' to (direct_https_audio_url, commons_file_page_url)."""
+    clean = file_title[5:] if file_title.lower().startswith("file:") else file_title
+    clean = clean.strip()
+    encoded = urllib.parse.quote(clean.replace(" ", "_"), safe="()_-.,'")
+    direct = f"https://commons.wikimedia.org/wiki/Special:FilePath/{encoded}"
+    page = f"https://commons.wikimedia.org/wiki/File:{encoded}"
+    return direct, page
+
+
+def normalize_commons_audio_url(raw_url: str | None) -> tuple[str | None, str | None]:
+    """Upgrade http:// Special:FilePath URLs from Wikidata P51 to https and derive File: page URL."""
+    if not raw_url:
+        return None, None
+    u = raw_url.strip()
+    if u.startswith("http://"):
+        u = "https://" + u[len("http://"):]
+    marker = "Special:FilePath/"
+    if marker in u:
+        fname = u.split(marker, 1)[1]
+        return u, f"https://commons.wikimedia.org/wiki/File:{fname}"
+    return u, u
+
+
+def fetch_wikipedia_language_audio(wiki_titles: list[str]) -> dict[str, str]:
+    """Batch-discover real spoken Wikimedia Commons audio files embedded on Wikipedia language pages."""
+    unique_titles = list(dict.fromkeys(t.strip() for t in wiki_titles if t and t.strip()))
+    results: dict[str, str] = {}
+    batch_size = 40
+    audio_exts = (".ogg", ".oga", ".mp3", ".wav", ".opus")
+
+    for i in range(0, len(unique_titles), batch_size):
+        batch = unique_titles[i : i + batch_size]
+        params = urllib.parse.urlencode({
+            "action": "query",
+            "prop": "images",
+            "imlimit": "max",
+            "redirects": "1",
+            "format": "json",
+            "titles": "|".join(batch),
+        })
+        try:
+            data = fetch_json(f"{WIKIPEDIA_API_URL}?{params}", timeout=30, retries=2)
+        except Exception as exc:
+            print(f"  [WARN] Wikipedia language audio batch {i // batch_size + 1} failed: {exc}")
+            continue
+        query = data.get("query", {})
+        norm_map = {n["from"]: n["to"] for n in query.get("normalized", [])}
+        redir_map = {r["from"]: r["to"] for r in query.get("redirects", [])}
+        audio_by_title: dict[str, str] = {}
+
+        for page in query.get("pages", {}).values():
+            ptitle = page.get("title")
+            if not ptitle:
+                continue
+            candidates = [
+                im["title"]
+                for im in page.get("images", [])
+                if im.get("title", "").lower().endswith(audio_exts)
+            ]
+            if not candidates:
+                continue
+
+            # Rank native samples: prefer UDHR / North Wind / Lingua Libre / spoken phrases over English pronunciations
+            def rank_audio(fname: str) -> tuple:
+                low = fname.lower()
+                is_en_pron = 1 if (low.startswith("file:en-us-") or low.startswith("file:en-uk-") or low.startswith("file:en-gb-")) else 0
+                is_udhr = 0 if ("universal declaration" in low or "udhr" in low or "art1" in low) else 1
+                is_fable = 0 if ("north wind" in low or "nordwind" in low or "bijhe" in low) else 1
+                is_ll = 0 if "ll-q" in low else 1
+                is_mp3_wav = 0 if low.endswith((".mp3", ".wav")) else 1
+                return (is_en_pron, is_udhr, is_fable, is_ll, is_mp3_wav, len(fname))
+
+            best = sorted(candidates, key=rank_audio)[0]
+            # Avoid picking an English pronunciation of a non-English language's name
+            if not ptitle.lower().startswith("english") and best.lower().startswith(("file:en-us-", "file:en-uk-", "file:en-gb-")):
+                continue
+            audio_by_title[ptitle] = best
+
+        for orig in batch:
+            cur = norm_map.get(orig, orig)
+            cur = redir_map.get(cur, cur)
+            if cur in audio_by_title:
+                results[orig] = audio_by_title[cur]
         time.sleep(0.12)
     return results
 
@@ -571,6 +700,279 @@ def fetch_wikipedia_extracts(titles: list[str], sentences: int = 4) -> dict[str,
                 results[orig] = extracts_by_title[cur]
         time.sleep(0.12)
     return results
+
+
+_MONTH_NAMES = [
+    "", "January", "February", "March", "April", "May", "June",
+    "July", "August", "September", "October", "November", "December",
+]
+
+
+def _clean_flag_wikitext(raw: str) -> str:
+    """Turn Wikipedia Infobox flag wikitext into crisp plain English text."""
+    s = raw or ""
+    # Remove <ref>...</ref>, <ref .../>, and footnote templates {{efn|...}}
+    s = re.sub(r"<ref[^>]*>.*?</ref>", "", s, flags=re.S | re.I)
+    s = re.sub(r"<ref[^/>]*/>", "", s, flags=re.I)
+    # Iteratively strip nested {{efn|...}} / {{sfn|...}} / {{note|...}}
+    for _ in range(3):
+        s = re.sub(r"\{\{\s*(?:efn|sfn|note|citation needed|cn|nbsp)[^{}]*\}\}", "", s, flags=re.I)
+    # Format {{start date|Y|M|D}} or {{start date and age|Y|M|D|...}}
+    def _fmt_start_date(m: re.Match) -> str:
+        yr = m.group(1)
+        mo = m.group(2)
+        dy = m.group(3)
+        if mo and dy and mo.isdigit() and dy.isdigit() and 1 <= int(mo) <= 12:
+            return f"{_MONTH_NAMES[int(mo)]} {int(dy)}, {yr}"
+        if mo and mo.isdigit() and 1 <= int(mo) <= 12:
+            return f"{_MONTH_NAMES[int(mo)]} {yr}"
+        return yr
+
+    s = re.sub(
+        r"\{\{\s*[Ss]tart date(?:\s+and\s+age)?\s*\|\s*(\d{3,4})(?:\s*\|\s*(\d{1,2}))?(?:\s*\|\s*(\d{1,2}))?[^}]*\}\}",
+        _fmt_start_date,
+        s,
+    )
+    # Handle multiline {{plainlist|...}} / {{ubl|...}} / {{unbulleted list|...}} / {{flatlist|...}}
+    def _clean_list_tpl(m: re.Match) -> str:
+        body = m.group(1)
+        items = re.split(r"(?:\n\s*\*+|\|)", body)
+        cleaned = [it.strip(" *;\n\t") for it in items if it.strip(" *;\n\t")]
+        return "; ".join(cleaned)
+
+    s = re.sub(
+        r"\{\{\s*(?:plainlist|ubl|unbulleted list|hlist|flatlist)\s*\|(.*?)\}\}",
+        _clean_list_tpl,
+        s,
+        flags=re.I | re.S,
+    )
+    # Handle {{small|text}} cleanly
+    s = re.sub(r"\{\{\s*small\s*\|([^}]+)\}\}", r"\1", s, flags=re.I)
+    # Handle {{lang|xx|text}} / {{transliteration|xx|text}} / {{circa|...}}
+    s = re.sub(r"\{\{\s*(?:circa|c\.)\s*\|([^}|]+)[^}]*\}\}", r"c. \1", s, flags=re.I)
+    s = re.sub(r"\{\{\s*(?:lang|transliteration|transl)\s*\|[^|}]+\|([^}|]+)[^}]*\}\}", r"\1", s, flags=re.I)
+    s = re.sub(r"\{\{\s*ratio\s*\|([^}|]+)\|([^}|]+)[^}]*\}\}", r"\1:\2", s, flags=re.I)
+    # Drop remaining templates (including any multiline ones)
+    for _ in range(4):
+        s = re.sub(r"\{\{[^{}]*\}\}", "", s, flags=re.S)
+    # Turn <br> / <br/> / bulleted newlines into semicolons
+    s = re.sub(r"<br\s*/?>", "; ", s, flags=re.I)
+    s = re.sub(r"\n\s*\*+\s*", "; ", s)
+    s = re.sub(r"<[^>]+>", " ", s)
+    # Unwrap [[Target|Label]] -> Label and [[Label]] -> Label
+    s = re.sub(r"\[\[(?:[^|\]]+\|)?([^\]]+)\]\]", r"\1", s)
+    # Strip any leftover unclosed wiki syntax or parameter markers
+    s = re.sub(r"\{\{|\}\}|\[\[|\]\]", "", s)
+    s = s.replace("'''", "").replace("''", "")
+    s = re.sub(r"\s*;\s*(?:;\s*)+", "; ", s)
+    s = re.sub(r"\s+", " ", s).strip(" ;,.-|*")
+    return s
+
+
+def fetch_wikipedia_flag_details(titles: list[str]) -> dict[str, dict]:
+    """Batch-fetch full flag visual descriptions and adoption dates from English Wikipedia 'Flag of X' articles."""
+    unique_titles = list(dict.fromkeys(t.strip() for t in titles if t and t.strip()))
+    results: dict[str, dict] = {}
+    batch_size = 20
+
+    for i in range(0, len(unique_titles), batch_size):
+        batch = unique_titles[i : i + batch_size]
+        params = urllib.parse.urlencode({
+            "action": "query",
+            "prop": "extracts|revisions",
+            "exintro": "1",
+            "explaintext": "1",
+            "exsentences": "3",
+            "exlimit": str(len(batch)),
+            "rvprop": "content",
+            "rvslots": "main",
+            "rvsection": "0",
+            "redirects": "1",
+            "format": "json",
+            "titles": "|".join(batch),
+        })
+        try:
+            data = fetch_json(f"{WIKIPEDIA_API_URL}?{params}", timeout=30, retries=2)
+        except Exception as exc:
+            print(f"  [WARN] Wikipedia flag details batch {i // batch_size + 1} failed: {exc}")
+            continue
+
+        query = data.get("query", {})
+        norm_map = {n["from"]: n["to"] for n in query.get("normalized", [])}
+        redir_map = {r["from"]: r["to"] for r in query.get("redirects", [])}
+        by_title: dict[str, dict] = {}
+
+        for page in query.get("pages", {}).values():
+            if "missing" in page:
+                continue
+            ptitle = page.get("title")
+            if not ptitle:
+                continue
+            ext = (page.get("extract") or "").replace("\n", " ").strip()
+            # Clean noisy foreign-script / IPA parentheticals for smooth middle-school reading
+            ext = re.sub(r"\s*\([^)]*[/ˌˈː][^)]*\)", "", ext)
+            ext = re.sub(r"\s*\([^)]{0,140}?(?:romanized:|lit\.|pronunciation:)[^)]*\)", "", ext)
+            ext = re.sub(r"\s{2,}", " ", ext).strip()
+
+            wtxt = (
+                (page.get("revisions") or [{}])[0]
+                .get("slots", {})
+                .get("main", {})
+                .get("*", "")
+            )
+            adopted = None
+            design = None
+            if wtxt:
+                m_ad = re.search(r"^\|\s*adoption[ \t]*=[ \t]*(.*?)(?=\n\s*\||\n\}\}|\Z)", wtxt, re.I | re.M | re.S)
+                if m_ad:
+                    ad_clean = _clean_flag_wikitext(m_ad.group(1))
+                    if ad_clean and len(ad_clean) >= 4 and "=" not in ad_clean and "|" not in ad_clean:
+                        # Keep concise (1-2 clean milestones, never cut mid-word or mid-parenthesis!)
+                        parts = [p.strip() for p in ad_clean.split(";") if p.strip()]
+                        picked = parts[0]
+                        if len(parts) > 1 and len(picked) + len(parts[1]) + 2 <= 95:
+                            picked = f"{picked}; {parts[1]}"
+                        if len(picked) > 95:
+                            # Prefer trimming parenthetical footnotes cleanly
+                            no_paren = re.sub(r"\s*\([^)]*\)", "", picked).strip()
+                            picked = no_paren if 4 <= len(no_paren) <= 95 else picked[:92].rsplit(" ", 1)[0].rstrip(",;(")
+                        adopted = picked
+                m_des = re.search(r"^\|\s*design[ \t]*=[ \t]*(.*?)(?=\n\s*\||\n\}\}|\Z)", wtxt, re.I | re.M | re.S)
+                if m_des:
+                    des_clean = _clean_flag_wikitext(m_des.group(1))
+                    if des_clean and len(des_clean) >= 12 and "=" not in des_clean:
+                        design = des_clean
+
+            # Fallback: extract adoption date from intro extract if infobox lacked |adoption=
+            if not adopted and ext:
+                m_ed = re.search(
+                    r"(?:officially\s+|formally\s+|first\s+|re-?)?adopted(?:\s+on)?\s+((?:\d{1,2}\s+)?(?:January|February|March|April|May|June|July|August|September|October|November|December)\s+\d{1,2},?\s+\d{4}|(?:January|February|March|April|May|June|July|August|September|October|November|December)\s+\d{4}|\d{1,2}\s+(?:January|February|March|April|May|June|July|August|September|October|November|December)\s+\d{4}|in\s+\d{4})",
+                    ext,
+                    re.I,
+                )
+                if m_ed:
+                    adopted = re.sub(r"^in\s+", "", m_ed.group(1).strip(), flags=re.I)
+
+            # Build rich, complete visual description (combine infobox design if extract doesn't describe appearance)
+            desc = ext
+            if design and (not desc or len(desc) < 60 or not any(w in desc.lower() for w in ("stripe", "band", "field", "cross", "star", "circle", "disc", "triangle", "canton", "tricolour", "tricolor", "color", "colour", "red", "blue", "green", "yellow", "white", "black"))):
+                design_sent = design if design.endswith(".") else f"{design}."
+                desc = f"{design_sent} {desc}".strip() if desc else design_sent
+
+            # Trim overly long extracts cleanly at sentence boundary (~380 chars max)
+            if desc and len(desc) > 380:
+                sents = re.split(r"(?<=[.!?])\s+", desc)
+                trimmed = ""
+                for sent in sents:
+                    if len(trimmed) + len(sent) + 1 <= 380 or not trimmed:
+                        trimmed = f"{trimmed} {sent}".strip()
+                    else:
+                        break
+                desc = trimmed
+
+            if desc or adopted:
+                by_title[ptitle] = {
+                    "description": desc,
+                    "adopted": adopted,
+                    "wikiUrl": f"https://en.wikipedia.org/wiki/{urllib.parse.quote(ptitle.replace(' ', '_'))}",
+                }
+
+        for orig in batch:
+            cur = norm_map.get(orig, orig)
+            cur = redir_map.get(cur, cur)
+            if cur in by_title:
+                results[orig] = by_title[cur]
+        time.sleep(0.12)
+    return results
+
+
+def parse_event_sort_year(year_str: Any) -> int:
+    """Convert any historical year label ('c. 3200 BCE', '1914–1918', '1991') to a numeric start year for chronological sorting."""
+    s = str(year_str or "").strip()
+    if not s:
+        return 9999
+    m_million = re.search(r"(\d+(?:\.\d+)?)\s*million\s*bce", s, re.I)
+    if m_million:
+        return -int(float(m_million.group(1)) * 1_000_000)
+    m_bce = re.search(r"(\d{1,5})\s*(?:bce|bc)\b", s, re.I)
+    if m_bce:
+        return -int(m_bce.group(1))
+    m_yr = re.search(r"(\d{1,4})", s)
+    if m_yr:
+        return int(m_yr.group(1))
+    if "ancient" in s.lower() or "prehistoric" in s.lower():
+        return -5000
+    return 9999
+
+
+def sort_events_chronologically(events: list[dict]) -> list[dict]:
+    """Guarantee strict ascending chronological order (oldest -> newest) for all historical event timelines."""
+    return sorted(events, key=lambda ev: parse_event_sort_year(ev.get("year")))
+
+
+def extract_dated_history_events(
+    name: str,
+    wiki_extract: str | None,
+    history_extract: str | None,
+    founded_year: str | None,
+) -> list[dict]:
+    """Extract real, specific, dated historical events from Wikipedia text (never lazy generic boilerplate!)."""
+    combined = " ".join(x for x in (history_extract, wiki_extract) if x).strip()
+    events: list[dict] = []
+    seen_years: set[int] = set()
+
+    if combined:
+        # Split into clean sentences
+        sents = re.split(r"(?<=[.!?])\s+", re.sub(r"\s+", " ", combined))
+        for sent in sents:
+            sent = sent.strip()
+            if len(sent) < 40 or len(sent) > 360:
+                continue
+            # Skip population/census/area-only sentences
+            low = sent.lower()
+            if any(skip in low for skip in ("census", "estimated population", "total area of", "square kilometres", "square miles", "gdp", "per capita", "coordinates")):
+                continue
+            # Find concrete year(s) mentioned in this sentence
+            m_bce = re.search(r"\b(\d{1,4}\s*BCE)\b", sent, re.I)
+            m_yr = re.search(r"\b(1[0-9]{3}|20[0-2][0-9]|[5-9]\d{2})\b", sent)
+            if not m_bce and not m_yr:
+                continue
+            yr_label = m_bce.group(1) if m_bce else m_yr.group(1)
+            yr_num = parse_event_sort_year(yr_label)
+            if yr_num in seen_years or yr_num > 2026:
+                continue
+            seen_years.add(yr_num)
+
+            # Derive a crisp, informative title based on the sentence's specific milestone
+            if any(w in low for w in ("independ", "sovereign", "republic", "self-govern", "autonom")):
+                title = f"Independence & Self-Governance ({yr_label})"
+            elif any(w in low for w in ("discover", "sighted", "explored", "landed", "arrived", "expedition")):
+                title = f"Discovery & Early Voyages ({yr_label})"
+            elif any(w in low for w in ("settled", "founded", "colon", "established", "settlement")):
+                title = f"Settlement & Founding ({yr_label})"
+            elif any(w in low for w in ("treaty", "ceded", "transferred", "annex", "claimed", "protectorate", "territory", "department", "overseas")):
+                title = f"Territorial Status & Treaty ({yr_label})"
+            elif any(w in low for w in ("war", "battle", "invasion", "occupied", "liberat", "revolt", "uprising", "revolution")):
+                title = f"Conflict & Turning Point ({yr_label})"
+            elif any(w in low for w in ("abolish", "emancipat", "constitution", "referendum", "vote", "parliament", "election")):
+                title = f"Constitutional & Civic Milestone ({yr_label})"
+            elif any(w in low for w in ("volcan", "earthquake", "hurricane", "cyclone", "eruption")):
+                title = f"Major Natural Event ({yr_label})"
+            else:
+                title = f"Historical Milestone ({yr_label})"
+
+            events.append({"year": yr_label, "title": title, "summary": sent})
+            if len(events) >= 4:
+                break
+
+    if not events and founded_year:
+        events.append({
+            "year": founded_year,
+            "title": f"Modern Constitutional & Territorial Status ({founded_year})",
+            "summary": f"{name} established its modern administrative and political status around {founded_year}.",
+        })
+
+    return sort_events_chronologically(events)
 
 
 def parse_float_safe(val: Any) -> float | None:
@@ -623,6 +1025,7 @@ def pick_subregion_profile(region: str, subregion: str, landlocked: bool, area_k
 
 
 def build_fallback_educational_sections(
+    iso3: str,
     name: str,
     official_name: str,
     region: str,
@@ -634,6 +1037,7 @@ def build_fallback_educational_sections(
     area_km2: float | None,
     founded_year: str | None,
     wiki_extract: str | None,
+    history_extract: str | None,
     highest_pt: dict | None,
     lowest_pt: dict | None,
     borders: list[str],
@@ -650,9 +1054,8 @@ def build_fallback_educational_sections(
         loc_desc = f"in {subregion}" if subregion else f"in {region}"
         founding_history = (
             f"{official_name} is located {loc_desc}, with {capital} serving as its capital. "
-            + (f"Its modern statehood or founding dates back to around {founded_year}. " if founded_year else "")
-            + "Over the centuries, Indigenous peoples, regional trade networks, and cultural exchanges shaped the nation's traditions, languages, and modern identity."
-        )
+            + (f"Its modern administrative or statehood status dates to {founded_year}." if founded_year else "")
+        ).strip()
 
     # Country-specific way-of-life tidbits crafted from real geographic & cultural data
     tidbits: list[str] = []
@@ -678,24 +1081,25 @@ def build_fallback_educational_sections(
     elif capital:
         tidbits.append(f"{capital} serves as both the political capital and a central hub for schools, museums, sports, and neighborhood markets.")
 
-    # Country-specific historical events
-    major_events: list[dict] = []
-    if founded_year:
-        major_events.append({
-            "year": founded_year,
-            "title": f"Founding & Statehood Milestone",
-            "summary": f"A pivotal turning point establishing {name}'s modern political borders, governance, and national identity.",
-        })
-    major_events.append({
-        "year": "Ancient–Pre-Modern",
-        "title": "Early Peoples & Regional Trade",
-        "summary": f"Indigenous communities and regional trade routes across {subregion or region} laid the foundations of {name}'s languages, foods, and crafts.",
-    })
-    major_events.append({
-        "year": "20th–21st Century",
-        "title": "Modern Development & Global Ties",
-        "summary": f"{name} expanded public education, international aviation links, and participation in global cultural, scientific, and sporting events.",
-    })
+    # Country-specific, strictly chronological historical events (curated -> real Wikipedia dated sentences!)
+    if iso3 in COUNTRY_HISTORIES:
+        major_events = sort_events_chronologically(list(COUNTRY_HISTORIES[iso3]))
+    else:
+        major_events = extract_dated_history_events(
+            name=name,
+            wiki_extract=wiki_extract,
+            history_extract=history_extract,
+            founded_year=founded_year,
+        )
+
+    # Specific inventions & named inventors (country-specific first -> concrete subregional named inventions)
+    if iso3 in COUNTRY_INVENTIONS:
+        inventions = [
+            {"name": inv["name"], "year": inv["year"], "note": inv["note"], "_wiki": inv.get("wiki")}
+            for inv in COUNTRY_INVENTIONS[iso3]
+        ]
+    else:
+        inventions = list(sub_cult["inventions"])
 
     # Notable people note (honest, educational, never fabricated!)
     famous_people = [
@@ -716,9 +1120,146 @@ def build_fallback_educational_sections(
         "wayOfLifeTidbits": tidbits[:4],
         "majorEvents": major_events,
         "famousPeople": famous_people,
-        "famousInventions": sub_cult["inventions"],
+        "famousInventions": inventions,
         "culturalItemsAndFoods": sub_cult["culturalItemsAndFoods"],
     }
+
+
+def fetch_cldr_spoken_languages() -> tuple[dict[str, dict], dict[str, str]]:
+    """Fetch Unicode CLDR territoryInfo (real spoken languages + % speakers) and English language names."""
+    try:
+        tinfo = fetch_json(CLDR_TERRITORY_INFO_URL, timeout=30)["supplemental"]["territoryInfo"]
+        lnames = fetch_json(CLDR_LANG_NAMES_URL, timeout=30)["main"]["en"]["localeDisplayNames"]["languages"]
+        return tinfo, lnames
+    except Exception as exc:
+        print(f"  [WARN] Unicode CLDR fetch failed ({exc}); using official + heritage languages.")
+        return {}, {}
+
+
+def normalize_cldr_lang_name(code: str, cldr_names: dict[str, str]) -> str | None:
+    """Resolve a CLDR language code (e.g. 'ltg', 'zh_Hant', 'ru') to a clean English language name."""
+    # Ignore artificial/constructed or script-duplicate noise in CLDR (e.g. 'io', 'jbo', 'und')
+    base = code.split("_")[0].split("-")[0]
+    if base in ("io", "jbo", "und", "mul", "zxx", "eo", "ia", "vo", "pi"):
+        return None
+    raw = cldr_names.get(code) or cldr_names.get(base)
+    if not raw:
+        return None
+    # Clean script suffix in CLDR display names like "Chinese (Simplified)" -> "Chinese"
+    clean = CLDR_NAME_NORMALIZE.get(raw, raw)
+    if clean in CLDR_NAME_NORMALIZE:
+        clean = CLDR_NAME_NORMALIZE[clean]
+    return clean
+
+
+def build_country_spoken_languages(
+    iso3: str,
+    iso2: str,
+    official_langs: list[str],
+    cldr_tinfo: dict[str, dict],
+    cldr_names: dict[str, str],
+) -> list[dict]:
+    """Merge official languages + Unicode CLDR real spoken languages (% speakers) + heritage/indigenous languages.
+
+    Returns ordered list of {'name': str, 'status': str, 'percent': float|None, 'cldrCode': str|None}.
+    """
+    entries: dict[str, dict] = {}
+    official_low = {l.lower() for l in (official_langs or [])}
+
+    # 1. Start with official languages from world-countries
+    for lang in official_langs or []:
+        entries[lang.lower()] = {
+            "name": lang,
+            "status": "Official",
+            "percent": None,
+            "cldrCode": None,
+            "priority": 0,
+        }
+
+    # 2. Enrich with Unicode CLDR territoryInfo spoken population percentages
+    t_rec = cldr_tinfo.get((iso2 or "").upper(), {})
+    lang_pops = t_rec.get("languagePopulation") or {}
+    for code, meta in lang_pops.items():
+        if not isinstance(meta, dict):
+            continue
+        name = normalize_cldr_lang_name(code, cldr_names)
+        if not name:
+            continue
+        try:
+            pct = float(meta.get("_populationPercent", 0))
+        except (ValueError, TypeError):
+            pct = 0.0
+        off_status = meta.get("_officialStatus", "")
+
+        # Keep if official, regional official, OR spoken by >= 1.0% of the population
+        if not off_status and pct < 1.0 and name.lower() not in official_low:
+            continue
+
+        if off_status in ("official", "de_facto_official"):
+            status_label = "Official"
+            prio = 0
+        elif off_status == "official_regional":
+            status_label = "Regional Official"
+            prio = 1
+        elif pct >= 15.0:
+            status_label = "Widely spoken"
+            prio = 2
+        else:
+            status_label = "Spoken"
+            prio = 3
+
+        key = name.lower()
+        rounded_pct = round(pct, 1) if pct >= 1.0 else (round(pct, 2) if pct > 0 else None)
+        if key in entries:
+            # Keep higher percentage if multiple script variants map to same language (e.g. zh_Hans / zh_Hant)
+            prev_pct = entries[key].get("percent") or 0
+            if rounded_pct and rounded_pct > prev_pct:
+                entries[key]["percent"] = rounded_pct
+            if not entries[key].get("cldrCode"):
+                entries[key]["cldrCode"] = code.split("_")[0]
+            if prio < entries[key]["priority"]:
+                entries[key]["priority"] = prio
+                entries[key]["status"] = status_label
+        else:
+            entries[key] = {
+                "name": name,
+                "status": status_label,
+                "percent": rounded_pct,
+                "cldrCode": code.split("_")[0],
+                "priority": prio,
+            }
+
+    # 3. Guarantee key indigenous, regional, and historical languages (e.g. Livonian & Latgalian in Latvia!)
+    for h_name, h_status in HERITAGE_SPOKEN_LANGUAGES.get(iso3, []):
+        key = h_name.lower()
+        if key not in entries:
+            entries[key] = {
+                "name": h_name,
+                "status": h_status,
+                "percent": None,
+                "cldrCode": None,
+                "priority": 2 if "Official" in h_status or "Widely" in h_status else 4,
+            }
+        elif entries[key]["status"] == "Spoken" and h_status:
+            entries[key]["status"] = h_status
+
+    if not entries:
+        return [{"name": "Local & Regional Languages", "status": "Spoken", "percent": None}]
+
+    # Sort: Official first (highest % first), then Regional Official, then widely spoken by %, then heritage
+    ordered = sorted(
+        entries.values(),
+        key=lambda x: (x["priority"], -(x["percent"] or 0.0), x["name"]),
+    )
+    # Keep up to 14 top languages per country so ultra-diverse nations remain scannable yet deeply rich
+    return [
+        {
+            "name": x["name"],
+            "status": x["status"],
+            "percent": x["percent"],
+        }
+        for x in ordered[:14]
+    ]
 
 
 def run_refresh(
@@ -741,9 +1282,10 @@ def run_refresh(
     existing_countries = load_existing_countries(output_dir)
     print(f"  Loaded {len(existing_countries)} existing country files.")
 
-    print("[2/7] Fetching canonical country catalog (world-countries@5)...")
+    print("[2/7] Fetching canonical country catalog (world-countries@5) & Unicode CLDR spoken languages...")
     wc_raw = fetch_json(WORLD_COUNTRIES_URL, timeout=30)
-    print(f"  Loaded {len(wc_raw)} countries & territories.")
+    cldr_tinfo, cldr_lang_names = fetch_cldr_spoken_languages()
+    print(f"  Loaded {len(wc_raw)} countries & {len(cldr_tinfo)} CLDR spoken-language profiles.")
 
     print("[3/7] Fetching live World Bank Population, GDP, and GDP per Capita...")
     wb_pop, wb_pop_updated = fetch_world_bank_indicator(WB_POP_URL)
@@ -829,18 +1371,94 @@ def run_refresh(
             "special": sp,
         })
 
-    # Collect all Wikipedia titles needed for photos (biomes, animals, capitals, largest cities, country fallback)
-    print("[6/7] Batch-fetching verified Wikimedia Commons photos & Wikipedia country summaries...")
+    # Collect all Wikipedia titles needed for photos (biomes, country-specific biomes, animals,
+    # capitals, largest cities, inventions, cultural items & national foods, and country fallbacks)
+    print("[6/7] Batch-fetching verified Wikimedia Commons photos, language audio & summaries...")
     photo_titles: list[str] = []
     for b in BIOMES.values():
         photo_titles.append(b["wiki"])
     for a in ANIMALS.values():
         photo_titles.append(a["wiki"])
 
+    # Gather country-specific biome landscape Wikipedia titles
+    for biome_map in COUNTRY_BIOME_PHOTOS.values():
+        for wiki_t, _loc in biome_map.values():
+            photo_titles.append(wiki_t)
+
+    # Gather Wikipedia photo titles for all curated & subregional inventions and national foods/cultural items
+    for cur_doc in CURATED_COUNTRIES.values():
+        for inv in cur_doc.get("famousInventions", []):
+            photo_titles.append(resolve_media_wiki_title(inv["name"]))
+        for item in cur_doc.get("culturalItemsAndFoods", []):
+            photo_titles.append(resolve_media_wiki_title(item["name"]))
+    for inv_list in COUNTRY_INVENTIONS.values():
+        for inv in inv_list:
+            photo_titles.append(inv.get("wiki") or resolve_media_wiki_title(inv["name"]))
+    for sub_doc in SUBREGION_CULTURE_FALLBACKS.values():
+        for inv in sub_doc.get("inventions", []):
+            photo_titles.append(resolve_media_wiki_title(inv["name"]))
+        for item in sub_doc.get("culturalItemsAndFoods", []):
+            photo_titles.append(resolve_media_wiki_title(item["name"]))
+
+    FLAG_WIKI_OVERRIDES: dict[str, str] = {
+        "ATA": "Flags of Antarctica",
+        "BES": "Flag of the Netherlands",
+        "BVT": "Flag of Norway",
+        "HMD": "Flag of Australia",
+        "UMI": "Flag of the United States",
+        "SJM": "Flag of Norway",
+        "SHN": "Flag of Saint Helena",
+        "ESH": "Flag of the Sahrawi Arab Democratic Republic",
+        "COD": "Flag of the Democratic Republic of the Congo",
+        "COG": "Flag of the Republic of the Congo",
+        "CZE": "Flag of the Czech Republic",
+        "GEO": "Flag of Georgia (country)",
+        "MAF": "Flag of France",
+        "MYT": "Flag of France",
+        "REU": "Flag of France",
+        "GLP": "Flag of France",
+        "MTQ": "Flag of Martinique",
+        "BLM": "Flag of France",
+        "ATF": "Flag of the French Southern and Antarctic Lands",
+        "SGS": "Flag of South Georgia and the South Sandwich Islands",
+        "IOT": "Flag of the British Indian Ocean Territory",
+        "CCK": "Flag of the Cocos (Keeling) Islands",
+        "CXR": "Flag of Christmas Island",
+        "PCN": "Flag of the Pitcairn Islands",
+        "SPM": "Flag of Saint Pierre and Miquelon",
+        "WLF": "Flag of Wallis and Futuna",
+        "VIR": "Flag of the United States Virgin Islands",
+        "VGB": "Flag of the British Virgin Islands",
+        "TCA": "Flag of the Turks and Caicos Islands",
+        "CYM": "Flag of the Cayman Islands",
+        "FLK": "Flag of the Falkland Islands",
+        "FRO": "Flag of the Faroe Islands",
+        "ALA": "Flag of Åland",
+        "MNP": "Flag of the Northern Mariana Islands",
+        "MHL": "Flag of the Marshall Islands",
+        "FSM": "Flag of the Federated States of Micronesia",
+        "SLB": "Flag of the Solomon Islands",
+        "COK": "Flag of the Cook Islands",
+        "NFK": "Flag of Norfolk Island",
+        "GUM": "Flag of Guam",
+        "ASM": "Flag of American Samoa",
+        "PYF": "Flag of French Polynesia",
+        "NCL": "Flags of New Caledonia",
+        "TKL": "Flag of Tokelau",
+        "SML": "Flag of Somaliland",
+        "NCY": "Flag of Northern Cyprus",
+        "CRM": "Flag of Crimea",
+        "PMR": "Flag of Transnistria",
+    }
+
     extract_titles: list[str] = []
+    history_wiki_map: dict[str, str] = {}
+    flag_wiki_map: dict[str, str] = {}
     country_wiki_title_map: dict[str, str] = {}
     cap_wiki_map: dict[str, str] = {}
     lg_wiki_map: dict[str, str] = {}
+    spoken_langs_by_iso3: dict[str, list[dict]] = {}
+    all_spoken_lang_names: dict[str, str] = {}  # lang_name -> region hint
 
     for ent in entities:
         iso3 = ent["iso3"]
@@ -849,17 +1467,42 @@ def run_refresh(
         wiki_country = wd.get("enWikiTitle") or ent["name"]
         country_wiki_title_map[iso3] = wiki_country
         photo_titles.append(wiki_country)
+        flag_wiki_map[iso3] = FLAG_WIKI_OVERRIDES.get(iso3) or f"Flag of {ent['name']}"
+
+        # For countries without explicit curated biome photos, also fetch in-country nature pages
+        if iso3 not in COUNTRY_BIOME_PHOTOS:
+            photo_titles.append(f"Geography of {ent['name']}")
+            photo_titles.append(f"Wildlife of {ent['name']}")
+
+        # Compute real spoken languages (official + Unicode CLDR + indigenous/regional heritage)
+        spoken = build_country_spoken_languages(
+            iso3=iso3,
+            iso2=ent["iso2"],
+            official_langs=ent["languages"],
+            cldr_tinfo=cldr_tinfo,
+            cldr_names=cldr_lang_names,
+        )
+        spoken_langs_by_iso3[iso3] = spoken
+        for sp_lang in spoken:
+            all_spoken_lang_names.setdefault(sp_lang["name"], ent["region"])
 
         cap_name = ent["capital"]
         lg_name = cur.get("largestCity") or NON_CAPITAL_LARGEST_CITIES.get(iso3) or cap_name or ent["name"]
+        same_as_cap_pre = (cap_name or ent["name"]).lower().strip() == (lg_name or ent["name"]).lower().strip()
 
-        cap_wiki = cur.get("capitalWiki") or CITY_WIKI_DISAMBIG.get(cap_name, cap_name) or wiki_country
-        if cur.get("largestCityWiki"):
+        cap_wiki = (
+            CAPITAL_PHOTO_WIKI_OVERRIDES.get(iso3)
+            or cur.get("capitalWiki")
+            or CITY_WIKI_DISAMBIG.get(cap_name, cap_name)
+            or wiki_country
+        )
+        if same_as_cap_pre and iso3 in ICONIC_VIEWS:
+            lg_wiki = ICONIC_VIEWS[iso3][0]
+        elif cur.get("largestCityWiki"):
             lg_wiki = cur["largestCityWiki"]
         elif lg_name and lg_name.lower() != (cap_name or "").lower():
             lg_wiki = CITY_WIKI_DISAMBIG.get(lg_name, lg_name)
         else:
-            # When capital == largest city, use country's own iconic Wikimedia image as the 2nd scenic photo!
             lg_wiki = wiki_country
 
         cap_wiki_map[iso3] = cap_wiki
@@ -869,16 +1512,37 @@ def run_refresh(
 
         if iso3 not in CURATED_COUNTRIES:
             extract_titles.append(wiki_country)
+            if iso3 not in COUNTRY_HISTORIES:
+                h_title = f"History of {ent['name']}"
+                history_wiki_map[iso3] = h_title
+                extract_titles.append(h_title)
 
     wiki_photos = fetch_wikipedia_pageimages(photo_titles, thumb_size=800)
-    wiki_extracts = fetch_wikipedia_extracts(extract_titles, sentences=4)
-    print(f"  Verified Wikimedia photos: {len(wiki_photos)} | Country summaries: {len(wiki_extracts)}.")
+    wiki_extracts = fetch_wikipedia_extracts(extract_titles, sentences=6)
+    wiki_flags = fetch_wikipedia_flag_details(list(flag_wiki_map.values()))
 
-    # Build shared-media.json for biomes and wild animals (tiny footprint, super cacheable!)
+    # Auto-discover additional native spoken audio recordings for ALL spoken languages without curated UDHR audio
+    lang_wiki_needed: list[str] = []
+    for lang_name in all_spoken_lang_names:
+        linfo = LANGUAGES_CATALOG.get(lang_name)
+        if linfo:
+            if not linfo.get("commonsAudio") and not linfo.get("isSign") and linfo.get("wiki"):
+                lang_wiki_needed.append(linfo["wiki"])
+        else:
+            lang_wiki_needed.append(f"{lang_name} language")
+    discovered_lang_audio = fetch_wikipedia_language_audio(lang_wiki_needed)
+    print(
+        f"  Verified Wikimedia photos: {len(wiki_photos)} | Summaries: {len(wiki_extracts)} | "
+        f"Spoken languages indexed: {len(all_spoken_lang_names)} | Discovered audio files: {len(discovered_lang_audio)}."
+    )
+
+    # Build shared-media.json for biomes, wild animals, ALL spoken languages, and international organizations
     shared_media = {
         "generatedAt": now_iso,
         "biomes": {},
         "animals": {},
+        "languages": {},
+        "organizations": {},
     }
     for bid, binfo in BIOMES.items():
         ph = wiki_photos.get(binfo["wiki"], {})
@@ -899,6 +1563,47 @@ def run_refresh(
             "photoUrl": ph.get("url"),
             "sourceUrl": ph.get("sourceUrl") or f"https://en.wikipedia.org/wiki/{urllib.parse.quote(ainfo['wiki'].replace(' ', '_'))}",
             "attribution": ph.get("attribution", "Wikimedia Commons"),
+        }
+
+    # Include every catalog language + every dynamically discovered CLDR spoken language
+    combined_lang_names = set(LANGUAGES_CATALOG.keys()) | set(all_spoken_lang_names.keys())
+    for lang_name in sorted(combined_lang_names):
+        linfo = LANGUAGES_CATALOG.get(lang_name)
+        if linfo:
+            wiki_t = linfo.get("wiki") or lang_name
+            audio_file = linfo.get("commonsAudio") or discovered_lang_audio.get(wiki_t)
+            family = linfo["family"]
+            bcp47 = linfo.get("bcp47")
+            is_sign = bool(linfo.get("isSign"))
+            greeting = linfo.get("greeting")
+            meaning = linfo.get("meaning")
+        else:
+            wiki_t = f"{lang_name} language"
+            audio_file = discovered_lang_audio.get(wiki_t)
+            family = infer_language_family(lang_name, all_spoken_lang_names.get(lang_name, ""))
+            bcp47 = None
+            is_sign = "sign language" in lang_name.lower()
+            greeting = None
+            meaning = None
+        audio_url, audio_page_url = commons_file_to_urls(audio_file) if audio_file else (None, None)
+        shared_media["languages"][lang_name] = {
+            "name": lang_name,
+            "family": family,
+            "bcp47": bcp47,
+            "isSign": is_sign,
+            "greeting": greeting,
+            "meaning": meaning,
+            "audioUrl": audio_url,
+            "audioPageUrl": audio_page_url,
+            "wikiUrl": f"https://en.wikipedia.org/wiki/{urllib.parse.quote(wiki_t.replace(' ', '_'))}",
+        }
+    for oid, oinfo in INTERNATIONAL_ORGS.items():
+        shared_media["organizations"][oid] = {
+            "id": oid,
+            "shortName": oinfo["shortName"],
+            "fullName": oinfo["fullName"],
+            "category": oinfo["category"],
+            "explanation": oinfo["explanation"],
         }
 
     (output_dir / "shared-media.json").write_text(
@@ -962,12 +1667,24 @@ def run_refresh(
         else:
             gdp = {"nominalUsd": None, "perCapitaUsd": None, "year": None, "source": "N/A"}
 
+        # French overseas departments & regions (technically part of France, separated on the map for clarity!)
+        french_dom = iso3 in ("GUF", "GLP", "MTQ", "REU", "MYT")
+        sovereign_parent = (
+            {"iso3": "FRA", "name": "France", "label": "Overseas Region of France"}
+            if french_dom
+            else None
+        )
+
         # Head of State & Head of Government (Live Wikidata -> special -> previous -> graceful fallback)
         hos_name = wd.get("headOfState") or (sp.get("headOfState") if sp else None) or prev.get("headOfState", {}).get("name")
         hog_name = wd.get("headOfGov") or prev.get("headOfState", {}).get("headOfGovernment")
         if iso3 == "ATA":
             hos_name = "None (Governed cooperatively by Antarctic Treaty Consultative Parties)"
             hog_name = None
+        elif french_dom:
+            fra_hos = wd_data.get("FRA", {}).get("headOfState") or existing_countries.get("FRA", {}).get("headOfState", {}).get("name")
+            if fra_hos and (not hos_name or "Local Government" in hos_name):
+                hos_name = f"{fra_hos} (President of France)"
         elif not hos_name:
             hos_name = "Local Government / Partner Sovereign Head of State" if not ent["independent"] else "Elected National Head of State (updating on next Wikidata sync)"
         if hog_name and hos_name and hog_name.lower() == hos_name.lower():
@@ -979,7 +1696,14 @@ def run_refresh(
             override_system=cur.get("govSystem"),
             override_explanation=cur.get("govExplanation"),
         )
-        if not ent["independent"] and iso3 not in CURATED_COUNTRIES and iso3 not in LIMITED_RECOGNITION and not wd.get("govSystem"):
+        if french_dom:
+            gov_sys = "Overseas Department & Region of France"
+            gov_expl = (
+                f"{ent['name']} is an integral overseas department and region of France—meaning its people are French "
+                f"and European Union citizens who vote in French national elections and use the Euro, while an elected "
+                f"local assembly manages regional schools, transport, and daily life far from mainland Europe."
+            )
+        elif not ent["independent"] and iso3 not in CURATED_COUNTRIES and iso3 not in LIMITED_RECOGNITION and not wd.get("govSystem"):
             gov_sys, gov_expl = normalize_and_explain_government(None, override_system="Self-Governing Territory / Dependency")
 
         # Elevation: Highest & Lowest Point (Curated -> live Wikidata -> previous -> smart sea-level fallback)
@@ -1014,7 +1738,13 @@ def run_refresh(
         else:
             lowest_pt = {"name": "Lowest River Valley / Basin", "meters": None}
 
-        # Capital & Largest City + Verified Wikimedia Photos
+        # Capital & Largest City + Verified Wikimedia Photos (never reuse SVG flags as city/landmark photos!)
+        def is_clean_photo(ph: Any) -> bool:
+            if not isinstance(ph, dict) or not ph.get("url"):
+                return False
+            low_u = ph["url"].lower()
+            return not any(b in low_u for b in (".svg", "flag_of_", "coat_of_arms", "emblem_of_", "seal_of_"))
+
         cap_name = ent["capital"] or ("None (Research Stations)" if iso3 == "ATA" else ent["name"])
         lg_name = cur.get("largestCity") or NON_CAPITAL_LARGEST_CITIES.get(iso3) or cap_name
         same_as_cap = cap_name.lower().strip() == lg_name.lower().strip()
@@ -1023,8 +1753,28 @@ def run_refresh(
         lg_wiki = lg_wiki_map[iso3]
         country_wiki = country_wiki_title_map[iso3]
 
-        cap_ph = wiki_photos.get(cap_wiki) or wiki_photos.get(country_wiki) or prev.get("capital", {}).get("photo")
-        lg_ph = wiki_photos.get(lg_wiki) or wiki_photos.get(country_wiki) or cap_ph
+        prev_cap_ph = prev.get("capital", {}).get("photo")
+        cap_ph = (
+            wiki_photos.get(cap_wiki)
+            or wiki_photos.get(country_wiki)
+            or (prev_cap_ph if is_clean_photo(prev_cap_ph) else None)
+        )
+
+        iconic_entry = ICONIC_VIEWS.get(iso3) if same_as_cap else None
+        lg_ph = wiki_photos.get(lg_wiki) or wiki_photos.get(country_wiki)
+
+        # If iconic view page lacked a clean photo, fall back to a curated in-country biome photo before capital photo
+        if same_as_cap and not is_clean_photo(lg_ph):
+            for _b_id, (b_wiki_t, _b_loc) in COUNTRY_BIOME_PHOTOS.get(iso3, {}).items():
+                cand_ph = wiki_photos.get(b_wiki_t)
+                if is_clean_photo(cand_ph):
+                    lg_ph = cand_ph
+                    break
+        if not is_clean_photo(lg_ph):
+            lg_ph = cap_ph
+
+        if not is_clean_photo(cap_ph) and is_clean_photo(lg_ph):
+            cap_ph = lg_ph
 
         cap_photo_obj = {
             "url": cap_ph.get("url") if isinstance(cap_ph, dict) else None,
@@ -1032,22 +1782,67 @@ def run_refresh(
             "sourceUrl": cap_ph.get("sourceUrl") if isinstance(cap_ph, dict) else f"https://en.wikipedia.org/wiki/{urllib.parse.quote(cap_wiki.replace(' ', '_'))}",
             "attribution": "Wikimedia Commons",
         }
-        lg_photo_obj = {
-            "url": lg_ph.get("url") if isinstance(lg_ph, dict) else None,
-            "caption": (
-                f"{lg_name} — Largest City of {ent['name']}"
-                if not same_as_cap
-                else (f"{lg_wiki} — Iconic View of {ent['name']}" if lg_wiki != cap_wiki else f"Scenic View of {ent['name']}")
-            ),
-            "sourceUrl": lg_ph.get("sourceUrl") if isinstance(lg_ph, dict) else f"https://en.wikipedia.org/wiki/{urllib.parse.quote(lg_wiki.replace(' ', '_'))}",
-            "attribution": "Wikimedia Commons",
-        }
+        if same_as_cap:
+            iv_title = iconic_entry[1] if iconic_entry else (lg_wiki if lg_wiki != cap_wiki else f"Scenic View of {ent['name']}")
+            iv_desc = iconic_entry[2] if iconic_entry else f"A renowned landmark and scenic view showcasing the landscape and heritage of {ent['name']}."
+            lg_photo_obj = {
+                "url": lg_ph.get("url") if isinstance(lg_ph, dict) else None,
+                "title": iv_title,
+                "description": iv_desc,
+                "caption": f"{iv_title} — {iv_desc}",
+                "sourceUrl": lg_ph.get("sourceUrl") if isinstance(lg_ph, dict) else f"https://en.wikipedia.org/wiki/{urllib.parse.quote(lg_wiki.replace(' ', '_'))}",
+                "attribution": "Wikimedia Commons",
+            }
+        else:
+            lg_photo_obj = {
+                "url": lg_ph.get("url") if isinstance(lg_ph, dict) else None,
+                "title": lg_name,
+                "description": f"Largest city in {ent['name']} — a major center of population, commerce, and daily life.",
+                "caption": f"{lg_name} — Largest City of {ent['name']}",
+                "sourceUrl": lg_ph.get("sourceUrl") if isinstance(lg_ph, dict) else f"https://en.wikipedia.org/wiki/{urllib.parse.quote(lg_wiki.replace(' ', '_'))}",
+                "attribution": "Wikimedia Commons",
+            }
 
-        # Biomes, Wild Animals, Crops
+        # Biomes (with actual in-country landscape photos whenever available!), Wild Animals, Crops
         sub_prof = pick_subregion_profile(ent["region"], ent["subregion"], ent["landlocked"], ent["areaKm2"])
         biome_ids = cur.get("biomes") or sub_prof["biomes"]
+        # If COUNTRY_BIOME_PHOTOS has extra curated biomes for this country (e.g. Latvia), align biome_ids cleanly
+        c_biome_map = COUNTRY_BIOME_PHOTOS.get(iso3, {})
+        biome_photos: dict[str, dict] = {}
+        for bid in biome_ids:
+            if bid in c_biome_map:
+                b_wiki, b_loc = c_biome_map[bid]
+                b_ph = wiki_photos.get(b_wiki)
+                if b_ph and b_ph.get("url"):
+                    biome_photos[bid] = {
+                        "url": b_ph["url"],
+                        "location": b_loc,
+                        "sourceUrl": b_ph.get("sourceUrl"),
+                    }
+        # For countries without curated biome entries, try in-country Geography/Wildlife Wikipedia photo on primary biome
+        if not biome_photos and biome_ids:
+            for cand_title, cand_label in (
+                (f"Geography of {ent['name']}", f"Natural Landscape of {ent['name']}"),
+                (f"Wildlife of {ent['name']}", f"Nature in {ent['name']}"),
+            ):
+                b_ph = wiki_photos.get(cand_title)
+                if b_ph and b_ph.get("url"):
+                    low_fn = (b_ph.get("fileName") or "").lower()
+                    # Avoid topographic / locator maps when looking for real landscape photography
+                    if not any(m in low_fn for m in ("map", "topo", "location", "locator", "relief", "atlas", "flag")):
+                        biome_photos[biome_ids[0]] = {
+                            "url": b_ph["url"],
+                            "location": cand_label,
+                            "sourceUrl": b_ph.get("sourceUrl"),
+                        }
+                        break
+
         animal_ids = cur.get("animals") or sub_prof["animals"]
         crops = cur.get("crops") or sub_prof["crops"]
+        spoken_langs = spoken_langs_by_iso3.get(iso3) or [
+            {"name": l, "status": "Official", "percent": None}
+            for l in (ent["languages"] or ["Local & Regional Languages"])
+        ]
 
         # Major International Airports (live OurAirports + priority hubs + microstate notes)
         airports = select_major_airports(iso3, iso2, cap_name, lg_name, airports_db)
@@ -1069,7 +1864,7 @@ def run_refresh(
                 "history": None,
             }
 
-        # Educational narrative sections (curated flagship OR dynamic Wikipedia + subregion)
+        # Educational narrative sections (curated flagship OR dynamic Wikipedia + country-specific)
         if cur:
             curated_count += 1
             famous_people = cur["famousPeople"]
@@ -1077,11 +1872,12 @@ def run_refresh(
             cultural_items = cur["culturalItemsAndFoods"]
             tidbits = cur["wayOfLifeTidbits"]
             founding_history = cur["foundingHistory"]
-            major_events = cur["majorEvents"]
+            major_events = sort_events_chronologically(list(cur["majorEvents"]))
             data_quality = "curated"
         else:
             founded_yr = parse_year_from_iso_date(wd.get("founded"))
             fb = build_fallback_educational_sections(
+                iso3=iso3,
                 name=ent["name"],
                 official_name=ent["officialName"],
                 region=ent["region"],
@@ -1093,6 +1889,7 @@ def run_refresh(
                 area_km2=ent["areaKm2"],
                 founded_year=founded_yr,
                 wiki_extract=wiki_extracts.get(country_wiki),
+                history_extract=wiki_extracts.get(history_wiki_map.get(iso3, "")),
                 highest_pt=highest_pt,
                 lowest_pt=lowest_pt,
                 borders=ent["borders"],
@@ -1102,8 +1899,85 @@ def run_refresh(
             cultural_items = fb["culturalItemsAndFoods"]
             tidbits = fb["wayOfLifeTidbits"]
             founding_history = fb["foundingHistory"]
-            major_events = fb["majorEvents"]
+            major_events = sort_events_chronologically(list(fb["majorEvents"]))
             data_quality = "standard"
+
+        # Attach verified Wikimedia Commons photos to Famous Inventions & Iconic Cultural Items / National Foods
+        def enrich_media_items(items: list[dict]) -> list[dict]:
+            enriched = []
+            for item in items:
+                copy = dict(item)
+                wt = copy.pop("_wiki", None) or resolve_media_wiki_title(copy["name"])
+                ph = wiki_photos.get(wt)
+                if ph:
+                    copy["photoUrl"] = ph.get("url")
+                    copy["sourceUrl"] = ph.get("sourceUrl")
+                else:
+                    copy["photoUrl"] = copy.get("photoUrl")
+                    copy["sourceUrl"] = copy.get("sourceUrl") or f"https://en.wikipedia.org/wiki/{urllib.parse.quote(wt.replace(' ', '_'))}"
+                enriched.append(copy)
+            return enriched
+
+        famous_inventions = enrich_media_items(famous_inventions)
+        cultural_items = enrich_media_items(cultural_items)
+
+        # International organizations & alliances
+        org_ids = get_country_org_ids(iso3, bool(ent["unMember"]))
+
+        # National Anthem (SPECIAL_ANTHEMS -> French DOM inheritance -> live Wikidata P85/P51 -> previous -> fallback)
+        if iso3 in SPECIAL_ANTHEMS:
+            national_anthem = dict(SPECIAL_ANTHEMS[iso3])
+        else:
+            anth_name = wd.get("anthemName") or prev.get("nationalAnthem", {}).get("name")
+            anth_audio, anth_page = normalize_commons_audio_url(wd.get("anthemAudio"))
+            if not anth_audio and prev.get("nationalAnthem", {}).get("audioUrl"):
+                anth_audio = prev["nationalAnthem"]["audioUrl"]
+                anth_page = prev["nationalAnthem"].get("pageUrl")
+            anth_wiki_title = wd.get("anthemWikiTitle")
+            anth_wiki_url = (
+                f"https://en.wikipedia.org/wiki/{urllib.parse.quote(anth_wiki_title.replace(' ', '_'))}"
+                if anth_wiki_title
+                else prev.get("nationalAnthem", {}).get("wikiUrl")
+            )
+            if french_dom and not anth_audio:
+                fra_wd = wd_data.get("FRA", {})
+                fra_audio, fra_page = normalize_commons_audio_url(fra_wd.get("anthemAudio"))
+                anth_name = "La Marseillaise (National Anthem of France)"
+                anth_audio = fra_audio or "https://commons.wikimedia.org/wiki/Special:FilePath/La_Marseillaise.ogg"
+                anth_page = fra_page or "https://commons.wikimedia.org/wiki/File:La_Marseillaise.ogg"
+                anth_wiki_url = "https://en.wikipedia.org/wiki/La_Marseillaise"
+            if not anth_page:
+                # Guaranteed direct link to Wikimedia Commons audio search for this anthem/country
+                q_term = anth_name or f"National anthem of {ent['name']}"
+                anth_page = f"https://commons.wikimedia.org/w/index.php?search={urllib.parse.quote(q_term)}&title=Special:MediaSearch&type=audio"
+            national_anthem = {
+                "name": anth_name or f"National Anthem of {ent['name']}",
+                "audioUrl": anth_audio,
+                "pageUrl": anth_page,
+                "wikiUrl": anth_wiki_url or f"https://en.wikipedia.org/wiki/{urllib.parse.quote(('National anthem of ' + ent['name']).replace(' ', '_'))}",
+            }
+
+        # Full Flag visual description & adoption date (Wikipedia 'Flag of X' -> special -> existing)
+        wf = wiki_flags.get(flag_wiki_map[iso3], {})
+        flag_desc = wf.get("description") or ent["flagDescription"]
+        flag_adopted = wf.get("adopted")
+        if not flag_adopted or iso3 == "KHM":
+            flag_adopted_fallbacks = {
+                "RUS": "22 August 1991 (restored; original 1696)",
+                "NCL": "17 July 2010 (Kanaky & French Tricolour co-official)",
+                "ATA": "2002 (Antarctic Treaty Emblem; unofficial True South 2018)",
+                "GUF": "15 February 1794 (French Tricolour; unofficial banner 1967)",
+                "GBR": "1 January 1801 (current Union Jack; original 1606)",
+                "PER": "25 February 1825",
+                "HND": "9 January 1866 (turquoise shade standardized 2022)",
+                "SLV": "17 May 1912",
+                "KHM": "20 October 1948 (re-adopted 29 June 1993)",
+            }
+            if iso3 in flag_adopted_fallbacks:
+                flag_adopted = flag_adopted_fallbacks[iso3]
+        if iso3 in ("SML", "NCY", "CRM", "PMR") and sp and sp.get("flagDescription"):
+            # Keep curated clear description for special territories, enriching with Wikipedia adoption date
+            flag_desc = sp["flagDescription"]
 
         country_doc = {
             "iso3": iso3,
@@ -1113,12 +1987,17 @@ def run_refresh(
             "officialName": ent["officialName"],
             "region": ent["region"],
             "subregion": ent["subregion"],
+            "sovereignParent": sovereign_parent,
             "flag": {
                 "svg": ent["flagSvg"],
                 "emoji": ent["flagEmoji"],
-                "description": ent["flagDescription"],
+                "description": flag_desc,
+                "adopted": flag_adopted,
+                "wikiUrl": wf.get("wikiUrl"),
             },
-            "languages": ent["languages"] or ["Local & Regional Languages"],
+            "nationalAnthem": national_anthem,
+            "languages": [s["name"] for s in spoken_langs],
+            "languagesSpoken": spoken_langs,
             "population": population,
             "gdp": gdp,
             "headOfState": {
@@ -1130,6 +2009,7 @@ def run_refresh(
                 "system": gov_sys,
                 "explanation": gov_expl,
             },
+            "organizationIds": org_ids,
             "recognition": recognition,
             "elevation": {
                 "highest": highest_pt,
@@ -1146,6 +2026,7 @@ def run_refresh(
             },
             "airports": airports,
             "biomeIds": biome_ids,
+            "biomePhotos": biome_photos,
             "wildAnimalIds": animal_ids,
             "crops": crops,
             "famousPeople": famous_people,
@@ -1179,6 +2060,7 @@ def run_refresh(
             "name": ent["name"],
             "region": ent["region"],
             "subregion": ent["subregion"],
+            "sovereignParent": sovereign_parent,
             "capital": cap_name,
             "flagSvg": ent["flagSvg"],
             "flagEmoji": ent["flagEmoji"],
@@ -1200,7 +2082,7 @@ def run_refresh(
 
     manifest = {
         "appName": "AtlasQuest World Explorer",
-        "schemaVersion": "1.1",
+        "schemaVersion": "1.3",
         "lastRefreshedAt": now_iso,
         "nextScheduledRefresh": next_iso,
         "refreshSchedule": schedule_label,
@@ -1209,8 +2091,9 @@ def run_refresh(
         "limitedRecognitionCount": limited_rec_count,
         "sources": {
             "countryMetadata": "world-countries (ISO 3166)",
+            "spokenLanguages": "Unicode CLDR Territory Info + Regional/Indigenous Heritage Catalog",
             "populationAndGdp": f"World Bank Open Data (updated {wb_pop_updated or now_iso[:10]})",
-            "leadersAndGeography": "Wikidata Live Knowledge Graph",
+            "leadersAndGeography": "Wikidata Live Knowledge Graph (Leaders, Elevation & Anthems)",
             "airports": "OurAirports Open Aviation Dataset (IATA)",
             "photosAndSummaries": "Wikipedia & Wikimedia Commons (CC / Public Domain)",
         },

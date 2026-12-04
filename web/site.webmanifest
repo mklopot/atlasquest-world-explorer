@@ -1,0 +1,21 @@
+{
+  "name": "AtlasQuest \u2014 Interactive World Explorer",
+  "short_name": "AtlasQuest",
+  "description": "Interactive zoomable middle-school world map and country fact explorer.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0b2640",
+  "theme_color": "#0b2640",
+  "icons": [
+    {
+      "src": "/icons/android-chrome-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/icons/android-chrome-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

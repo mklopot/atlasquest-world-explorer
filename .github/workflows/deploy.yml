@@ -183,19 +183,20 @@ jobs:
             --content-type "text/html; charset=utf-8" \
             --cache-control "public, max-age=300, s-maxage=3600"
 
-          # 3. Seed /data/*.json ONLY on initial deploy (or when explicitly requested) so
-          #    code deploys never overwrite fresher scheduled-Lambda-refreshed country data!
-          HAS_MANIFEST="yes"
-          aws s3api head-object --bucket "${BUCKET}" --key "data/manifest.json" --region "${AWS_REGION}" >/dev/null 2>&1 || HAS_MANIFEST="no"
+          # 3. Seed/upgrade /data/*.json on initial deploy, when schemaVersion changes, or when explicitly requested;
+          #    otherwise preserve fresher scheduled-Lambda-refreshed JSON data already in S3!
+          LOCAL_VER="$(python -c "import json; print(json.load(open('web/data/manifest.json')).get('schemaVersion',''))")"
+          REMOTE_VER="$(aws s3 cp "s3://${BUCKET}/data/manifest.json" - --region "${AWS_REGION}" 2>/dev/null | python -c "import sys,json; d=sys.stdin.read(); print(json.loads(d).get('schemaVersion','') if d.strip() else '')" || true)"
+          echo "Manifest schemaVersion: local='${LOCAL_VER}' remote='${REMOTE_VER}'"
 
-          if [ "${HAS_MANIFEST}" = "no" ] || [ "${{ inputs.sync_seed_data }}" = "true" ]; then
-            echo "Seeding initial /data JSON shards into s3://${BUCKET}/data/..."
+          if [ -z "${REMOTE_VER}" ] || [ "${LOCAL_VER}" != "${REMOTE_VER}" ] || [ "${{ inputs.sync_seed_data }}" = "true" ]; then
+            echo "Syncing /data JSON shards into s3://${BUCKET}/data/..."
             aws s3 sync web/data/ "s3://${BUCKET}/data/" \
               --region "${AWS_REGION}" \
               --exclude "world-50m.topojson" \
               --cache-control "public, max-age=86400, s-maxage=604800"
           else
-            echo "Preserving live Lambda-refreshed /data/*.json already in S3."
+            echo "Preserving live Lambda-refreshed /data/*.json already in S3 (schemaVersion ${REMOTE_VER})."
           fi
 
       - name: Trigger Live AWS Lambda Data Refresh (Optional)
