@@ -262,6 +262,11 @@ def main() -> int:
             auto = d["automotive"]
             if not auto.get("summary") or not auto.get("cars"):
                 errors.append(f"{iso3}: automotive section missing summary or cars")
+        # Check Israel specifically has real photos for all cultural items
+        if iso3 == "ISR":
+            for item in d.get("culturalItemsAndFoods", []):
+                if not item.get("photoUrl"):
+                    errors.append(f"ISR: missing photoUrl for cultural item '{item.get('name')}'")
         # Check famousPeople are real specific people, never generic placeholders
         for person in d.get("famousPeople", []):
             ptxt = f"{person.get('name', '')} {person.get('note', '')}".lower()

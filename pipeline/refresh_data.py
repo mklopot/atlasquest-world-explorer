@@ -54,6 +54,7 @@ from curated_content import (  # noqa: E402
     INTERNATIONAL_ORGS,
     LANGUAGES_CATALOG,
     LIMITED_RECOGNITION,
+    MEDIA_PHOTO_OVERRIDES,
     NO_AIRPORT_NOTES,
     NON_CAPITAL_LARGEST_CITIES,
     ORG_LOGO_FILES,
@@ -1683,6 +1684,8 @@ def run_refresh(
                 photo_titles.append(show["wikiTitle"])
     for _needle, hist_wiki in HISTORICAL_EVENT_WIKI_RULES:
         photo_titles.append(hist_wiki)
+    for override_wiki in MEDIA_PHOTO_OVERRIDES.values():
+        photo_titles.append(override_wiki)
     for inv_list in COUNTRY_INVENTIONS.values():
         for inv in inv_list:
             photo_titles.append(inv.get("wiki") or resolve_media_wiki_title(inv["name"]))
@@ -2348,8 +2351,10 @@ def run_refresh(
             enriched = []
             for item in items:
                 copy = dict(item)
-                wt = copy.pop("_wiki", None) or resolve_media_wiki_title(copy["name"])
-                ph = wiki_photos.get(wt)
+                raw_w = copy.pop("_wiki", None)
+                override_w = MEDIA_PHOTO_OVERRIDES.get(copy["name"])
+                wt = override_w or raw_w or resolve_media_wiki_title(copy["name"])
+                ph = wiki_photos.get(wt) or (wiki_photos.get(raw_w) if raw_w else None)
                 if ph:
                     copy["photoUrl"] = ph.get("url")
                     copy["sourceUrl"] = ph.get("sourceUrl")
@@ -2680,7 +2685,7 @@ def run_refresh(
 
     manifest = {
         "appName": "AtlasQuest World Explorer",
-        "schemaVersion": "1.8",
+        "schemaVersion": "1.9",
         "lastRefreshedAt": now_iso,
         "nextScheduledRefresh": next_iso,
         "refreshSchedule": schedule_label,
