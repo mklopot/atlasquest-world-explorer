@@ -123,7 +123,17 @@ jobs:
         if: steps.check_oidc.outputs.configured == 'true'
         working-directory: infra
         run: |
+          # Clean up any prior failed initial stack in ROLLBACK_COMPLETE before deploying
+          STACK_STATE="$(aws cloudformation describe-stacks --stack-name "${STACK_NAME}" --region "${AWS_REGION}" --query "Stacks[0].StackStatus" --output text 2>/dev/null || true)"
+          if [ "${STACK_STATE}" = "ROLLBACK_COMPLETE" ]; then
+            echo "Deleting previous ROLLBACK_COMPLETE stack ${STACK_NAME}..."
+            aws cloudformation delete-stack --stack-name "${STACK_NAME}" --region "${AWS_REGION}"
+            aws cloudformation wait stack-delete-complete --stack-name "${STACK_NAME}" --region "${AWS_REGION}"
+          fi
+
           sam build --template-file template.yaml
+          # SAM CLI parses --parameter-overrides as a single space-delimited string; wrap values in literal quotes so cron spaces stay intact
+          PARAMS="ProjectName=\"${STACK_NAME}\" DomainName=\"${DOMAIN_NAME}\" HostedZoneId=\"${{ steps.dns.outputs.hosted_zone_id }}\" RefreshScheduleExpression=\"${REFRESH_SCHEDULE}\" CloudFrontPriceClass=\"${CLOUDFRONT_PRICE_CLASS}\""
           sam deploy \
             --stack-name "${STACK_NAME}" \
             --region "${AWS_REGION}" \
@@ -131,12 +141,7 @@ jobs:
             --capabilities CAPABILITY_IAM \
             --no-confirm-changeset \
             --no-fail-on-empty-changeset \
-            --parameter-overrides \
-              ProjectName="${STACK_NAME}" \
-              DomainName="${DOMAIN_NAME}" \
-              HostedZoneId="${{ steps.dns.outputs.hosted_zone_id }}" \
-              RefreshScheduleExpression="${REFRESH_SCHEDULE}" \
-              CloudFrontPriceClass="${CLOUDFRONT_PRICE_CLASS}"
+            --parameter-overrides "${PARAMS}"
 
       - name: Read CloudFormation Stack Outputs
         if: steps.check_oidc.outputs.configured == 'true'
