@@ -67,6 +67,11 @@ def main() -> int:
             org_logos_count += 1
     if org_logos_count < 25:
         errors.append(f"Expected >= 25 organization logos in shared-media.json, found {org_logos_count}")
+    if not shared.get("currencies"):
+        errors.append("shared-media.json missing currencies catalog")
+    curr_photos_count = sum(1 for c in shared.get("currencies", {}).values() if c.get("photoUrl"))
+    if curr_photos_count < 80:
+        errors.append(f"Expected >= 80 currency photos in shared-media.json, found {curr_photos_count}")
 
     # Verify Cyprus/N. Cyprus, Israel/Palestine, Crimea, and Transnistria don't have overlapping microstate pins
     for entry in index:
@@ -168,8 +173,17 @@ def main() -> int:
         for field in ("famousPeople", "famousInventions", "culturalItemsAndFoods", "wayOfLifeTidbits", "majorEvents"):
             if not d.get(field):
                 errors.append(f"{iso3}: empty {field}")
+        if not d.get("overview"):
+            errors.append(f"{iso3}: empty overview")
         if not d.get("foundingHistory"):
             errors.append(f"{iso3}: empty foundingHistory")
+        if not d.get("currency", {}).get("code"):
+            errors.append(f"{iso3}: missing currency.code")
+        # Check famousPeople are real specific people, never generic placeholders
+        for person in d.get("famousPeople", []):
+            ptxt = f"{person.get('name', '')} {person.get('note', '')}".lower()
+            if "scholars, artists & athletes" in ptxt or "local innovators & educators" in ptxt or "preserve local heritage" in ptxt:
+                errors.append(f"{iso3} ({d['name']}): generic placeholder in famousPeople: {person.get('name')}")
         # Check inventions aren't generic 'STEM traditions' boilerplate
         for inv in d.get("famousInventions", []):
             inv_txt = f"{inv.get('name', '')} {inv.get('note', '')}".lower()

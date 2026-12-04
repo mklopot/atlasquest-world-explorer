@@ -36,10 +36,14 @@ from curated_content import (  # noqa: E402
     CAPITAL_PHOTO_WIKI_OVERRIDES,
     CLDR_NAME_NORMALIZE,
     COUNTRY_BIOME_PHOTOS,
+    COUNTRY_FOUNDING_EVENTS,
     COUNTRY_HISTORIES,
     COUNTRY_INVENTIONS,
     CURATED_COUNTRIES,
+    CURATED_PERSON_WIKI_OVERRIDES,
+    CURRENCY_WIKI_PHOTOS,
     EXPLICIT_AIRPORTS,
+    FAMOUS_PEOPLE_EXTRA,
     HERITAGE_SPOKEN_LANGUAGES,
     ICONIC_VIEWS,
     INTERNATIONAL_ORGS,
@@ -50,9 +54,11 @@ from curated_content import (  # noqa: E402
     ORG_LOGO_FILES,
     PRIORITY_AIRPORTS_BY_ISO3,
     SPECIAL_ANTHEMS,
+    SPECIAL_ENTITY_CURRENCY,
     SPECIAL_MAP_ENTITIES,
     SUBREGION_CULTURE_FALLBACKS,
     SUBREGION_PROFILES,
+    build_founding_milestones,
     get_country_org_ids,
     infer_language_family,
     resolve_leader_titles,
@@ -68,6 +74,8 @@ CLDR_LANG_NAMES_URL = "https://cdn.jsdelivr.net/npm/cldr-localenames-full@latest
 WB_POP_URL = "https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&mrnev=1&per_page=350"
 WB_GDP_URL = "https://api.worldbank.org/v2/country/all/indicator/NY.GDP.MKTP.CD?format=json&mrnev=1&per_page=350"
 WB_GDP_PC_URL = "https://api.worldbank.org/v2/country/all/indicator/NY.GDP.PCAP.CD?format=json&mrnev=1&per_page=350"
+WB_GDP_PPP_PC_URL = "https://api.worldbank.org/v2/country/all/indicator/NY.GDP.PCAP.PP.CD?format=json&mrnev=1&per_page=350"
+EXCHANGE_RATES_URL = "https://open.er-api.com/v6/latest/USD"
 OURAIRPORTS_URL = "https://davidmegginson.github.io/ourairports-data/airports.csv"
 WIKIDATA_SPARQL_URL = "https://query.wikidata.org/sparql"
 WIKIPEDIA_API_URL = "https://en.wikipedia.org/w/api.php"
@@ -1150,28 +1158,46 @@ def build_fallback_educational_sections(
     else:
         inventions = list(sub_cult["inventions"])
 
-    # Notable people note (honest, educational, never fabricated!)
+    # Specific named famous people (every single country & territory covered!)
     famous_people = [
-        {
-            "name": f"Scholars, Artists & Athletes of {name}",
-            "role": "Cultural & Global Contributors",
-            "note": f"Writers, Olympic athletes, musicians, and community leaders from {name} represent {subregion or region} on world stages and preserve local heritage.",
-        },
-        {
-            "name": f"Local Innovators & Educators",
-            "role": "Science & Community",
-            "note": f"Scientists, conservationists, and teachers in {capital or name} work to protect native wildlife and build sustainable communities.",
-        },
+        {"name": p["name"], "role": p.get("role", ""), "note": p.get("note", ""), "_wiki": p.get("wiki")}
+        for p in FAMOUS_PEOPLE_EXTRA.get(iso3, [])
     ]
 
     return {
-        "foundingHistory": founding_history,
+        "foundingHistory": build_founding_milestones(iso3, name, major_events, founded_year),
         "wayOfLifeTidbits": tidbits[:4],
         "majorEvents": major_events,
         "famousPeople": famous_people,
         "famousInventions": inventions,
         "culturalItemsAndFoods": sub_cult["culturalItemsAndFoods"],
     }
+
+
+def fetch_exchange_rates_usd() -> tuple[dict[str, float], str | None]:
+    """Fetch live USD exchange rates for ~166 world currencies (free, zero-auth Open ER API)."""
+    try:
+        data = fetch_json(EXCHANGE_RATES_URL, timeout=20, retries=2)
+        rates = data.get("rates") or {}
+        updated = data.get("time_last_update_utc") or None
+        return {k.upper(): float(v) for k, v in rates.items() if isinstance(v, (int, float))}, updated
+    except Exception as exc:
+        print(f"  [WARN] Live exchange rates fetch failed ({exc}); using cached/fallback rates.")
+        return {}, None
+
+
+def resolve_person_wiki_title(person: dict) -> str:
+    """Return Wikipedia article title for a famous person's portrait lookup."""
+    if person.get("_wiki"):
+        return person["_wiki"]
+    if person.get("wiki"):
+        return person["wiki"]
+    name = (person.get("name") or "").strip()
+    if name in CURATED_PERSON_WIKI_OVERRIDES:
+        return CURATED_PERSON_WIKI_OVERRIDES[name]
+    # Strip trailing parentheticals like 'Rainis (Jānis Pliekšāns)' -> 'Rainis'
+    base = re.sub(r"\s*\([^)]*\)", "", name).strip()
+    return base or name
 
 
 def fetch_cldr_spoken_languages() -> tuple[dict[str, dict], dict[str, str]]:
@@ -1336,11 +1362,16 @@ def run_refresh(
     cldr_tinfo, cldr_lang_names = fetch_cldr_spoken_languages()
     print(f"  Loaded {len(wc_raw)} countries & {len(cldr_tinfo)} CLDR spoken-language profiles.")
 
-    print("[3/7] Fetching live World Bank Population, GDP, and GDP per Capita...")
+    print("[3/7] Fetching live World Bank Population, GDP, PPP Buying Power & Exchange Rates...")
     wb_pop, wb_pop_updated = fetch_world_bank_indicator(WB_POP_URL)
     wb_gdp, wb_gdp_updated = fetch_world_bank_indicator(WB_GDP_URL)
     wb_gdp_pc, _ = fetch_world_bank_indicator(WB_GDP_PC_URL)
-    print(f"  World Bank records: pop={len(wb_pop)}, gdp={len(wb_gdp)}, gdp_pc={len(wb_gdp_pc)} (updated {wb_pop_updated}).")
+    wb_gdp_ppp_pc, _ = fetch_world_bank_indicator(WB_GDP_PPP_PC_URL)
+    fx_rates, fx_updated = fetch_exchange_rates_usd()
+    print(
+        f"  World Bank records: pop={len(wb_pop)}, gdp={len(wb_gdp)}, gdp_pc={len(wb_gdp_pc)}, "
+        f"ppp_pc={len(wb_gdp_ppp_pc)} | Live FX rates: {len(fx_rates)} currencies (updated {wb_pop_updated})."
+    )
 
     print("[4/7] Fetching live OurAirports international IATA database...")
     airports_db = fetch_ourairports()
@@ -1363,9 +1394,10 @@ def run_refresh(
         caps = c.get("capital") or []
         cap = caps[0] if isinstance(caps, list) and caps else (caps if isinstance(caps, str) else "")
         langs = list((c.get("languages") or {}).values())
+        currs_dict = c.get("currencies") or {}
         currs = [
             f"{v.get('name', k)} ({v.get('symbol')})" if v.get("symbol") else v.get("name", k)
-            for k, v in (c.get("currencies") or {}).items()
+            for k, v in currs_dict.items()
         ]
         iso2 = (c.get("cca2") or "").upper()
         entities.append({
@@ -1383,6 +1415,7 @@ def run_refresh(
             "landlocked": bool(c.get("landlocked")),
             "borders": c.get("borders") or [],
             "currencies": currs,
+            "currenciesRaw": currs_dict,
             "independent": bool(c.get("independent")),
             "unMember": bool(c.get("unMember")),
             "flagSvg": f"https://flagcdn.com/{iso2.lower()}.svg" if iso2 else "",
@@ -1411,6 +1444,7 @@ def run_refresh(
             "landlocked": sp["landlocked"],
             "borders": [],
             "currencies": sp["currencies"],
+            "currenciesRaw": {},
             "independent": False,
             "unMember": False,
             "flagSvg": sp["flagSvg"],
@@ -1434,12 +1468,20 @@ def run_refresh(
         for wiki_t, _loc in biome_map.values():
             photo_titles.append(wiki_t)
 
-    # Gather Wikipedia photo titles for all curated & subregional inventions and national foods/cultural items
+    # Gather Wikipedia photo titles for all curated & subregional inventions, cultural items,
+    # famous people portraits (ALL 254 entities!), and local currency banknotes/coins
     for cur_doc in CURATED_COUNTRIES.values():
+        for p in cur_doc.get("famousPeople", []):
+            photo_titles.append(resolve_person_wiki_title(p))
         for inv in cur_doc.get("famousInventions", []):
             photo_titles.append(resolve_media_wiki_title(inv["name"]))
         for item in cur_doc.get("culturalItemsAndFoods", []):
             photo_titles.append(resolve_media_wiki_title(item["name"]))
+    for people_list in FAMOUS_PEOPLE_EXTRA.values():
+        for p in people_list:
+            photo_titles.append(resolve_person_wiki_title(p))
+    for curr_wiki in CURRENCY_WIKI_PHOTOS.values():
+        photo_titles.append(curr_wiki)
     for inv_list in COUNTRY_INVENTIONS.values():
         for inv in inv_list:
             photo_titles.append(inv.get("wiki") or resolve_media_wiki_title(inv["name"]))
@@ -1559,15 +1601,20 @@ def run_refresh(
         photo_titles.append(cap_wiki)
         photo_titles.append(lg_wiki)
 
-        if iso3 not in CURATED_COUNTRIES:
-            extract_titles.append(wiki_country)
-            if iso3 not in COUNTRY_HISTORIES:
-                h_title = f"History of {ent['name']}"
-                history_wiki_map[iso3] = h_title
-                extract_titles.append(h_title)
+        # Always fetch Wikipedia intro extract for every country's Overview card
+        extract_titles.append(wiki_country)
+        if iso3 not in CURATED_COUNTRIES and iso3 not in COUNTRY_HISTORIES:
+            h_title = f"History of {ent['name']}"
+            history_wiki_map[iso3] = h_title
+            extract_titles.append(h_title)
+
+        # Collect any currency article title not already in CURRENCY_WIKI_PHOTOS
+        for c_code, c_meta in (ent.get("currenciesRaw") or {}).items():
+            if c_code.upper() not in CURRENCY_WIKI_PHOTOS and c_meta.get("name"):
+                photo_titles.append(c_meta["name"])
 
     wiki_photos = fetch_wikipedia_pageimages(photo_titles, thumb_size=800)
-    wiki_extracts = fetch_wikipedia_extracts(extract_titles, sentences=6)
+    wiki_extracts = fetch_wikipedia_extracts(extract_titles, sentences=5)
     wiki_flags = fetch_wikipedia_flag_details(list(flag_wiki_map.values()))
 
     # Auto-discover additional native spoken audio recordings for ALL spoken languages without curated UDHR audio
@@ -1585,13 +1632,14 @@ def run_refresh(
         f"Spoken languages indexed: {len(all_spoken_lang_names)} | Discovered audio files: {len(discovered_lang_audio)}."
     )
 
-    # Build shared-media.json for biomes, wild animals, ALL spoken languages, and international organizations
+    # Build shared-media.json for biomes, wild animals, ALL spoken languages, international organizations, and world currencies
     shared_media = {
         "generatedAt": now_iso,
         "biomes": {},
         "animals": {},
         "languages": {},
         "organizations": {},
+        "currencies": {},
     }
     for bid, binfo in BIOMES.items():
         ph = wiki_photos.get(binfo["wiki"], {})
@@ -1656,6 +1704,29 @@ def run_refresh(
             "category": oinfo["category"],
             "explanation": oinfo["explanation"],
             "logoUrl": org_logo_urls.get(logo_file) if logo_file else None,
+        }
+
+    # Build shared world currencies catalog (live USD rates + verified Wikimedia Commons banknote/coin photos)
+    all_currency_meta: dict[str, tuple[str, str]] = {}
+    for ent in entities:
+        iso3_c = ent["iso3"]
+        if iso3_c in SPECIAL_ENTITY_CURRENCY:
+            cc, cname, csym = SPECIAL_ENTITY_CURRENCY[iso3_c]
+            all_currency_meta.setdefault(cc, (cname, csym))
+        for cc, cm in (ent.get("currenciesRaw") or {}).items():
+            all_currency_meta.setdefault(cc.upper(), (cm.get("name") or cc.upper(), cm.get("symbol") or ""))
+
+    for cc, (cname, csym) in sorted(all_currency_meta.items()):
+        c_wiki = CURRENCY_WIKI_PHOTOS.get(cc) or cname
+        c_ph = wiki_photos.get(c_wiki) or wiki_photos.get(cname) or {}
+        shared_media["currencies"][cc] = {
+            "code": cc,
+            "name": cname,
+            "symbol": csym,
+            "usdRate": fx_rates.get(cc),
+            "rateUpdatedAt": fx_updated,
+            "photoUrl": c_ph.get("url"),
+            "sourceUrl": c_ph.get("sourceUrl") or f"https://en.wikipedia.org/wiki/{urllib.parse.quote(c_wiki.replace(' ', '_'))}",
         }
 
     (output_dir / "shared-media.json").write_text(
@@ -1917,17 +1988,18 @@ def run_refresh(
             }
 
         # Educational narrative sections (curated flagship OR dynamic Wikipedia + country-specific)
+        founded_yr = parse_year_from_iso_date(wd.get("founded"))
         if cur:
             curated_count += 1
             famous_people = cur["famousPeople"]
             famous_inventions = cur["famousInventions"]
             cultural_items = cur["culturalItemsAndFoods"]
             tidbits = cur["wayOfLifeTidbits"]
-            founding_history = cur["foundingHistory"]
             major_events = sort_events_chronologically(list(cur["majorEvents"]))
+            # Keep History of Founding strictly focused on specific dated founding events/treaties!
+            founding_history = COUNTRY_FOUNDING_EVENTS.get(iso3) or cur["foundingHistory"]
             data_quality = "curated"
         else:
-            founded_yr = parse_year_from_iso_date(wd.get("founded"))
             fb = build_fallback_educational_sections(
                 iso3=iso3,
                 name=ent["name"],
@@ -1950,9 +2022,79 @@ def run_refresh(
             famous_inventions = fb["famousInventions"]
             cultural_items = fb["culturalItemsAndFoods"]
             tidbits = fb["wayOfLifeTidbits"]
-            founding_history = fb["foundingHistory"]
             major_events = sort_events_chronologically(list(fb["majorEvents"]))
+            founding_history = build_founding_milestones(iso3, ent["name"], major_events, founded_yr)
             data_quality = "standard"
+
+        # Country Overview (concise 2-3 sentence summary shown above Quick Country Facts!)
+        raw_overview = (wiki_extracts.get(country_wiki) or "").replace("\n", " ").strip()
+        if raw_overview:
+            sents = re.split(r"(?<=[.!?])\s+", raw_overview)
+            overview_text = ""
+            for sent in sents[:3]:
+                if len(overview_text) + len(sent) + 1 <= 480 or not overview_text:
+                    overview_text = f"{overview_text} {sent}".strip()
+                else:
+                    break
+        else:
+            loc_desc = f"in {ent['subregion']}" if ent["subregion"] else f"in {ent['region']}"
+            overview_text = f"{ent['officialName']} is located {loc_desc}, with {cap_name} as its capital."
+
+        # Attach verified Wikimedia Commons portraits to Famous People
+        enriched_people: list[dict] = []
+        for person in famous_people:
+            pcopy = dict(person)
+            p_wiki = resolve_person_wiki_title(pcopy)
+            pcopy.pop("_wiki", None)
+            pcopy.pop("wiki", None)
+            p_ph = wiki_photos.get(p_wiki)
+            if p_ph and p_ph.get("url"):
+                pcopy["photoUrl"] = p_ph["url"]
+                pcopy["sourceUrl"] = p_ph.get("sourceUrl")
+            else:
+                pcopy["photoUrl"] = pcopy.get("photoUrl")
+                pcopy["sourceUrl"] = pcopy.get("sourceUrl") or f"https://en.wikipedia.org/wiki/{urllib.parse.quote(p_wiki.replace(' ', '_'))}"
+            enriched_people.append(pcopy)
+        famous_people = enriched_people
+
+        # Primary local currency + live USD exchange rate + World Bank PPP Buying Power
+        if iso3 in SPECIAL_ENTITY_CURRENCY:
+            c_code, c_name, c_sym = SPECIAL_ENTITY_CURRENCY[iso3]
+        elif ent.get("currenciesRaw"):
+            first_code = next(iter(ent["currenciesRaw"].keys()))
+            c_code = first_code.upper()
+            c_meta = ent["currenciesRaw"][first_code] or {}
+            c_name = c_meta.get("name") or c_code
+            c_sym = c_meta.get("symbol") or ""
+        else:
+            c_code, c_name, c_sym = "USD", "United States dollar", "$"
+
+        c_usd_rate = fx_rates.get(c_code)
+        if c_code == "USD":
+            c_usd_rate = 1.0
+        ppp_rec = wb_gdp_ppp_pc.get(iso3)
+        gdp_pc_ppp = round(ppp_rec["value"]) if (ppp_rec and ppp_rec.get("value")) else None
+        ppp_year = ppp_rec.get("year") if ppp_rec else None
+        gdp_pc_nom = gdp.get("perCapitaUsd")
+        if iso3 == "USA":
+            price_level_ratio = 1.0
+        elif gdp_pc_nom and gdp_pc_ppp and gdp_pc_ppp > 0:
+            price_level_ratio = round(max(0.15, min(2.2, gdp_pc_nom / gdp_pc_ppp)), 2)
+        else:
+            price_level_ratio = None
+        ten_usd_buying_power = round(10.0 / price_level_ratio, 2) if price_level_ratio else None
+
+        currency_obj = {
+            "code": c_code,
+            "name": c_name,
+            "symbol": c_sym,
+            "usdRate": c_usd_rate,
+            "rateUpdatedAt": fx_updated,
+            "priceLevelRatio": price_level_ratio,
+            "tenUsdBuyingPower": ten_usd_buying_power,
+            "gdpPerCapitaPpp": gdp_pc_ppp,
+            "pppYear": ppp_year,
+        }
 
         # Attach verified Wikimedia Commons photos to Famous Inventions & Iconic Cultural Items / National Foods
         def enrich_media_items(items: list[dict]) -> list[dict]:
@@ -2049,6 +2191,7 @@ def run_refresh(
             "region": ent["region"],
             "subregion": ent["subregion"],
             "sovereignParent": sovereign_parent,
+            "overview": overview_text,
             "flag": {
                 "svg": ent["flagSvg"],
                 "emoji": ent["flagEmoji"],
@@ -2056,6 +2199,7 @@ def run_refresh(
                 "adopted": flag_adopted,
                 "wikiUrl": wf.get("wikiUrl"),
             },
+            "currency": currency_obj,
             "nationalAnthem": national_anthem,
             "languages": [s["name"] for s in spoken_langs],
             "languagesSpoken": spoken_langs,
@@ -2145,7 +2289,7 @@ def run_refresh(
 
     manifest = {
         "appName": "AtlasQuest World Explorer",
-        "schemaVersion": "1.4",
+        "schemaVersion": "1.5",
         "lastRefreshedAt": now_iso,
         "nextScheduledRefresh": next_iso,
         "refreshSchedule": schedule_label,

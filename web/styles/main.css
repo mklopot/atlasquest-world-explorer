@@ -2188,3 +2188,289 @@ a:focus-visible {
   background: #fef3c7;
   transform: translateY(-1px);
 }
+
+/* Country Overview card above Quick Country Facts */
+.overview-card {
+  border-left: 4px solid #0284c7;
+  font-size: 0.92rem;
+  line-height: 1.56;
+}
+
+/* Local Currency, Exchange Rate & Buying Power */
+.currency-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 14px;
+  box-shadow: var(--shadow-card);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.currency-top {
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+}
+
+.currency-photo-frame {
+  position: relative;
+  flex: 0 0 142px;
+  width: 142px;
+  height: 98px;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  background: #f1f5f9;
+  cursor: zoom-in;
+}
+
+.currency-photo-frame img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.currency-photo-fallback {
+  display: grid;
+  place-items: center;
+  cursor: default;
+  background: linear-gradient(135deg, #ecfdf5, #d1fae5);
+  font-size: 2rem;
+  font-weight: 800;
+  color: #047857;
+}
+
+.currency-meta {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.currency-name-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.currency-name {
+  font-weight: 800;
+  font-size: 1rem;
+  color: var(--ink);
+}
+
+.currency-code-badge {
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  font-weight: 700;
+  background: #ecfdf5;
+  color: #065f46;
+  border: 1px solid #a7f3d0;
+  padding: 2px 8px;
+  border-radius: 999px;
+}
+
+.currency-rate-box {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  padding: 7px 10px;
+}
+
+.currency-rate-main {
+  font-size: 0.9rem;
+  color: var(--ink);
+}
+
+.currency-rate-sub {
+  font-size: 0.78rem;
+  color: var(--ink-muted);
+  margin-top: 2px;
+}
+
+.currency-converter {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.fx-label {
+  font-size: 0.73rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--ink-muted);
+}
+
+.fx-input-wrap {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+  font-size: 0.86rem;
+  color: var(--ink);
+}
+
+.fx-input-wrap input {
+  width: 68px;
+  padding: 4px 7px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  font-family: var(--font-mono);
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: var(--ink);
+  background: #ffffff;
+}
+
+.fx-power-out {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #047857;
+}
+
+.currency-bp-box {
+  background: linear-gradient(135deg, #f0fdf4, #eff6ff);
+  border: 1px solid #bbf7d0;
+  border-radius: 12px;
+  padding: 10px 12px;
+}
+
+.currency-bp-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-weight: 800;
+  font-size: 0.84rem;
+  color: #14532d;
+  margin-bottom: 4px;
+}
+
+.currency-bp-pill {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 700;
+  background: #ffffff;
+  color: #065f46;
+  border: 1px solid #86efac;
+  padding: 2px 8px;
+  border-radius: 999px;
+}
+
+.currency-bp-text {
+  margin: 0 0 8px;
+  font-size: 0.84rem;
+  color: #1e293b;
+  line-height: 1.48;
+}
+
+.currency-bp-bar {
+  position: relative;
+  height: 9px;
+  background: #e2e8f0;
+  border-radius: 999px;
+  overflow: visible;
+}
+
+.currency-bp-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #10b981, #3b82f6, #f59e0b);
+}
+
+.currency-bp-us-mark {
+  position: absolute;
+  top: -3px;
+  left: 62.5%;
+  width: 2px;
+  height: 15px;
+  background: #0f172a;
+  border-radius: 2px;
+}
+
+.currency-bp-scale {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.7rem;
+  color: var(--ink-muted);
+  margin-top: 5px;
+}
+
+.currency-ppp-note {
+  margin-top: 7px;
+  padding-top: 6px;
+  border-top: 1px dashed #bbf7d0;
+  font-size: 0.78rem;
+  color: #334155;
+}
+
+/* Famous People Portrait Cards */
+.people-cards {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.person-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 11px 13px;
+  box-shadow: var(--shadow-card);
+}
+
+.person-portrait-wrap {
+  flex: 0 0 64px;
+  width: 64px;
+  height: 76px;
+  border-radius: 11px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  background: #e2e8f0;
+  cursor: zoom-in;
+}
+
+.person-portrait {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top center;
+  display: block;
+}
+
+.person-portrait-fallback {
+  display: grid;
+  place-items: center;
+  cursor: default;
+  background: linear-gradient(135deg, #e0e7ff, #c7d2fe);
+  color: #3730a3;
+  font-family: var(--font-display);
+  font-size: 1.45rem;
+  font-weight: 700;
+}
+
+.person-body {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+@media (max-width: 640px) {
+  .currency-top {
+    flex-direction: column;
+  }
+  .currency-photo-frame {
+    width: 100%;
+    flex: none;
+    height: 130px;
+  }
+}

@@ -16,8 +16,8 @@ import {
   formatPopulation,
   formatPopulationExact,
   formatUsdPerCapita,
-} from './formatters.js?v=1.4.0';
-import { buildCountryQuiz } from './quiz.js?v=1.4.0';
+} from './formatters.js?v=1.5.0';
+import { buildCountryQuiz } from './quiz.js?v=1.5.0';
 
 // Shared audio playback state so switching countries or playing another clip stops the previous one cleanly
 let activeAudio = null;
@@ -394,6 +394,117 @@ export function renderCountryPanel({
     </section>
   `;
 
+  // Local Currency, Live Exchange Rate & PPP Buying Power section
+  const curObj = country.currency || {};
+  const curCode = curObj.code || '';
+  const curMeta = (curCode && sharedMedia?.currencies?.[curCode]) || {};
+  const curName = curObj.name || curMeta.name || (country.currencies || [])[0] || 'Local Currency';
+  const curSym = curObj.symbol || curMeta.symbol || '';
+  const curRate = typeof curObj.usdRate === 'number' ? curObj.usdRate : (typeof curMeta.usdRate === 'number' ? curMeta.usdRate : null);
+  const curPhotoUrl = curMeta.photoUrl || null;
+  const curSourceUrl = curMeta.sourceUrl || null;
+  const priceRatio = typeof curObj.priceLevelRatio === 'number' ? curObj.priceLevelRatio : null;
+  const tenUsdPower = typeof curObj.tenUsdBuyingPower === 'number' ? curObj.tenUsdBuyingPower : null;
+  const gdpPpp = typeof curObj.gdpPerCapitaPpp === 'number' ? curObj.gdpPerCapitaPpp : null;
+
+  function fmtFx(val) {
+    if (val === null || val === undefined || Number.isNaN(val)) return 'N/A';
+    if (val >= 100) return Math.round(val).toLocaleString('en-US');
+    if (val >= 10) return val.toFixed(2);
+    if (val >= 0.1) return val.toFixed(3);
+    return val.toFixed(4);
+  }
+
+  let buyingPowerHtml = '';
+  if (priceRatio !== null && tenUsdPower !== null) {
+    const pctDiff = Math.round(Math.abs(1 - priceRatio) * 100);
+    const barPct = Math.max(8, Math.min(100, Math.round((priceRatio / 1.6) * 100)));
+    let bpSentence = '';
+    if (country.iso3 === 'USA') {
+      bpSentence = `U.S. everyday prices are the <strong>100% baseline</strong> used to compare global buying power (PPP).`;
+    } else if (priceRatio < 0.95) {
+      bpSentence = `Everyday prices are roughly <strong>${pctDiff}% lower</strong> than in the U.S. — <strong>$10 USD</strong> stretches like <strong>~$${tenUsdPower.toFixed(2)}</strong> in local buying power!`;
+    } else if (priceRatio > 1.05) {
+      bpSentence = `Everyday prices are roughly <strong>${pctDiff}% higher</strong> than in the U.S. — <strong>$10 USD</strong> buys about <strong>~$${tenUsdPower.toFixed(2)}</strong> of comparable everyday goods!`;
+    } else {
+      bpSentence = `Everyday prices are <strong>about the same as the U.S.</strong> — <strong>$10 USD</strong> buys roughly <strong>~$${tenUsdPower.toFixed(2)}</strong> in local value.`;
+    }
+    buyingPowerHtml = `
+      <div class="currency-bp-box">
+        <div class="currency-bp-head">
+          <span>🛒 Local Buying Power (PPP)</span>
+          <span class="currency-bp-pill">${Math.round(priceRatio * 100)}% of U.S. price level</span>
+        </div>
+        <p class="currency-bp-text">${bpSentence}</p>
+        <div class="currency-bp-bar" aria-hidden="true">
+          <div class="currency-bp-fill" style="width: ${barPct}%"></div>
+          <div class="currency-bp-us-mark" title="U.S. Baseline (100%)"></div>
+        </div>
+        <div class="currency-bp-scale">
+          <span>Lower prices</span>
+          <span>U.S. baseline (100%)</span>
+          <span>Higher prices</span>
+        </div>
+        ${gdpPpp ? `<div class="currency-ppp-note">GDP per capita adjusted for local prices (PPP${curObj.pppYear ? `, ${escapeHtml(curObj.pppYear)}` : ''}): <strong>$${gdpPpp.toLocaleString('en-US')}</strong></div>` : ''}
+      </div>
+    `;
+  } else {
+    buyingPowerHtml = `
+      <div class="currency-bp-box">
+        <div class="currency-bp-head"><span>🛒 Local Buying Power</span></div>
+        <p class="currency-bp-text">World Bank PPP price-level survey data is not reported separately for ${escapeHtml(country.name)}; everyday costs generally reflect regional trade and import prices.</p>
+      </div>
+    `;
+  }
+
+  const invRate = curRate && curRate > 0 ? 1 / curRate : null;
+  const currencySectionHtml = `
+    <section id="sec-currency" class="fact-section">
+      <h2 class="section-heading"><span class="sec-emoji">💵</span> Local Currency &amp; Buying Power</h2>
+      <div class="currency-card">
+        <div class="currency-top">
+          ${
+            curPhotoUrl
+              ? `<div class="currency-photo-frame" data-lightbox-url="${escapeHtml(curPhotoUrl)}" data-lightbox-caption="${escapeHtml(`${curName} (${curCode}) — Local banknotes & coins`)}" data-lightbox-source="${escapeHtml(curSourceUrl || '')}" role="button" tabindex="0" aria-label="Enlarge ${escapeHtml(curName)} picture">
+                   <img src="${escapeHtml(curPhotoUrl)}" alt="${escapeHtml(curName)} banknotes and coins" loading="lazy" referrerpolicy="no-referrer" />
+                   <span class="photo-zoom-hint">🔍</span>
+                 </div>`
+              : `<div class="currency-photo-frame currency-photo-fallback" aria-hidden="true"><span>${escapeHtml(curSym || '💵')}</span></div>`
+          }
+          <div class="currency-meta">
+            <div class="currency-name-row">
+              <span class="currency-name">${escapeHtml(curName)}</span>
+              ${curCode ? `<span class="currency-code-badge">${escapeHtml(curCode)}${curSym ? ` · ${escapeHtml(curSym)}` : ''}</span>` : ''}
+            </div>
+            ${
+              curRate !== null
+                ? `<div class="currency-rate-box">
+                     <div class="currency-rate-main"><strong>1 USD</strong> = <strong>${escapeHtml(fmtFx(curRate))} ${escapeHtml(curCode)}</strong></div>
+                     ${curCode !== 'USD' && invRate ? `<div class="currency-rate-sub">1 ${escapeHtml(curCode)} ≈ $${escapeHtml(fmtFx(invRate))} USD</div>` : '<div class="currency-rate-sub">Reference currency for global exchange rates</div>'}
+                   </div>`
+                : `<div class="currency-rate-box"><div class="currency-rate-sub">Not freely traded on international currency exchanges</div></div>`
+            }
+            ${
+              curRate !== null
+                ? `<div class="currency-converter">
+                     <label for="fx-usd-input" class="fx-label">Try converting:</label>
+                     <div class="fx-input-wrap">
+                       <span>$</span>
+                       <input id="fx-usd-input" type="number" min="1" max="100000" step="1" value="10" inputmode="decimal" aria-label="US Dollars to convert" />
+                       <span>USD =</span>
+                       <strong id="fx-local-out">${escapeHtml(fmtFx(10 * curRate))} ${escapeHtml(curCode)}</strong>
+                     </div>
+                     ${priceRatio ? `<div class="fx-power-out" id="fx-power-out">≈ $${(10 / priceRatio).toFixed(2)} in local buying power</div>` : ''}
+                   </div>`
+                : ''
+            }
+          </div>
+        </div>
+        ${buyingPowerHtml}
+      </div>
+    </section>
+  `;
+
   // Biomes & wild animals resolved from shared-media.json
   const biomes = (country.biomeIds || [])
     .map((id) => sharedMedia?.biomes?.[id])
@@ -512,12 +623,14 @@ export function renderCountryPanel({
 
     <!-- Sticky Section Jump Navigation -->
     <nav class="section-nav" aria-label="Jump to country fact section">
+      <button class="sec-pill" data-jump="sec-intro">📖 Overview</button>
       <button class="sec-pill" data-jump="sec-overview">📊 Facts</button>
+      <button class="sec-pill" data-jump="sec-currency">💵 Currency</button>
       <button class="sec-pill" data-jump="sec-civics">🏛️ Gov</button>
       <button class="sec-pill" data-jump="sec-orgs">🌐 Alliances</button>
       <button class="sec-pill" data-jump="sec-cities">✈️ Cities</button>
-      <button class="sec-pill" data-jump="sec-nature">🌿 Biomes &amp; Wildlife</button>
-      <button class="sec-pill" data-jump="sec-culture">💡 Inventions &amp; Foods</button>
+      <button class="sec-pill" data-jump="sec-nature">🌿 Wildlife</button>
+      <button class="sec-pill" data-jump="sec-culture">⭐ People &amp; Culture</button>
       <button class="sec-pill" data-jump="sec-history">📜 History</button>
       <button class="sec-pill quiz-pill" data-jump="sec-quiz">⚡ Quiz</button>
     </nav>
@@ -525,7 +638,17 @@ export function renderCountryPanel({
     <div class="drawer-body">
       ${recognitionHtml}
 
-      <!-- 1. At-a-Glance Overview (Population, GDP, Capital, Largest City, National Anthem, Languages + Family + Audio) -->
+      <!-- 0. Country Overview (positioned above Quick Country Facts) -->
+      ${
+        country.overview
+          ? `<section id="sec-intro" class="fact-section">
+               <h2 class="section-heading"><span class="sec-emoji">📖</span> Overview</h2>
+               <div class="story-card overview-card">${escapeHtml(country.overview)}</div>
+             </section>`
+          : ''
+      }
+
+      <!-- 1. At-a-Glance Quick Country Facts -->
       <section id="sec-overview" class="fact-section">
         <h2 class="section-heading"><span class="sec-emoji">📊</span> Quick Country Facts</h2>
         <div class="stats-grid">
@@ -564,6 +687,8 @@ export function renderCountryPanel({
           </div>
         </div>
       </section>
+
+      ${currencySectionHtml}
 
       <!-- 2. Head of State, System of Government + Explanation, International Organizations, Elevation -->
       <section id="sec-civics" class="fact-section">
@@ -674,19 +799,28 @@ export function renderCountryPanel({
         </div>
       </section>
 
-      <!-- 5. Famous People, Pictures of Inventions, Pictures of National Foods & Cultural Items, Tidbits -->
+      <!-- 5. Famous People (with Portraits!), Pictures of Inventions, Pictures of National Foods & Cultural Items, Tidbits -->
       <section id="sec-culture" class="fact-section">
         <h2 class="section-heading"><span class="sec-emoji">⭐</span> Famous People</h2>
-        <div class="item-cards">
+        <div class="people-cards">
           ${(country.famousPeople || [])
             .map(
               (p) => `
-                <article class="item-card">
-                  <div class="item-card-head">
-                    <span class="item-card-title">${escapeHtml(p.name)}</span>
-                    ${p.role ? `<span class="item-badge">${escapeHtml(p.role)}</span>` : ''}
+                <article class="person-card">
+                  ${
+                    p.photoUrl
+                      ? `<div class="person-portrait-wrap" data-lightbox-url="${escapeHtml(p.photoUrl)}" data-lightbox-caption="${escapeHtml(`${p.name}${p.role ? ` (${p.role})` : ''} — ${p.note}`)}" data-lightbox-source="${escapeHtml(p.sourceUrl || '')}" role="button" tabindex="0" aria-label="Enlarge portrait of ${escapeHtml(p.name)}">
+                           <img class="person-portrait" src="${escapeHtml(p.photoUrl)}" alt="Portrait of ${escapeHtml(p.name)}" loading="lazy" referrerpolicy="no-referrer" />
+                         </div>`
+                      : `<div class="person-portrait-wrap person-portrait-fallback" aria-hidden="true"><span>${escapeHtml((p.name || '?').slice(0, 1))}</span></div>`
+                  }
+                  <div class="person-body">
+                    <div class="item-card-head">
+                      <span class="item-card-title">${escapeHtml(p.name)}</span>
+                      ${p.role ? `<span class="item-badge">${escapeHtml(p.role)}</span>` : ''}
+                    </div>
+                    <p class="item-card-note">${escapeHtml(p.note)}</p>
                   </div>
-                  <p class="item-card-note">${escapeHtml(p.note)}</p>
                 </article>
               `
             )
@@ -824,6 +958,20 @@ export function renderCountryPanel({
     });
   }
 
+  // Wire interactive mini USD -> local currency & buying power converter
+  const fxInput = container.querySelector('#fx-usd-input');
+  const fxOut = container.querySelector('#fx-local-out');
+  const fxPower = container.querySelector('#fx-power-out');
+  if (fxInput && fxOut && curRate !== null) {
+    fxInput.addEventListener('input', () => {
+      const amt = Math.max(0, parseFloat(fxInput.value) || 0);
+      fxOut.textContent = `${fmtFx(amt * curRate)} ${curCode}`;
+      if (fxPower && priceRatio) {
+        fxPower.textContent = `≈ $${(amt / priceRatio).toFixed(2)} in local buying power`;
+      }
+    });
+  }
+
   // Wire audio playback buttons (languages & national anthem)
   container.querySelectorAll('.audio-play-btn').forEach((btn) => {
     btn.addEventListener('click', () => {
@@ -836,8 +984,8 @@ export function renderCountryPanel({
     });
   });
 
-  // Wire photo lightbox clicks & keyboard enter
-  container.querySelectorAll('.photo-frame[data-lightbox-url]').forEach((frame) => {
+  // Wire photo, currency & portrait lightbox clicks + keyboard enter
+  container.querySelectorAll('[data-lightbox-url]').forEach((frame) => {
     const open = () => {
       onOpenLightbox({
         url: frame.getAttribute('data-lightbox-url'),
