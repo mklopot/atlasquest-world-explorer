@@ -65,6 +65,7 @@ from curated_content import (  # noqa: E402
     SUBREGION_CULTURE_FALLBACKS,
     SUBREGION_PROFILES,
     build_founding_milestones,
+    get_country_exports,
     get_country_org_ids,
     infer_language_family,
     resolve_historical_event_wiki,
@@ -2643,6 +2644,7 @@ def run_refresh(
             "languagesSpoken": spoken_langs,
             "population": population,
             "gdp": gdp,
+            "topExports": get_country_exports(iso3, ent["subregion"], crops, bool(automotive_obj)),
             "headOfState": {
                 "name": hos_name,
                 "title": hos_title,
@@ -2727,7 +2729,7 @@ def run_refresh(
 
     manifest = {
         "appName": "AtlasQuest World Explorer",
-        "schemaVersion": "1.10",
+        "schemaVersion": "1.11",
         "lastRefreshedAt": now_iso,
         "nextScheduledRefresh": next_iso,
         "refreshSchedule": schedule_label,

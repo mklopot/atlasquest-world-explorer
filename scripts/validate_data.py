@@ -249,9 +249,11 @@ def main() -> int:
             if any(b in fname for b in non_photo_bad):
                 errors.append(f"{iso3} ({d['name']}): non-photo infographic/map/logo in '{label}': {fname}")
 
-        # Crops
+        # Crops & Largest Exports
         if not d.get("crops"):
             errors.append(f"{iso3}: missing crops")
+        if not d.get("topExports"):
+            errors.append(f"{iso3}: missing topExports")
         # Famous people, inventions, cultural items & foods, tidbits, founding, major events
         for field in ("famousPeople", "famousInventions", "culturalItemsAndFoods", "wayOfLifeTidbits", "majorEvents"):
             if not d.get(field):

@@ -16,8 +16,8 @@ import {
   formatPopulation,
   formatPopulationExact,
   formatUsdPerCapita,
-} from './formatters.js?v=1.8.1';
-import { buildCountryQuiz } from './quiz.js?v=1.8.1';
+} from './formatters.js?v=1.11.0';
+import { buildCountryQuiz } from './quiz.js?v=1.11.0';
 
 // Shared audio playback state so switching countries or playing another clip stops the previous one cleanly
 let activeAudio = null;
@@ -718,6 +718,17 @@ export function renderCountryPanel({
             <div class="stat-value">${escapeHtml(formatGdp(gdp.nominalUsd))}</div>
             <div class="stat-sub">${gdpPerCapStr ? `${escapeHtml(gdpPerCapStr)} • ` : ''}Total goods &amp; services produced in a year</div>
           </div>
+
+          ${
+            Array.isArray(country.topExports) && country.topExports.length > 0
+              ? `<div class="stat-card full-span exports-card">
+                   <div class="stat-label"><span>🚢 Largest Exports</span><span>Sold to the World</span></div>
+                   <div class="pill-list exports-pills">
+                     ${country.topExports.map((ex) => `<span class="export-pill">${escapeHtml(ex)}</span>`).join('')}
+                   </div>
+                 </div>`
+              : ''
+          }
 
           <div class="stat-card">
             <div class="stat-label"><span>🏛️ Capital City</span></div>

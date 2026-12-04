@@ -10,6 +10,7 @@ from .countries_americas_europe import CURATED_AMERICAS_EUROPE
 from .countries_asia_oceania import CURATED_ASIA_OCEANIA
 from .countries_extra import CURATED_EXTRA, SPECIAL_MAP_ENTITIES
 from .country_biomes import COUNTRY_BIOME_PHOTOS
+from .country_exports import COUNTRY_EXPORTS, get_country_exports
 from .country_founding import COUNTRY_FOUNDING_EVENTS, build_founding_milestones
 from .country_histories import COUNTRY_HISTORIES
 from .country_inventions import COUNTRY_INVENTIONS

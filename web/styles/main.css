@@ -2642,3 +2642,30 @@ a:focus-visible {
     height: 140px;
   }
 }
+
+/* Largest Exports Card (inside Quick Country Facts, right next to GDP) */
+.exports-card {
+  background: linear-gradient(135deg, #f8fafc 0%, #f0f9ff 100%);
+  border-color: #bae6fd;
+}
+
+.exports-pills {
+  margin-top: 8px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.export-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  background: #ffffff;
+  color: #0c4a6e;
+  border: 1px solid #bae6fd;
+  box-shadow: 0 1px 2px rgba(12, 74, 110, 0.06);
+}
