@@ -113,17 +113,17 @@ a:focus-visible {
 }
 
 .country-path {
-  stroke: rgba(11, 38, 64, 0.55);
-  stroke-width: calc(0.6px * var(--zoom-inv, 1));
+  stroke: rgba(11, 38, 64, 0.72);
+  stroke-width: calc(0.75px * var(--zoom-inv, 1));
   stroke-linejoin: round;
   cursor: pointer;
   transition: fill 0.16s ease, opacity 0.2s ease, filter 0.16s ease;
 }
 
 .country-path:hover {
-  filter: brightness(1.16) saturate(1.15);
+  filter: brightness(1.16) saturate(1.18);
   stroke: #ffffff;
-  stroke-width: calc(1.15px * var(--zoom-inv, 1));
+  stroke-width: calc(1.3px * var(--zoom-inv, 1));
 }
 
 .country-path.dimmed {
@@ -132,27 +132,115 @@ a:focus-visible {
 }
 
 .country-path.limited-rec {
-  stroke: #fbbf24;
+  stroke: #fef08a;
   stroke-dasharray: calc(3px * var(--zoom-inv, 1)) calc(1.8px * var(--zoom-inv, 1));
-  stroke-width: calc(1.15px * var(--zoom-inv, 1));
+  stroke-width: calc(1.2px * var(--zoom-inv, 1));
 }
 
 .country-path.overseas-region {
   stroke: rgba(224, 242, 254, 0.92);
   stroke-dasharray: calc(2.6px * var(--zoom-inv, 1)) calc(1.8px * var(--zoom-inv, 1));
-  stroke-width: calc(1.1px * var(--zoom-inv, 1));
+  stroke-width: calc(1.15px * var(--zoom-inv, 1));
 }
 
 .country-path.visited {
-  filter: saturate(1.12);
+  filter: saturate(1.08);
 }
 
 .country-path.selected {
-  fill: #f59e0b !important;
+  fill: #fde047 !important;
   stroke: #ffffff !important;
-  stroke-width: calc(1.65px * var(--zoom-inv, 1)) !important;
+  stroke-width: calc(1.8px * var(--zoom-inv, 1)) !important;
   stroke-dasharray: none !important;
-  filter: drop-shadow(0 0 6px rgba(251, 191, 36, 0.65));
+  filter: drop-shadow(0 0 7px rgba(253, 224, 71, 0.8));
+}
+
+/* Crisp Political-Atlas Country Name Labels */
+.country-label {
+  font-family: var(--font-body);
+  font-weight: 800;
+  fill: #0b2239;
+  stroke: rgba(255, 255, 255, 0.9);
+  stroke-linejoin: round;
+  paint-order: stroke;
+  pointer-events: none;
+  user-select: none;
+  letter-spacing: 0.015em;
+}
+
+.country-label.selected {
+  fill: #091a2c;
+  stroke: #fef9c3;
+}
+
+.country-label.dimmed {
+  opacity: 0.18;
+}
+
+/* ============================================================================
+   Colorblind-Safe High-Contrast Assistive Mode (Okabe-Ito Palette)
+   ============================================================================ */
+
+body.assistive-colors .map-stage {
+  background: radial-gradient(circle at 48% 42%, #0c273d 0%, #071b2c 55%, #04101c 100%);
+}
+
+body.assistive-colors .graticule {
+  stroke: rgba(203, 213, 225, 0.18);
+}
+
+body.assistive-colors .country-path {
+  stroke: #04101c;
+  stroke-width: calc(1.15px * var(--zoom-inv, 1));
+}
+
+body.assistive-colors .country-path:hover {
+  filter: brightness(1.12);
+  stroke: #ffffff;
+  stroke-width: calc(2.1px * var(--zoom-inv, 1));
+}
+
+body.assistive-colors .country-path.limited-rec {
+  stroke: #ffffff;
+  stroke-dasharray: calc(3.2px * var(--zoom-inv, 1)) calc(2px * var(--zoom-inv, 1));
+  stroke-width: calc(1.5px * var(--zoom-inv, 1));
+}
+
+/* Deep Okabe-Ito Blue (#0072B2) is reserved exclusively for selection so it never
+   clashes with any of the 7 Okabe-Ito country colors (including bright yellow). */
+body.assistive-colors .country-path.selected {
+  fill: #0072B2 !important;
+  stroke: #ffffff !important;
+  stroke-width: calc(2.4px * var(--zoom-inv, 1)) !important;
+  stroke-dasharray: none !important;
+  filter: drop-shadow(0 0 8px rgba(255, 255, 255, 0.85));
+}
+
+body.assistive-colors .country-label {
+  fill: #000000;
+  stroke: #ffffff;
+  font-weight: 800;
+}
+
+body.assistive-colors .country-label.selected {
+  fill: #ffffff;
+  stroke: #00203a;
+}
+
+body.assistive-colors .microstate-pin circle.pin-halo {
+  fill: rgba(255, 255, 255, 0.34);
+}
+
+body.assistive-colors .microstate-pin circle.pin-dot {
+  fill: #F0E442;
+  stroke: #000000;
+  stroke-width: 1.25px;
+}
+
+body.assistive-colors .microstate-pin.selected circle.pin-dot {
+  fill: #0072B2;
+  stroke: #ffffff;
+  stroke-width: 1.6px;
 }
 
 /* Clickable pins for microstates & small island nations */
@@ -306,7 +394,8 @@ a:focus-visible {
   body.drawer-open .top-bar .region-filters {
     display: none;
   }
-  body.drawer-open .top-bar .action-surprise .btn-label {
+  body.drawer-open .top-bar .action-surprise .btn-label,
+  body.drawer-open .top-bar .action-assistive .btn-label {
     display: none;
   }
 }
@@ -357,9 +446,9 @@ a:focus-visible {
 /* Search Input + Autocomplete Dropdown */
 .search-wrap {
   position: relative;
-  flex: 1 1 250px;
-  max-width: 380px;
-  min-width: 190px;
+  flex: 1 1 180px;
+  max-width: 310px;
+  min-width: 165px;
 }
 
 .search-icon {
@@ -479,9 +568,9 @@ a:focus-visible {
   border: 1px solid rgba(186, 230, 253, 0.2);
   background: rgba(255, 255, 255, 0.08);
   color: #e0f2fe;
-  padding: 6px 11px;
+  padding: 5px 9px;
   border-radius: 999px;
-  font-size: 0.8rem;
+  font-size: 0.78rem;
   font-weight: 700;
   cursor: pointer;
   transition: all 0.15s ease;
@@ -521,11 +610,11 @@ a:focus-visible {
 .action-btn {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 7px 12px;
+  gap: 5px;
+  padding: 6px 10px;
   border-radius: 12px;
   border: 1px solid rgba(255, 255, 255, 0.18);
-  font-size: 0.83rem;
+  font-size: 0.8rem;
   font-weight: 800;
   cursor: pointer;
   transition: transform 0.12s ease, filter 0.15s ease;
@@ -541,6 +630,19 @@ a:focus-visible {
   background: linear-gradient(135deg, #f59e0b, #f97316);
   color: #ffffff;
   border: none;
+}
+
+.action-assistive {
+  background: rgba(255, 255, 255, 0.13);
+  color: #f0f9ff;
+  border: 1px solid rgba(186, 230, 253, 0.32);
+}
+
+.action-assistive.active {
+  background: #F0E442;
+  color: #04101c;
+  border-color: #ffffff;
+  box-shadow: 0 0 0 2px rgba(240, 228, 66, 0.35);
 }
 
 .action-units {

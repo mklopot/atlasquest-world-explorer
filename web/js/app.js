@@ -3,15 +3,23 @@
  * Zero-backend static web app optimized for S3 + CloudFront delivery.
  */
 
-import { renderCountryPanel, stopAllAudio } from './countryPanel.js?v=1.12.0';
-import { escapeHtml, formatFriendlyDate, getExplorerRank } from './formatters.js?v=1.12.0';
-import { WorldMap } from './map.js?v=1.12.0';
+import { renderCountryPanel, stopAllAudio } from './countryPanel.js?v=1.15.0';
+import { escapeHtml, formatFriendlyDate, getExplorerRank } from './formatters.js?v=1.15.0';
+import { WorldMap } from './map.js?v=1.15.0';
 
 const STORAGE_KEYS = {
   VISITED: 'atlasquest_visited_iso3_v1',
   UNITS: 'atlasquest_unit_system_v1',
   HINT_DISMISSED: 'atlasquest_hint_dismissed_v1',
+  ASSISTIVE: 'atlasquest_assistive_colors_v1',
 };
+
+function getInitialAssistiveColors() {
+  const params = new URLSearchParams(window.location.search);
+  if (params.get('assistive') === '1') return true;
+  if (params.get('assistive') === '0') return false;
+  return localStorage.getItem(STORAGE_KEYS.ASSISTIVE) === '1';
+}
 
 const state = {
   manifest: null,
@@ -23,6 +31,7 @@ const state = {
   selectedIso3: null,
   selectedCountry: null,
   unitSystem: localStorage.getItem(STORAGE_KEYS.UNITS) || 'metric',
+  assistiveColors: getInitialAssistiveColors(),
   visitedIso3: new Set(JSON.parse(localStorage.getItem(STORAGE_KEYS.VISITED) || '[]')),
   activeRegion: 'ALL',
 };
@@ -37,6 +46,8 @@ const dom = {
   searchResults: document.getElementById('search-results'),
   regionButtons: document.querySelectorAll('.region-filters .chip'),
   randomBtn: document.getElementById('random-country-btn'),
+  assistiveBtn: document.getElementById('assistive-colors-btn'),
+  assistiveLabel: document.getElementById('assistive-colors-label'),
   unitBtn: document.getElementById('unit-toggle-btn'),
   unitLabel: document.getElementById('unit-toggle-label'),
   passportBtn: document.getElementById('passport-btn'),
@@ -81,6 +92,24 @@ function updatePassportBadge() {
 
 function updateUnitToggleUi() {
   dom.unitLabel.textContent = state.unitSystem === 'imperial' ? 'ft / sq mi' : 'm / km²';
+}
+
+function applyAssistiveColors() {
+  const on = Boolean(state.assistiveColors);
+  document.body.classList.toggle('assistive-colors', on);
+  if (dom.assistiveBtn) {
+    dom.assistiveBtn.classList.toggle('active', on);
+    dom.assistiveBtn.setAttribute('aria-pressed', String(on));
+    dom.assistiveBtn.title = on
+      ? 'High-Contrast Colorblind Mode is ON (Okabe–Ito palette) — click to switch back to Classic Atlas colors'
+      : 'Switch to colorblind-friendly high-contrast map colors (Okabe–Ito palette)';
+  }
+  if (dom.assistiveLabel) {
+    dom.assistiveLabel.textContent = on ? 'Contrast: On' : 'Contrast';
+  }
+  if (worldMap) {
+    worldMap.setAssistiveColors(on);
+  }
 }
 
 function updateFreshnessPill() {
@@ -408,6 +437,17 @@ function wireControls() {
     selectCountry(pick.iso3);
   });
 
+  // Colorblind-safe High Contrast toggle
+  dom.assistiveBtn?.addEventListener('click', () => {
+    state.assistiveColors = !state.assistiveColors;
+    try {
+      localStorage.setItem(STORAGE_KEYS.ASSISTIVE, state.assistiveColors ? '1' : '0');
+    } catch {
+      // Ignore storage quota errors in private browsing
+    }
+    applyAssistiveColors();
+  });
+
   // Unit system toggle (Metric <-> Imperial)
   dom.unitBtn.addEventListener('click', () => {
     state.unitSystem = state.unitSystem === 'metric' ? 'imperial' : 'metric';
@@ -474,6 +514,7 @@ function wireControls() {
 async function bootstrap() {
   updatePassportBadge();
   updateUnitToggleUi();
+  applyAssistiveColors();
   wireControls();
   setupSearch();
 
@@ -502,6 +543,7 @@ async function bootstrap() {
     });
     worldMap.setVisitedSet(state.visitedIso3);
     worldMap.init(topoData, countryIndex);
+    applyAssistiveColors();
 
     dom.mapLoading.hidden = true;
 

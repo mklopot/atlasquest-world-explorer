@@ -16,8 +16,8 @@ import {
   formatPopulation,
   formatPopulationExact,
   formatUsdPerCapita,
-} from './formatters.js?v=1.12.0';
-import { buildCountryQuiz } from './quiz.js?v=1.12.0';
+} from './formatters.js?v=1.15.0';
+import { buildCountryQuiz } from './quiz.js?v=1.15.0';
 
 // Shared audio playback state so switching countries or playing another clip stops the previous one cleanly
 let activeAudio = null;

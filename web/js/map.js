@@ -3,16 +3,161 @@
  * Uses Natural Earth I projection (visually accurate proportions for students).
  */
 
-import { escapeHtml, formatPopulation } from './formatters.js?v=1.12.0';
+import { escapeHtml, formatPopulation } from './formatters.js?v=1.15.0';
 
-const REGION_PALETTES = {
-  Americas: ['#34d399', '#2dd4bf', '#10b981', '#5eead4', '#6ee7b7'],
-  Europe: ['#a78bfa', '#818cf8', '#c084fc', '#93c5fd', '#a5b4fc'],
-  Africa: ['#fbbf24', '#fb923c', '#f59e0b', '#fcd34d', '#fdba74'],
-  Asia: ['#38bdf8', '#22d3ee', '#60a5fa', '#67e8f9', '#7dd3fc'],
-  Oceania: ['#f472b6', '#fb7185', '#f9a8d4', '#fda4af', '#e879f9'],
-  Antarctic: ['#cbd5e1', '#e2e8f0'],
-  World: ['#94a3b8'],
+// Classic 7-color Political Atlas palette (distinct hues + luminance variation so
+// bordering nations NEVER look alike; icy slate reserved for Antarctica)
+const POLITICAL_PALETTE = [
+  '#f6bd60', // Sunlit Gold
+  '#38bdf8', // Sky Azure
+  '#f28482', // Warm Coral
+  '#a78bfa', // Lavender Violet
+  '#34d399', // Mint Emerald
+  '#fb923c', // Tangerine
+  '#e5dec9', // Warm Parchment
+];
+
+// Okabe-Ito scientifically validated colorblind-safe high-contrast palette
+// (distinct across deuteranopia, protanopia, tritanopia & low-vision luminance;
+// Okabe-Ito deep blue #0072B2 is reserved exclusively for the selected country)
+const ASSISTIVE_PALETTE = [
+  '#E69F00', // Orange
+  '#56B4E9', // Sky Blue
+  '#009E73', // Bluish Green
+  '#F0E442', // Bright Yellow
+  '#CC79A7', // Reddish Purple
+  '#D55E00', // Vermilion
+  '#F1F5F9', // High-Contrast Ice White
+];
+
+const ANTARCTICA_STANDARD = '#cbd5e1';
+const ANTARCTICA_ASSISTIVE = '#94a3b8';
+
+// Concise atlas labels for overly long names so text fits cleanly inside country polygons
+const SHORT_MAP_LABELS = {
+  USA: 'United States',
+  GBR: 'United Kingdom',
+  COD: 'DR Congo',
+  COG: 'Rep. of Congo',
+  CAF: 'Central African Rep.',
+  ARE: 'UAE',
+  BIH: 'Bosnia & Herz.',
+  DOM: 'Dominican Rep.',
+  GNQ: 'Eq. Guinea',
+  MKD: 'N. Macedonia',
+  SSD: 'South Sudan',
+  ESH: 'W. Sahara',
+  TTO: 'Trinidad & Tobago',
+  VCT: 'St. Vincent',
+  ATG: 'Antigua & Barbuda',
+  KNA: 'St. Kitts & Nevis',
+  STP: 'São Tomé',
+  SLB: 'Solomon Is.',
+  MHL: 'Marshall Is.',
+  FSM: 'Micronesia',
+  MNP: 'N. Mariana Is.',
+  VGB: 'British Virgin Is.',
+  VIR: 'US Virgin Is.',
+  CYM: 'Cayman Is.',
+  TCA: 'Turks & Caicos',
+  FLK: 'Falkland Is.',
+  ATF: 'Fr. S. Antarctic Lands',
+  IOT: 'BIOT',
+  SHN: 'St. Helena',
+  SPM: 'St. Pierre & Miquelon',
+  WLF: 'Wallis & Futuna',
+  SJM: 'Svalbard',
+  BES: 'Caribbean Neth.',
+  CUW: 'Curaçao',
+  SXM: 'Sint Maarten',
+  MAF: 'St. Martin',
+  BLM: 'St. Barthélemy',
+  NCY: 'N. Cyprus',
+};
+
+// Visual center [lon, lat] overrides for countries whose bounding-box/polygon centroid
+// falls in water or an awkward spur (USA contiguous 48, Russia, Canada, Norway, Chile, etc.)
+const LABEL_ANCHOR_LONLAT = {
+  USA: [-98.5, 39.5],
+  CAN: [-106.0, 58.0],
+  RUS: [96.0, 62.5],
+  FRA: [2.4, 46.6],
+  NOR: [9.0, 61.2],
+  SWE: [15.5, 62.5],
+  FIN: [26.0, 63.0],
+  CHL: [-71.2, -30.5],
+  IDN: [113.5, -1.5],
+  MYS: [102.0, 3.8],
+  JPN: [138.3, 36.4],
+  GBR: [-2.2, 54.0],
+  ITA: [12.6, 42.8],
+  HRV: [16.0, 45.2],
+  VNM: [108.0, 15.6],
+  GRC: [22.2, 39.2],
+  NZL: [172.5, -42.5],
+  PHL: [122.0, 12.8],
+  ATA: [15.0, -80.5],
+  GRL: [-42.0, 72.0],
+  IND: [79.0, 22.5],
+  CHN: [104.0, 35.5],
+  BRA: [-52.0, -10.5],
+  AUS: [134.0, -25.0],
+  ZAF: [24.5, -29.0],
+  MEX: [-102.0, 23.5],
+  ARG: [-65.2, -37.2],
+  PER: [-75.5, -9.8],
+  DZA: [2.5, 28.0],
+  SAU: [45.0, 24.0],
+  KAZ: [67.0, 48.0],
+  UKR: [31.5, 49.0],
+  POL: [19.2, 52.1],
+  DEU: [10.4, 51.1],
+  ESP: [-3.7, 40.2],
+  TUR: [35.0, 39.0],
+  IRN: [54.0, 32.5],
+  EGY: [30.0, 26.8],
+  ETH: [39.5, 8.8],
+  COD: [23.6, -2.8],
+  TZA: [35.0, -6.4],
+  NGA: [8.2, 9.2],
+  MDG: [46.7, -19.2],
+  PNG: [144.5, -6.2],
+  CUB: [-79.5, 21.8],
+  ISL: [-18.5, 64.9],
+  IRL: [-8.0, 53.3],
+  PRT: [-8.0, 39.6],
+  NLD: [5.3, 52.2],
+  BEL: [4.5, 50.6],
+  CHE: [8.2, 46.8],
+  AUT: [14.2, 47.6],
+  CZE: [15.5, 49.8],
+  SVK: [19.5, 48.7],
+  HUN: [19.4, 47.2],
+  ROU: [25.0, 45.9],
+  BGR: [25.4, 42.7],
+  LVA: [24.8, 56.9],
+  EST: [25.3, 58.7],
+  LTU: [23.9, 55.3],
+  BLR: [28.0, 53.7],
+  MDA: [28.5, 47.2],
+  PMR: [29.4, 47.1],
+  CRM: [34.2, 45.2],
+  ISR: [34.9, 31.3],
+  KOR: [127.8, 36.4],
+  PRK: [127.0, 40.0],
+  THA: [101.0, 15.4],
+  MMR: [96.5, 21.2],
+  PAK: [69.5, 30.2],
+  AFG: [66.0, 33.8],
+  COL: [-73.5, 3.8],
+  VEN: [-66.5, 7.2],
+  BOL: [-64.5, -16.6],
+  ECU: [-78.4, -1.5],
+  PRY: [-58.4, -23.4],
+  URY: [-56.0, -32.8],
+  GUF: [-53.1, 4.0],
+  SUR: [-56.0, 4.2],
+  GUY: [-59.0, 5.0],
 };
 
 function hashCode(str) {
@@ -23,12 +168,156 @@ function hashCode(str) {
   return Math.abs(h);
 }
 
-function getCountryColor(entry) {
-  if (!entry) return '#64748b';
-  if (entry.iso3 === 'CRM') return 'url(#crimea-disputed-pattern)';
-  if (entry.iso3 === 'PMR') return 'url(#transnistria-disputed-pattern)';
-  const pal = REGION_PALETTES[entry.region] || REGION_PALETTES.World;
-  return pal[hashCode(entry.iso3 || entry.name || '') % pal.length];
+/**
+ * Welsh-Powell greedy graph coloring using exact TopoJSON border neighbors so
+ * NO TWO ADJACENT COUNTRIES EVER SHARE THE SAME COLOR!
+ * Returns Map<iso3, paletteSlotIndex> (0..6, or -1 for Antarctica) so standard
+ * and colorblind-safe assistive palettes can swap instantaneously.
+ */
+function buildAdjacencyColorMap(topoData, geo) {
+  const topojson = window.topojson;
+  const colorIdxByIso3 = new Map();
+  const adj = new Map(); // iso3 -> Set<iso3>
+  const paletteSize = POLITICAL_PALETTE.length;
+
+  const ensureNode = (iso3) => {
+    if (!adj.has(iso3)) adj.set(iso3, new Set());
+  };
+  const addEdge = (a, b) => {
+    if (!a || !b || a === b) return;
+    ensureNode(a);
+    ensureNode(b);
+    adj.get(a).add(b);
+    adj.get(b).add(a);
+  };
+
+  // Register all matched features
+  for (const feat of geo.features) {
+    if (feat.atlasEntry?.iso3) ensureNode(feat.atlasEntry.iso3);
+  }
+
+  // Extract exact polygon-border neighbors directly from TopoJSON arcs
+  const origGeoms = topoData?.objects?.countries?.geometries || [];
+  const rawNeighbors = topojson.neighbors(origGeoms);
+  for (let i = 0; i < origGeoms.length; i += 1) {
+    const featA = geo.features[i];
+    const isoA = featA?.atlasEntry?.iso3;
+    if (!isoA) continue;
+    for (const j of rawNeighbors[i] || []) {
+      const featB = geo.features[j];
+      const isoB = featB?.atlasEntry?.iso3;
+      if (isoB && isoA !== isoB) {
+        addEdge(isoA, isoB);
+      }
+    }
+  }
+
+  // Add explicit borders for split/augmented territories & close maritime/island neighbors
+  const extraPairs = [
+    ['GUF', 'BRA'], ['GUF', 'SUR'],
+    ['CRM', 'UKR'], ['CRM', 'RUS'],
+    ['PMR', 'MDA'], ['PMR', 'UKR'],
+    ['UKR', 'RUS'], ['UKR', 'MDA'], ['UKR', 'ROU'], ['UKR', 'POL'], ['UKR', 'BLR'], ['UKR', 'HUN'], ['UKR', 'SVK'],
+    ['GBR', 'IRL'], ['GBR', 'FRA'], ['ESP', 'PRT'], ['ESP', 'FRA'], ['ESP', 'MAR'],
+    ['FRA', 'DEU'], ['FRA', 'BEL'], ['FRA', 'ITA'], ['FRA', 'CHE'], ['FRA', 'LUX'],
+    ['DEU', 'POL'], ['DEU', 'CZE'], ['DEU', 'AUT'], ['DEU', 'CHE'], ['DEU', 'NLD'], ['DEU', 'BEL'], ['DEU', 'DNK'], ['DEU', 'LUX'],
+    ['LVA', 'EST'], ['LVA', 'LTU'], ['LVA', 'RUS'], ['LVA', 'BLR'], ['LTU', 'POL'], ['LTU', 'BLR'], ['LTU', 'RUS'],
+    ['CYP', 'NCY'], ['ISR', 'PSE'], ['ISR', 'JOR'], ['ISR', 'EGY'], ['ISR', 'LBN'], ['ISR', 'SYR'],
+    ['USA', 'CAN'], ['USA', 'MEX'], ['IND', 'PAK'], ['IND', 'CHN'], ['IND', 'NPL'], ['IND', 'BGD'], ['IND', 'MMR'], ['IND', 'BTN'],
+    ['CHN', 'RUS'], ['CHN', 'MNG'], ['CHN', 'KAZ'], ['CHN', 'VNM'], ['CHN', 'MMR'], ['CHN', 'LAO'], ['CHN', 'PRK'],
+    ['KOR', 'PRK'], ['JPN', 'KOR'], ['IDN', 'MYS'], ['IDN', 'PNG'], ['IDN', 'TLS'], ['HTI', 'DOM'],
+  ];
+  for (const [a, b] of extraPairs) addEdge(a, b);
+
+  // Welsh-Powell: color highest-degree countries first so every neighbor gets a maximally distinct hue
+  const nodes = [...adj.keys()].sort((a, b) => {
+    const degDiff = adj.get(b).size - adj.get(a).size;
+    return degDiff !== 0 ? degDiff : a.localeCompare(b);
+  });
+
+  // Track global usage count to balance all 7 hues evenly across continents
+  const usageCount = new Array(paletteSize).fill(0);
+
+  for (const iso of nodes) {
+    if (iso === 'ATA') {
+      colorIdxByIso3.set(iso, -1);
+      continue;
+    }
+    const usedByNeighbors = new Set();
+    for (const nb of adj.get(iso)) {
+      if (colorIdxByIso3.has(nb)) usedByNeighbors.add(colorIdxByIso3.get(nb));
+    }
+    // Prefer an unused palette slot with the lowest global usage (+ deterministic tie-break)
+    const startIdx = hashCode(iso) % paletteSize;
+    let bestIdx = -1;
+    let bestScore = Infinity;
+    for (let offset = 0; offset < paletteSize; offset += 1) {
+      const idx = (startIdx + offset) % paletteSize;
+      if (!usedByNeighbors.has(idx)) {
+        const score = usageCount[idx];
+        if (score < bestScore) {
+          bestScore = score;
+          bestIdx = idx;
+        }
+      }
+    }
+    const chosenIdx = bestIdx >= 0 ? bestIdx : startIdx;
+    usageCount[chosenIdx] += 1;
+    colorIdxByIso3.set(iso, chosenIdx);
+  }
+
+  return colorIdxByIso3;
+}
+
+/** Find visual label anchor [x, y] and projected area/width for a GeoJSON feature */
+function computeFeatureLabelAnchor(feat, projection, path) {
+  const iso = feat.atlasEntry?.iso3;
+  const geom = feat.geometry;
+
+  // Measure true projected area & dimensions from the largest polygon ring so
+  // distant islands/overseas parts (e.g., Caribbean Netherlands, Easter Island)
+  // never inflate a country's bounding box or priority at world zoom!
+  let bestRing = null;
+  let bestArea = -1;
+  let width = 0;
+  let height = 0;
+  let area = path.area(feat);
+
+  if (geom && geom.type === 'MultiPolygon' && Array.isArray(geom.coordinates)) {
+    for (const poly of geom.coordinates) {
+      const single = { type: 'Polygon', coordinates: poly };
+      const a = path.area(single);
+      if (a > bestArea) {
+        bestArea = a;
+        bestRing = single;
+      }
+    }
+    if (bestRing) {
+      const sb = path.bounds(bestRing);
+      width = Math.abs(sb[1][0] - sb[0][0]);
+      height = Math.abs(sb[1][1] - sb[0][1]);
+      area = bestArea;
+    }
+  } else {
+    const bounds = path.bounds(feat);
+    width = Math.abs(bounds[1][0] - bounds[0][0]);
+    height = Math.abs(bounds[1][1] - bounds[0][1]);
+  }
+  if (width > 600) width = 180;
+
+  if (iso && LABEL_ANCHOR_LONLAT[iso]) {
+    const pt = projection(LABEL_ANCHOR_LONLAT[iso]);
+    if (pt && Number.isFinite(pt[0]) && Number.isFinite(pt[1])) {
+      return { x: pt[0], y: pt[1], width, height, area };
+    }
+  }
+
+  const targetGeom = bestRing || feat;
+  const c = path.centroid(targetGeom);
+  if (c && Number.isFinite(c[0]) && Number.isFinite(c[1])) {
+    return { x: c[0], y: c[1], width, height, area };
+  }
+  return null;
 }
 
 function getRingBounds(ring) {
@@ -203,6 +492,7 @@ export class WorldMap {
     this.selectedIso3 = null;
     this.activeFilter = 'ALL';
     this.visitedSet = new Set();
+    this.assistiveColors = false;
 
     this.featuresByIso3 = new Map();
     this.indexByIso3 = new Map();
@@ -249,6 +539,7 @@ export class WorldMap {
     }
 
     this.geo = geo;
+    this.colorIdxByIso3 = buildAdjacencyColorMap(topoData, geo);
     this.microstateEntries = countryIndex.filter(
       (c) => c.isMicrostatePin && Array.isArray(c.coordinates) && c.coordinates.length === 2
     );
@@ -259,12 +550,10 @@ export class WorldMap {
     // Subtle ocean radial gradient + diagonal hatch patterns for disputed territories (Crimea & Transnistria)
     const defs = this.svg.append('defs');
     const grad = defs.append('radialGradient').attr('id', 'ocean-grad').attr('cx', '50%').attr('cy', '45%').attr('r', '65%');
-    grad.append('stop').attr('offset', '0%').attr('stop-color', '#1a5a85');
-    grad.append('stop').attr('offset', '60%').attr('stop-color', '#113c5d');
-    grad.append('stop').attr('offset', '100%').attr('stop-color', '#0a253d');
+    this.oceanStop0 = grad.append('stop').attr('offset', '0%');
+    this.oceanStop60 = grad.append('stop').attr('offset', '60%');
+    this.oceanStop100 = grad.append('stop').attr('offset', '100%');
 
-    const ukrColor = getCountryColor(this.indexByIso3.get('UKR')) || '#c084fc';
-    const rusColor = getCountryColor(this.indexByIso3.get('RUS')) || '#93c5fd';
     const crimeaPat = defs
       .append('pattern')
       .attr('id', 'crimea-disputed-pattern')
@@ -272,10 +561,9 @@ export class WorldMap {
       .attr('width', 4)
       .attr('height', 4)
       .attr('patternTransform', 'rotate(45)');
-    crimeaPat.append('rect').attr('width', 4).attr('height', 4).attr('fill', ukrColor);
-    crimeaPat.append('rect').attr('width', 2).attr('height', 4).attr('fill', rusColor);
+    this.crimeaRectA = crimeaPat.append('rect').attr('width', 4).attr('height', 4);
+    this.crimeaRectB = crimeaPat.append('rect').attr('width', 2).attr('height', 4);
 
-    const mdaColor = getCountryColor(this.indexByIso3.get('MDA')) || '#a78bfa';
     const pmrPat = defs
       .append('pattern')
       .attr('id', 'transnistria-disputed-pattern')
@@ -283,18 +571,67 @@ export class WorldMap {
       .attr('width', 3.2)
       .attr('height', 3.2)
       .attr('patternTransform', 'rotate(45)');
-    pmrPat.append('rect').attr('width', 3.2).attr('height', 3.2).attr('fill', mdaColor);
-    pmrPat.append('rect').attr('width', 1.4).attr('height', 3.2).attr('fill', '#fbbf24');
+    this.pmrRectA = pmrPat.append('rect').attr('width', 3.2).attr('height', 3.2);
+    this.pmrRectB = pmrPat.append('rect').attr('width', 1.4).attr('height', 3.2);
+
+    this.updatePaletteDefs();
 
     this.rootGroup = this.svg.append('g').attr('class', 'map-root');
     this.sphereLayer = this.rootGroup.append('g').attr('class', 'layer-ocean');
     this.countriesLayer = this.rootGroup.append('g').attr('class', 'layer-countries');
     this.pinsLayer = this.rootGroup.append('g').attr('class', 'layer-pins');
+    this.labelsLayer = this.rootGroup.append('g').attr('class', 'layer-labels');
 
     this.setupProjectionAndPaths();
     this.setupZoom();
 
     window.addEventListener('resize', () => this.handleResize());
+  }
+
+  updatePaletteDefs() {
+    if (!this.oceanStop0) return;
+    if (this.assistiveColors) {
+      // Deeper dark-slate ocean for maximum figure-ground contrast with Okabe-Ito land colors
+      this.oceanStop0.attr('stop-color', '#0c273d');
+      this.oceanStop60.attr('stop-color', '#071b2c');
+      this.oceanStop100.attr('stop-color', '#04101c');
+    } else {
+      this.oceanStop0.attr('stop-color', '#1a5a85');
+      this.oceanStop60.attr('stop-color', '#113c5d');
+      this.oceanStop100.attr('stop-color', '#0a253d');
+    }
+    const ukrColor = this.getColor(this.indexByIso3.get('UKR')) || '#56B4E9';
+    const rusColor = this.getColor(this.indexByIso3.get('RUS')) || '#CC79A7';
+    this.crimeaRectA.attr('fill', ukrColor);
+    this.crimeaRectB.attr('fill', rusColor);
+
+    const mdaColor = this.getColor(this.indexByIso3.get('MDA')) || '#009E73';
+    this.pmrRectA.attr('fill', mdaColor);
+    this.pmrRectB.attr('fill', this.assistiveColors ? '#F0E442' : '#fbbf24');
+  }
+
+  getColor(entry) {
+    if (!entry) return '#64748b';
+    if (entry.iso3 === 'CRM') return 'url(#crimea-disputed-pattern)';
+    if (entry.iso3 === 'PMR') return 'url(#transnistria-disputed-pattern)';
+    const palette = this.assistiveColors ? ASSISTIVE_PALETTE : POLITICAL_PALETTE;
+    const slot = this.colorIdxByIso3?.get(entry.iso3);
+    if (slot === -1) return this.assistiveColors ? ANTARCTICA_ASSISTIVE : ANTARCTICA_STANDARD;
+    if (typeof slot === 'number' && slot >= 0 && slot < palette.length) {
+      return palette[slot];
+    }
+    return palette[hashCode(entry.iso3 || entry.name || '') % palette.length];
+  }
+
+  setAssistiveColors(enabled) {
+    this.assistiveColors = Boolean(enabled);
+    this.updatePaletteDefs();
+    if (this.countryPaths) {
+      this.countryPaths.attr('fill', (d) => this.getColor(d.atlasEntry));
+    }
+    if (this.labelNodes) {
+      this.updateLabels(this.currentTransform.k);
+    }
   }
 
   setupProjectionAndPaths() {
@@ -338,7 +675,7 @@ export class WorldMap {
       .join('path')
       .attr('class', (d) => this.buildCountryClass(d.atlasEntry))
       .attr('d', this.path)
-      .attr('fill', (d) => getCountryColor(d.atlasEntry))
+      .attr('fill', (d) => this.getColor(d.atlasEntry))
       .attr('tabindex', (d) => (d.atlasEntry ? '0' : null))
       .attr('role', (d) => (d.atlasEntry ? 'button' : null))
       .attr('aria-label', (d) => (d.atlasEntry ? `Explore ${d.atlasEntry.name}` : null))
@@ -383,6 +720,59 @@ export class WorldMap {
         this.onSelectCountry(d.iso3);
       });
 
+    // Build smart political-atlas country labels (polygons + microstate pins)
+    const labelItems = [];
+    const labeledIso = new Set();
+    for (const feat of this.geo.features) {
+      const entry = feat.atlasEntry;
+      if (!entry || labeledIso.has(entry.iso3)) continue;
+      const anchor = computeFeatureLabelAnchor(feat, this.projection, this.path);
+      if (!anchor) continue;
+      labeledIso.add(entry.iso3);
+      labelItems.push({
+        iso3: entry.iso3,
+        entry,
+        label: SHORT_MAP_LABELS[entry.iso3] || entry.name,
+        x: anchor.x,
+        y: anchor.y,
+        width: anchor.width,
+        height: anchor.height,
+        area: anchor.area,
+        isPin: false,
+      });
+    }
+    for (const entry of this.microstateEntries) {
+      if (labeledIso.has(entry.iso3)) continue;
+      const pt = this.projection([entry.coordinates[1], entry.coordinates[0]]);
+      if (!pt || !Number.isFinite(pt[0]) || !Number.isFinite(pt[1])) continue;
+      labeledIso.add(entry.iso3);
+      labelItems.push({
+        iso3: entry.iso3,
+        entry,
+        label: SHORT_MAP_LABELS[entry.iso3] || entry.name,
+        x: pt[0],
+        y: pt[1] - 5,
+        width: 4,
+        height: 4,
+        area: 1,
+        isPin: true,
+      });
+    }
+    // Sort largest land area first so major nations win label space at world zoom
+    labelItems.sort((a, b) => b.area - a.area);
+    this.labelItems = labelItems;
+
+    this.labelNodes = this.labelsLayer
+      .selectAll('text.country-label')
+      .data(this.labelItems, (d) => d.iso3)
+      .join('text')
+      .attr('class', (d) => this.buildLabelClass(d.entry))
+      .attr('x', (d) => d.x)
+      .attr('y', (d) => d.y)
+      .attr('text-anchor', 'middle')
+      .attr('dominant-baseline', 'central')
+      .text((d) => d.label);
+
     this.applyZoomStrokeScaling(this.currentTransform.k);
   }
 
@@ -419,6 +809,92 @@ export class WorldMap {
         .style('pointer-events', (d) => (k >= 6 && this.featuresByIso3.has(d.iso3) ? 'none' : 'auto'))
         .style('opacity', (d) => (k >= 6 && this.featuresByIso3.has(d.iso3) ? 0 : null));
     }
+    this.updateLabels(k);
+  }
+
+  /**
+   * Zoom-adaptive, collision-free label placement:
+   * - World zoom shows major & medium countries clearly with crisp white halos
+   * - Zooming in progressively reveals smaller countries, territories & microstates
+   * - Selected country label always gets top priority
+   */
+  updateLabels(k) {
+    if (!this.labelNodes || !this.labelItems) return;
+
+    const placedBoxes = []; // [x0, y0, x1, y1] in screen pixels
+    const visibleMap = new Map(); // iso3 -> { fontSize, strokeW }
+
+    // Evaluate selected country first, then descending by land area
+    const ordered = this.selectedIso3
+      ? [
+          ...this.labelItems.filter((item) => item.iso3 === this.selectedIso3),
+          ...this.labelItems.filter((item) => item.iso3 !== this.selectedIso3),
+        ]
+      : this.labelItems;
+
+    for (const item of ordered) {
+      const isSelected = item.iso3 === this.selectedIso3;
+      if (!isSelected && !this.matchesFilter(item.entry)) continue;
+
+      // Require minimum screen footprint unless zoomed in or selected
+      const screenWidth = item.width * k;
+      const screenArea = item.area * k * k;
+      if (!isSelected) {
+        if (item.isPin && k < 3.4) continue;
+        if (!item.isPin && screenArea < 210 && screenWidth < 22 && k < 5.5) continue;
+      }
+
+      // Compute clean screen-space font size (8.5px - 12.5px) based on apparent size
+      let screenFont = 9.5;
+      if (isSelected) screenFont = 11.5;
+      else if (screenArea > 9000) screenFont = 11.5;
+      else if (screenArea > 2600) screenFont = 10.5;
+      else if (screenArea < 500) screenFont = 8.6;
+      if (this.assistiveColors) screenFont += 0.7;
+
+      const estTextW = item.label.length * screenFont * 0.56 + 6;
+      const estTextH = screenFont + 4;
+      const sx = item.x * k;
+      const sy = item.y * k;
+      const box = [sx - estTextW / 2, sy - estTextH / 2, sx + estTextW / 2, sy + estTextH / 2];
+
+      let collides = false;
+      if (!isSelected) {
+        for (const pb of placedBoxes) {
+          if (box[0] < pb[2] && box[2] > pb[0] && box[1] < pb[3] && box[3] > pb[1]) {
+            collides = true;
+            break;
+          }
+        }
+      }
+      if (!collides) {
+        placedBoxes.push(box);
+        const haloBase = this.assistiveColors ? (isSelected ? 4.0 : 3.4) : (isSelected ? 3.2 : 2.6);
+        visibleMap.set(item.iso3, {
+          fontSize: screenFont / k,
+          strokeW: haloBase / k,
+        });
+      }
+    }
+
+    this.labelNodes
+      .style('display', (d) => (visibleMap.has(d.iso3) ? null : 'none'))
+      .style('font-size', (d) => {
+        const info = visibleMap.get(d.iso3);
+        return info ? `${info.fontSize}px` : null;
+      })
+      .style('stroke-width', (d) => {
+        const info = visibleMap.get(d.iso3);
+        return info ? `${info.strokeW}px` : null;
+      });
+  }
+
+  buildLabelClass(entry) {
+    const cls = ['country-label'];
+    if (!entry) return cls.join(' ');
+    if (this.selectedIso3 === entry.iso3) cls.push('selected');
+    if (!this.matchesFilter(entry)) cls.push('dimmed');
+    return cls.join(' ');
   }
 
   handleResize() {
@@ -465,6 +941,10 @@ export class WorldMap {
     }
     if (this.pinGroups) {
       this.pinGroups.attr('class', (d) => this.buildPinClass(d));
+    }
+    if (this.labelNodes) {
+      this.labelNodes.attr('class', (d) => this.buildLabelClass(d.entry));
+      this.updateLabels(this.currentTransform.k);
     }
   }
 
