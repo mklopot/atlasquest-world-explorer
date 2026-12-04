@@ -17,6 +17,11 @@ class CleanHandler(http.server.SimpleHTTPRequestHandler):
         super().end_headers()
 
 
+class ReusableThreadingServer(socketserver.ThreadingTCPServer):
+    allow_reuse_address = True
+    daemon_threads = True
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Serve AtlasQuest locally.")
     parser.add_argument("--port", type=int, default=8080)
@@ -24,7 +29,7 @@ def main() -> None:
     args = parser.parse_args()
 
     handler = functools.partial(CleanHandler, directory=str(WEB_DIR))
-    with socketserver.TCPServer((args.host, args.port), handler) as httpd:
+    with ReusableThreadingServer((args.host, args.port), handler) as httpd:
         print(f"AtlasQuest running at http://{args.host}:{args.port}/")
         print(f"Serving static files from: {WEB_DIR}")
         print("Press Ctrl+C to stop.")

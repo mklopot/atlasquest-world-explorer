@@ -78,8 +78,12 @@ jobs:
               def log_message(self, format, *args):
                   pass
 
+          class ReusableThreadingServer(socketserver.ThreadingTCPServer):
+              allow_reuse_address = True
+              daemon_threads = True
+
           handler = functools.partial(QuietHandler, directory=str(Path("web").resolve()))
-          httpd = socketserver.TCPServer(("127.0.0.1", 8799), handler)
+          httpd = ReusableThreadingServer(("127.0.0.1", 8799), handler)
           threading.Thread(target=httpd.serve_forever, daemon=True).start()
           time.sleep(0.5)
 
@@ -94,10 +98,11 @@ jobs:
               res = subprocess.run(
                   [
                       chrome, "--headless=new", "--no-sandbox", "--disable-gpu",
-                      "--virtual-time-budget=6000", "--dump-dom",
+                      "--disable-dev-shm-usage", "--disable-extensions",
+                      "--no-first-run", "--virtual-time-budget=4500", "--dump-dom",
                       f"http://127.0.0.1:8799/#country={code}",
                   ],
-                  capture_output=True, text=True, timeout=30
+                  capture_output=True, text=True, timeout=45
               )
               dom = res.stdout
               ok = (
