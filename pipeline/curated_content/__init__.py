@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from .automotive_industry import AUTOMOTIVE_INDUSTRY
 from .biome_animal_catalog import ANIMALS, BIOMES, SUBREGION_PROFILES
 from .countries_africa_mideast import CURATED_AFRICA_MIDEAST
 from .countries_americas_europe import CURATED_AMERICAS_EUROPE
@@ -11,7 +12,7 @@ from .country_biomes import COUNTRY_BIOME_PHOTOS
 from .country_founding import COUNTRY_FOUNDING_EVENTS, build_founding_milestones
 from .country_histories import COUNTRY_HISTORIES
 from .country_inventions import COUNTRY_INVENTIONS
-from .currency_catalog import CURRENCY_WIKI_PHOTOS, SPECIAL_ENTITY_CURRENCY
+from .currency_catalog import CURRENCY_COMMONS_FILES, CURRENCY_WIKI_PHOTOS, SPECIAL_ENTITY_CURRENCY
 from .famous_people_americas_africa import (
     CURATED_PERSON_WIKI_OVERRIDES,
     FAMOUS_PEOPLE_AMERICAS_AFRICA,

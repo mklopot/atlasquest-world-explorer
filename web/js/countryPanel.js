@@ -16,8 +16,8 @@ import {
   formatPopulation,
   formatPopulationExact,
   formatUsdPerCapita,
-} from './formatters.js?v=1.6.0';
-import { buildCountryQuiz } from './quiz.js?v=1.6.0';
+} from './formatters.js?v=1.7.0';
+import { buildCountryQuiz } from './quiz.js?v=1.7.0';
 
 // Shared audio playback state so switching countries or playing another clip stops the previous one cleanly
 let activeAudio = null;
@@ -504,6 +504,49 @@ export function renderCountryPanel({
     .map((id) => sharedMedia?.animals?.[id])
     .filter(Boolean);
 
+  // Optional Automotive Industry section (ONLY rendered when this country produces/assembles cars)
+  const auto = country.automotive || null;
+  let automotiveSectionHtml = '';
+  if (auto && Array.isArray(auto.cars) && auto.cars.length > 0) {
+    const brandsHtml = (auto.brands || [])
+      .map((b) => `<span class="auto-brand-pill">🏭 ${escapeHtml(b)}</span>`)
+      .join('');
+    const carsGridHtml = auto.cars
+      .map((car) =>
+        renderPhotoCard({
+          url: car.photoUrl,
+          title: car.name,
+          subtitle: car.note,
+          badge: car.type || car.maker || null,
+          badgeClass: 'badge-auto',
+          caption: `${car.name}${car.maker ? ` (${car.maker})` : ''} — ${car.note}`,
+          sourceUrl: car.sourceUrl,
+          emojiFallback: '🚗',
+        })
+      )
+      .join('');
+
+    automotiveSectionHtml = `
+      <section id="sec-auto" class="fact-section">
+        <h2 class="section-heading"><span class="sec-emoji">🚗</span> Automotive Industry &amp; Cars Produced</h2>
+        <div class="auto-card">
+          <p class="auto-summary">${escapeHtml(auto.summary || '')}</p>
+          ${
+            brandsHtml
+              ? `<div class="auto-brands-row">
+                   <span class="auto-brands-label">Major Automakers:</span>
+                   ${brandsHtml}
+                 </div>`
+              : ''
+          }
+          <div class="photo-grid auto-cars-grid">
+            ${carsGridHtml}
+          </div>
+        </div>
+      </section>
+    `;
+  }
+
   // Cities & Iconic View photo gallery
   const capPhoto = country.capital?.photo || {};
   const lgPhoto = country.largestCity?.photo || {};
@@ -617,6 +660,7 @@ export function renderCountryPanel({
       <button class="sec-pill" data-jump="sec-intro">📖 Overview</button>
       <button class="sec-pill" data-jump="sec-overview">📊 Facts</button>
       <button class="sec-pill" data-jump="sec-currency">💵 Currency</button>
+      ${automotiveSectionHtml ? '<button class="sec-pill" data-jump="sec-auto">🚗 Cars</button>' : ''}
       <button class="sec-pill" data-jump="sec-civics">🏛️ Gov</button>
       <button class="sec-pill" data-jump="sec-orgs">🌐 Alliances</button>
       <button class="sec-pill" data-jump="sec-cities">✈️ Cities</button>
@@ -680,6 +724,8 @@ export function renderCountryPanel({
       </section>
 
       ${currencySectionHtml}
+
+      ${automotiveSectionHtml}
 
       <!-- 2. Head of State, System of Government + Explanation, International Organizations, Elevation -->
       <section id="sec-civics" class="fact-section">

@@ -86,8 +86,10 @@ def main() -> int:
     if not shared.get("currencies"):
         errors.append("shared-media.json missing currencies catalog")
     curr_photos_count = sum(1 for c in shared.get("currencies", {}).values() if c.get("photoUrl"))
-    if curr_photos_count < 80:
-        errors.append(f"Expected >= 80 currency photos in shared-media.json, found {curr_photos_count}")
+    if curr_photos_count < 150:
+        errors.append(f"Expected >= 150 currency photos in shared-media.json, found {curr_photos_count}")
+    if not shared.get("currencies", {}).get("PEN", {}).get("photoUrl"):
+        errors.append("Peruvian sol (PEN) missing currency photoUrl in shared-media.json")
 
     # Verify Cyprus/N. Cyprus, Israel/Palestine, Crimea, and Transnistria don't have overlapping microstate pins
     for entry in index:
@@ -197,6 +199,10 @@ def main() -> int:
             errors.append(f"{iso3}: empty foundingHistory")
         if not d.get("currency", {}).get("code"):
             errors.append(f"{iso3}: missing currency.code")
+        if d.get("automotive"):
+            auto = d["automotive"]
+            if not auto.get("summary") or not auto.get("cars"):
+                errors.append(f"{iso3}: automotive section missing summary or cars")
         # Check famousPeople are real specific people, never generic placeholders
         for person in d.get("famousPeople", []):
             ptxt = f"{person.get('name', '')} {person.get('note', '')}".lower()

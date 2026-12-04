@@ -32,6 +32,7 @@ if str(PIPELINE_DIR) not in sys.path:
 
 from curated_content import (  # noqa: E402
     ANIMALS,
+    AUTOMOTIVE_INDUSTRY,
     BIOMES,
     CAPITAL_PHOTO_WIKI_OVERRIDES,
     CLDR_NAME_NORMALIZE,
@@ -41,6 +42,7 @@ from curated_content import (  # noqa: E402
     COUNTRY_INVENTIONS,
     CURATED_COUNTRIES,
     CURATED_PERSON_WIKI_OVERRIDES,
+    CURRENCY_COMMONS_FILES,
     CURRENCY_WIKI_PHOTOS,
     EXPLICIT_AIRPORTS,
     FAMOUS_PEOPLE_EXTRA,
@@ -1530,6 +1532,10 @@ def run_refresh(
             photo_titles.append(resolve_person_wiki_title(p))
     for curr_wiki in CURRENCY_WIKI_PHOTOS.values():
         photo_titles.append(curr_wiki)
+    for auto_doc in AUTOMOTIVE_INDUSTRY.values():
+        for car in auto_doc.get("cars", []):
+            if car.get("wikiTitle"):
+                photo_titles.append(car["wikiTitle"])
     for inv_list in COUNTRY_INVENTIONS.values():
         for inv in inv_list:
             photo_titles.append(inv.get("wiki") or resolve_media_wiki_title(inv["name"]))
@@ -1764,17 +1770,26 @@ def run_refresh(
         for cc, cm in (ent.get("currenciesRaw") or {}).items():
             all_currency_meta.setdefault(cc.upper(), (cm.get("name") or cc.upper(), cm.get("symbol") or ""))
 
+    currency_commons_urls = fetch_wikipedia_file_thumbs(list(CURRENCY_COMMONS_FILES.values()), width=800)
     for cc, (cname, csym) in sorted(all_currency_meta.items()):
         c_wiki = CURRENCY_WIKI_PHOTOS.get(cc) or cname
         c_ph = wiki_photos.get(c_wiki) or wiki_photos.get(cname) or {}
+        commons_file = CURRENCY_COMMONS_FILES.get(cc)
+        commons_url = currency_commons_urls.get(commons_file) if commons_file else None
+        final_photo_url = commons_url or c_ph.get("url")
+        final_source_url = (
+            f"https://commons.wikimedia.org/wiki/{urllib.parse.quote(commons_file.replace(' ', '_'))}"
+            if commons_url and commons_file
+            else (c_ph.get("sourceUrl") or f"https://en.wikipedia.org/wiki/{urllib.parse.quote(c_wiki.replace(' ', '_'))}")
+        )
         shared_media["currencies"][cc] = {
             "code": cc,
             "name": cname,
             "symbol": csym,
             "usdRate": fx_rates.get(cc),
             "rateUpdatedAt": fx_updated,
-            "photoUrl": c_ph.get("url"),
-            "sourceUrl": c_ph.get("sourceUrl") or f"https://en.wikipedia.org/wiki/{urllib.parse.quote(c_wiki.replace(' ', '_'))}",
+            "photoUrl": final_photo_url,
+            "sourceUrl": final_source_url,
         }
 
     (output_dir / "shared-media.json").write_text(
@@ -2230,6 +2245,29 @@ def run_refresh(
             wd_hog_title=wd.get("headOfGovTitle"),
         )
 
+        # Optional Automotive Industry card (ONLY included for countries that produce/assemble vehicles)
+        auto_raw = AUTOMOTIVE_INDUSTRY.get(iso3)
+        automotive_obj = None
+        if auto_raw:
+            enriched_cars = []
+            for car in auto_raw.get("cars", []):
+                wt = car.get("wikiTitle") or car["name"]
+                ph = wiki_photos.get(wt)
+                enriched_cars.append({
+                    "name": car["name"],
+                    "maker": car.get("maker"),
+                    "type": car.get("type"),
+                    "note": car["note"],
+                    "photoUrl": ph.get("url") if ph else None,
+                    "sourceUrl": (ph.get("sourceUrl") if ph else None)
+                    or f"https://en.wikipedia.org/wiki/{urllib.parse.quote(wt.replace(' ', '_'))}",
+                })
+            automotive_obj = {
+                "summary": auto_raw["summary"],
+                "brands": auto_raw.get("brands", []),
+                "cars": enriched_cars,
+            }
+
         country_doc = {
             "iso3": iso3,
             "iso2": iso2,
@@ -2248,6 +2286,7 @@ def run_refresh(
                 "wikiUrl": wf.get("wikiUrl"),
             },
             "currency": currency_obj,
+            "automotive": automotive_obj,
             "nationalAnthem": national_anthem,
             "languages": [s["name"] for s in spoken_langs],
             "languagesSpoken": spoken_langs,
@@ -2337,7 +2376,7 @@ def run_refresh(
 
     manifest = {
         "appName": "AtlasQuest World Explorer",
-        "schemaVersion": "1.6",
+        "schemaVersion": "1.7",
         "lastRefreshedAt": now_iso,
         "nextScheduledRefresh": next_iso,
         "refreshSchedule": schedule_label,
