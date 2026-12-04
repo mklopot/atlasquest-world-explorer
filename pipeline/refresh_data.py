@@ -1619,6 +1619,7 @@ def run_refresh(
             "borders": c.get("borders") or [],
             "currencies": currs,
             "currenciesRaw": currs_dict,
+            "tldRaw": c.get("tld") or [],
             "independent": bool(c.get("independent")),
             "unMember": bool(c.get("unMember")),
             "flagSvg": f"https://flagcdn.com/{iso2.lower()}.svg" if iso2 else "",
@@ -1648,6 +1649,7 @@ def run_refresh(
             "borders": [],
             "currencies": sp["currencies"],
             "currenciesRaw": {},
+            "tldRaw": [],
             "independent": False,
             "unMember": False,
             "flagSvg": sp["flagSvg"],
@@ -2619,6 +2621,33 @@ def run_refresh(
                     ev.pop("photoUrl", None)
                     ev.pop("sourceUrl", None)
 
+        # Official delegated IANA Internet Top-Level Domain(s) (omit undelegated/reserved codes!)
+        NO_DELEGATED_TLD_ISO3 = {"XKX", "ESH", "BVT", "SJM", "UMI", "SML", "NCY", "CRM", "PMR"}
+        UNDELEGATED_OR_NON_CCTLD = {".xk", ".eh", ".bv", ".sj", ".bq", ".bl", ".mf", ".um", ".su", ".みんな", ".公司", ".网络"}
+        country_tlds: list[str] = []
+        if iso3 not in NO_DELEGATED_TLD_ISO3:
+            ascii_tlds: list[str] = []
+            idn_tlds: list[str] = []
+            for raw_t in ent.get("tldRaw") or []:
+                t = str(raw_t or "").strip()
+                if not t:
+                    continue
+                # Fix RTL trailing-dot format in world-countries (e.g. 'امارات.' -> '.امارات')
+                if t.endswith(".") and not t.startswith("."):
+                    t = "." + t[:-1]
+                if not t.startswith("."):
+                    t = "." + t
+                t_low = t.lower()
+                if t_low in UNDELEGATED_OR_NON_CCTLD:
+                    continue
+                if t.isascii():
+                    if t_low not in ascii_tlds:
+                        ascii_tlds.append(t_low)
+                else:
+                    if t not in idn_tlds:
+                        idn_tlds.append(t)
+            country_tlds = ascii_tlds[:2] + idn_tlds[:1]
+
         country_doc = {
             "iso3": iso3,
             "iso2": iso2,
@@ -2687,6 +2716,7 @@ def run_refresh(
             "landlocked": ent["landlocked"],
             "borders": ent["borders"],
             "currencies": ent["currencies"],
+            "tld": country_tlds,
             "wikipediaUrl": f"https://en.wikipedia.org/wiki/{urllib.parse.quote(country_wiki.replace(' ', '_'))}",
             "lastRefreshedAt": now_iso,
             "dataQuality": data_quality,
@@ -2729,7 +2759,7 @@ def run_refresh(
 
     manifest = {
         "appName": "AtlasQuest World Explorer",
-        "schemaVersion": "1.11",
+        "schemaVersion": "1.12",
         "lastRefreshedAt": now_iso,
         "nextScheduledRefresh": next_iso,
         "refreshSchedule": schedule_label,

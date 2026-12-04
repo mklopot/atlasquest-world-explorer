@@ -249,11 +249,14 @@ def main() -> int:
             if any(b in fname for b in non_photo_bad):
                 errors.append(f"{iso3} ({d['name']}): non-photo infographic/map/logo in '{label}': {fname}")
 
-        # Crops & Largest Exports
+        # Crops & Largest Exports & Internet TLD
         if not d.get("crops"):
             errors.append(f"{iso3}: missing crops")
         if not d.get("topExports"):
             errors.append(f"{iso3}: missing topExports")
+        for t in d.get("tld") or []:
+            if t.lower() in (".xk", ".eh", ".bv", ".sj", ".bq", ".bl", ".mf", ".um"):
+                errors.append(f"{iso3}: must not include undelegated/reserved TLD '{t}'")
         # Famous people, inventions, cultural items & foods, tidbits, founding, major events
         for field in ("famousPeople", "famousInventions", "culturalItemsAndFoods", "wayOfLifeTidbits", "majorEvents"):
             if not d.get(field):

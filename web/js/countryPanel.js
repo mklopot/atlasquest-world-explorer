@@ -16,8 +16,8 @@ import {
   formatPopulation,
   formatPopulationExact,
   formatUsdPerCapita,
-} from './formatters.js?v=1.11.0';
-import { buildCountryQuiz } from './quiz.js?v=1.11.0';
+} from './formatters.js?v=1.12.0';
+import { buildCountryQuiz } from './quiz.js?v=1.12.0';
 
 // Shared audio playback state so switching countries or playing another clip stops the previous one cleanly
 let activeAudio = null;
@@ -260,6 +260,38 @@ export function renderCountryPanel({
   const extraLangsCount = Math.max(0, spokenList.length - INITIAL_LANG_LIMIT);
   const expandLangsBtnHtml = extraLangsCount > 0
     ? `<button type="button" id="toggle-extra-langs" class="lang-more-btn">+ Show ${extraLangsCount} more spoken languages (${spokenList.length} total)</button>`
+    : '';
+
+  // Internet Top-Level Domain (ccTLD) card — ONLY rendered when an official delegated TLD exists
+  const tlds = Array.isArray(country.tld) ? country.tld.filter(Boolean) : [];
+  const TLD_FUN_NOTES = {
+    '.tv': 'Originally assigned to Tuvalu, .tv became famous worldwide for television and live-streaming websites!',
+    '.ai': 'Assigned to Anguilla, .ai is now one of the most sought-after web addresses for Artificial Intelligence startups!',
+    '.io': 'Assigned to the British Indian Ocean Territory, .io is wildly popular with tech startups and browser games!',
+    '.ch': 'Stands for Confoederatio Helvetica—Switzerland’s official Latin name so none of its four national languages is favored.',
+    '.de': 'Comes from Deutschland, the German name for Germany.',
+    '.es': 'Comes from España, the Spanish name for Spain.',
+    '.aq': 'Reserved strictly for research stations, scientists, and organizations working in Antarctica.',
+    '.co': 'Assigned to Colombia and also widely used worldwide as a short domain for companies.',
+    '.gg': 'Assigned to Guernsey and famously popular among esports teams ("good game!").',
+    '.me': 'Assigned to Montenegro and used globally for personal websites and portfolios.',
+    '.fm': 'Assigned to Micronesia and widely used by FM radio stations and podcasts worldwide.',
+  };
+  const primaryTld = tlds[0] || '';
+  const tldNote = TLD_FUN_NOTES[primaryTld]
+    || `Official country web address ending for websites registered in ${country.name} (example: visit.${primaryTld.replace(/^\./, '')}).`;
+  const tldCardHtml = tlds.length > 0
+    ? `
+        <div class="stat-card full-span tld-card">
+          <div class="stat-label"><span>🌐 Internet Top-Level Domain</span><span>Web Ending (ccTLD)</span></div>
+          <div class="tld-row">
+            <div class="tld-pills">
+              ${tlds.map((d) => `<span class="tld-pill">${escapeHtml(d)}</span>`).join('')}
+            </div>
+            <div class="tld-note">${escapeHtml(tldNote)}</div>
+          </div>
+        </div>
+      `
     : '';
 
   // National Anthem audio card
@@ -741,6 +773,8 @@ export function renderCountryPanel({
             <div class="stat-value">${escapeHtml(country.largestCity?.name || country.capital?.name || 'N/A')}</div>
             <div class="stat-sub">Area: ${escapeHtml(formatArea(country.areaKm2, unitSystem))}</div>
           </div>
+
+          ${tldCardHtml}
 
           ${anthemHtml}
 

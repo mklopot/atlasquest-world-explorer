@@ -3,7 +3,7 @@
  * Uses Natural Earth I projection (visually accurate proportions for students).
  */
 
-import { escapeHtml, formatPopulation } from './formatters.js?v=1.11.0';
+import { escapeHtml, formatPopulation } from './formatters.js?v=1.12.0';
 
 const REGION_PALETTES = {
   Americas: ['#34d399', '#2dd4bf', '#10b981', '#5eead4', '#6ee7b7'],
