@@ -16,8 +16,8 @@ import {
   formatPopulation,
   formatPopulationExact,
   formatUsdPerCapita,
-} from './formatters.js?v=1.8.0';
-import { buildCountryQuiz } from './quiz.js?v=1.8.0';
+} from './formatters.js?v=1.8.1';
+import { buildCountryQuiz } from './quiz.js?v=1.8.1';
 
 // Shared audio playback state so switching countries or playing another clip stops the previous one cleanly
 let activeAudio = null;
@@ -678,8 +678,8 @@ export function renderCountryPanel({
     <nav class="section-nav" aria-label="Jump to country fact section">
       <button class="sec-pill" data-jump="sec-intro">📖 Overview</button>
       <button class="sec-pill" data-jump="sec-overview">📊 Facts</button>
-      <button class="sec-pill" data-jump="sec-currency">💵 Currency</button>
       <button class="sec-pill" data-jump="sec-civics">🏛️ Gov</button>
+      <button class="sec-pill" data-jump="sec-currency">💵 Currency</button>
       <button class="sec-pill" data-jump="sec-orgs">🌐 Alliances</button>
       <button class="sec-pill" data-jump="sec-cities">✈️ Cities</button>
       <button class="sec-pill" data-jump="sec-nature">🌿 Wildlife</button>
@@ -743,9 +743,7 @@ export function renderCountryPanel({
         </div>
       </section>
 
-      ${currencySectionHtml}
-
-      <!-- 2. Head of State, System of Government + Explanation, International Organizations, Elevation -->
+      <!-- 2. Head of State, System of Government + Explanation (above Currency) -->
       <section id="sec-civics" class="fact-section">
         <h2 class="section-heading"><span class="sec-emoji">🏛️</span> Leadership &amp; System of Government</h2>
         <div class="leaders-row">
@@ -769,6 +767,8 @@ export function renderCountryPanel({
           <p class="civics-expl">${escapeHtml(country.government?.explanation || '')}</p>
         </div>
       </section>
+
+      ${currencySectionHtml}
 
       ${orgsSectionHtml}
 
