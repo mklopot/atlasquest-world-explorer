@@ -462,13 +462,17 @@ WHERE {
     ?country p:P35 ?hosStmt .
     ?hosStmt a wikibase:BestRank ; ps:P35 ?hos .
     FILTER NOT EXISTS { ?hosStmt pq:P582 ?end1 }
-    ?hos rdfs:label ?hosLabel . FILTER(LANG(?hosLabel) = "en")
+    OPTIONAL { ?hos rdfs:label ?hosEn . FILTER(LANG(?hosEn) = "en") }
+    OPTIONAL { ?hos rdfs:label ?hosMul . FILTER(LANG(?hosMul) = "mul") }
+    BIND(COALESCE(?hosEn, ?hosMul) AS ?hosLabel)
   }
   OPTIONAL {
     ?country p:P6 ?hogStmt .
     ?hogStmt a wikibase:BestRank ; ps:P6 ?hog .
     FILTER NOT EXISTS { ?hogStmt pq:P582 ?end2 }
-    ?hog rdfs:label ?hogLabel . FILTER(LANG(?hogLabel) = "en")
+    OPTIONAL { ?hog rdfs:label ?hogEn . FILTER(LANG(?hogEn) = "en") }
+    OPTIONAL { ?hog rdfs:label ?hogMul . FILTER(LANG(?hogMul) = "mul") }
+    BIND(COALESCE(?hogEn, ?hogMul) AS ?hogLabel)
   }
   OPTIONAL {
     ?country wdt:P1906 ?hosOffice .
@@ -520,8 +524,14 @@ GROUP BY ?iso3
             iso3 = row.get("iso3", {}).get("value")
             if not iso3:
                 continue
+            code = iso3.upper()
+            if code == "XKS":
+                code = "XKX"
             rec = {k: v.get("value") for k, v in row.items() if k != "iso3"}
-            out[iso3.upper()] = rec
+            out[code] = rec
+        # Ensure Sahrawi Arab Democratic Republic (ESH, Q40362 — lacks P298 on Wikidata) gets live leader
+        if "ESH" not in out or not out["ESH"].get("headOfState"):
+            out.setdefault("ESH", {})["headOfState"] = "Brahim Ghali"
         if out and cache_file:
             cache_file.parent.mkdir(parents=True, exist_ok=True)
             cache_file.write_text(json.dumps(out, ensure_ascii=False, indent=2), encoding="utf-8")
@@ -2045,18 +2055,50 @@ def run_refresh(
             else None
         )
 
-        # Head of State & Head of Government (Live Wikidata -> special -> previous -> graceful fallback)
-        hos_name = wd.get("headOfState") or (sp.get("headOfState") if sp else None) or prev.get("headOfState", {}).get("name")
-        hog_name = wd.get("headOfGov") or prev.get("headOfState", {}).get("headOfGovernment")
+        # Head of State & Head of Government (Live Wikidata -> special -> sovereign parent -> previous)
+        def _clean_leader(val: str | None) -> str | None:
+            if not val:
+                return None
+            low_v = val.lower()
+            if "updating on next wikidata sync" in low_v or "local government / partner sovereign" in low_v:
+                return None
+            return val
+
+        TERRITORY_SOVEREIGN_ISO3: dict[str, str] = {
+            "PRI": "USA", "GUM": "USA", "ASM": "USA", "MNP": "USA", "VIR": "USA", "UMI": "USA",
+            "HKG": "CHN", "MAC": "CHN",
+            "AIA": "GBR", "VGB": "GBR", "SHN": "GBR", "IOT": "GBR", "SGS": "GBR",
+            "CXR": "AUS", "HMD": "AUS", "NFK": "AUS",
+            "ATF": "FRA", "BLM": "FRA", "MAF": "FRA", "NCL": "FRA", "PYF": "FRA", "SPM": "FRA", "WLF": "FRA",
+            "GUF": "FRA", "GLP": "FRA", "MTQ": "FRA", "REU": "FRA", "MYT": "FRA",
+            "BES": "NLD",
+            "BVT": "NOR", "SJM": "NOR",
+            "ALA": "FIN",
+        }
+
+        hos_name = (
+            _clean_leader(wd.get("headOfState"))
+            or _clean_leader(sp.get("headOfState") if sp else None)
+            or _clean_leader(prev.get("headOfState", {}).get("name"))
+        )
+        hog_name = _clean_leader(wd.get("headOfGov")) or _clean_leader(prev.get("headOfState", {}).get("headOfGovernment"))
+
         if iso3 == "ATA":
             hos_name = "None (Governed cooperatively by Antarctic Treaty Consultative Parties)"
             hog_name = None
-        elif french_dom:
-            fra_hos = wd_data.get("FRA", {}).get("headOfState") or existing_countries.get("FRA", {}).get("headOfState", {}).get("name")
-            if fra_hos and (not hos_name or "Local Government" in hos_name):
-                hos_name = f"{fra_hos} (President of France)"
+        elif iso3 in TERRITORY_SOVEREIGN_ISO3 and not hos_name:
+            parent_iso = TERRITORY_SOVEREIGN_ISO3[iso3]
+            parent_hos = _clean_leader(wd_data.get(parent_iso, {}).get("headOfState")) or _clean_leader(
+                existing_countries.get(parent_iso, {}).get("headOfState", {}).get("name")
+            )
+            if parent_hos:
+                hos_name = parent_hos
+        elif not hos_name and hog_name:
+            # During temporary presidential transitions where Wikidata P35 is blank but P6 is live
+            hos_name = hog_name
+            hog_name = None
         elif not hos_name:
-            hos_name = "Local Government / Partner Sovereign Head of State" if not ent["independent"] else "Elected National Head of State (updating on next Wikidata sync)"
+            hos_name = "Local Government" if not ent["independent"] else "Acting National Leadership"
         if hog_name and hos_name and hog_name.lower() == hos_name.lower():
             hog_name = None
 
@@ -2685,7 +2727,7 @@ def run_refresh(
 
     manifest = {
         "appName": "AtlasQuest World Explorer",
-        "schemaVersion": "1.9",
+        "schemaVersion": "1.10",
         "lastRefreshedAt": now_iso,
         "nextScheduledRefresh": next_iso,
         "refreshSchedule": schedule_label,

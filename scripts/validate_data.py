@@ -149,10 +149,14 @@ def main() -> int:
         # Population
         if d.get("population", {}).get("value") is None:
             errors.append(f"{iso3}: missing population value")
-        # Head of state & official title
+        # Head of state & official title (never stale Wikidata sync placeholders!)
         hos_obj = d.get("headOfState", {})
         if not hos_obj.get("name"):
             errors.append(f"{iso3}: missing headOfState.name")
+        else:
+            low_hos = hos_obj["name"].lower()
+            if "updating on next wikidata sync" in low_hos or "local government / partner sovereign" in low_hos:
+                errors.append(f"{iso3} ({d['name']}): placeholder headOfState.name: {hos_obj['name']}")
         if not hos_obj.get("title"):
             errors.append(f"{iso3}: missing headOfState.title")
         if hos_obj.get("headOfGovernment") and not hos_obj.get("headOfGovernmentTitle"):
