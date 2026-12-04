@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="referrer" content="no-referrer" />
+  <title>AtlasQuest — Interactive World Explorer</title>
+  <meta name="description" content="An interactive, zoomable world map and country fact explorer crafted for middle school students." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700;800&family=JetBrains+Mono:wght@600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles/main.css" />
+</head>
+<body>
+  <!-- Full-Screen Interactive World Map Canvas -->
+  <div id="map-stage" class="map-stage" role="application" aria-label="Interactive zoomable world map">
+    <svg id="world-map" class="world-map-svg" aria-label="World map of countries"></svg>
+    <div id="map-tooltip" class="map-tooltip" role="tooltip" hidden></div>
+    <div id="map-loading" class="map-loading">
+      <div class="spinner"></div>
+      <p>Charting the globe&hellip;</p>
+    </div>
+  </div>
+
+  <!-- Floating Top Explorer Bar -->
+  <header class="top-bar" role="banner">
+    <div class="brand">
+      <button id="brand-reset-btn" class="brand-btn" title="Reset world map view">
+        <span class="brand-globe" aria-hidden="true">🌍</span>
+        <span class="brand-text">
+          <strong>AtlasQuest</strong>
+          <small>World Explorer</small>
+        </span>
+      </button>
+    </div>
+
+    <!-- Search by Country, Capital, or IATA Airport Code -->
+    <div class="search-wrap" role="search">
+      <span class="search-icon" aria-hidden="true">🔍</span>
+      <input
+        id="country-search"
+        type="search"
+        autocomplete="off"
+        placeholder="Search country, capital, or airport (e.g. Japan, Nairobi, JFK)..."
+        aria-label="Search country, capital, or airport code"
+      />
+      <ul id="search-results" class="search-results" role="listbox" hidden></ul>
+    </div>
+
+    <!-- Region & Special Filter Chips -->
+    <nav class="region-filters" aria-label="Filter countries by region">
+      <button class="chip active" data-region="ALL">All</button>
+      <button class="chip" data-region="Americas">Americas</button>
+      <button class="chip" data-region="Europe">Europe</button>
+      <button class="chip" data-region="Africa">Africa</button>
+      <button class="chip" data-region="Asia">Asia</button>
+      <button class="chip" data-region="Oceania">Oceania</button>
+      <button class="chip chip-special" data-region="LIMITED" title="Highlight countries with limited international recognition">⚖️ Limited Recognition</button>
+    </nav>
+
+    <!-- Action Controls -->
+    <div class="top-actions">
+      <button id="random-country-btn" class="action-btn action-surprise" title="Fly to a random country">
+        <span aria-hidden="true">🎲</span>
+        <span class="btn-label">Surprise Me</span>
+      </button>
+      <button id="unit-toggle-btn" class="action-btn action-units" title="Switch between Metric (m / km²) and Imperial (ft / sq mi)">
+        <span id="unit-toggle-label">m / km²</span>
+      </button>
+      <button id="passport-btn" class="action-btn action-passport" title="View your Explorer Passport">
+        <span aria-hidden="true">🛂</span>
+        <span id="passport-count">0</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Map Legend & Welcome Hint (bottom-left) -->
+  <div class="map-controls-left">
+    <div class="zoom-controls" role="group" aria-label="Map zoom controls">
+      <button id="zoom-in-btn" class="map-ctrl-btn" title="Zoom in (+)" aria-label="Zoom in">+</button>
+      <button id="zoom-out-btn" class="map-ctrl-btn" title="Zoom out (-)" aria-label="Zoom out">&minus;</button>
+      <button id="zoom-reset-btn" class="map-ctrl-btn" title="Reset map view" aria-label="Reset map view">⟲</button>
+    </div>
+
+    <button id="freshness-pill" class="freshness-pill" title="View scheduled refresh status & data sources">
+      <span class="pulse-dot" aria-hidden="true"></span>
+      <span id="freshness-text">Loading data schedule&hellip;</span>
+    </button>
+  </div>
+
+  <!-- Subtle Explorer Hint on First Load -->
+  <div id="welcome-hint" class="welcome-hint">
+    <span>✨ Scroll to zoom &bull; Drag to pan &bull; Click any country (or glowing island pin) to explore!</span>
+    <button id="dismiss-hint-btn" aria-label="Dismiss hint">&times;</button>
+  </div>
+
+  <!-- Slide-Over Country Extended Facts Drawer -->
+  <aside id="country-drawer" class="country-drawer" aria-label="Country extended facts" aria-hidden="true">
+    <div id="drawer-content" class="drawer-inner">
+      <!-- Populated dynamically by js/countryPanel.js -->
+    </div>
+  </aside>
+
+  <!-- Explorer Passport Modal -->
+  <div id="passport-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="passport-title" hidden>
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="passport-title">🛂 Explorer Passport</h2>
+        <button class="modal-close" data-close-modal="passport-modal" aria-label="Close passport">&times;</button>
+      </div>
+      <div id="passport-body" class="modal-body"></div>
+    </div>
+  </div>
+
+  <!-- Data Freshness & AWS Schedule Modal -->
+  <div id="freshness-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="freshness-modal-title" hidden>
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="freshness-modal-title">📡 Scheduled Data Freshness</h2>
+        <button class="modal-close" data-close-modal="freshness-modal" aria-label="Close data info">&times;</button>
+      </div>
+      <div id="freshness-body" class="modal-body"></div>
+    </div>
+  </div>
+
+  <!-- Photo Lightbox Modal -->
+  <div id="lightbox-modal" class="modal-backdrop lightbox-backdrop" role="dialog" aria-modal="true" aria-label="Enlarged photograph" hidden>
+    <div class="lightbox-card">
+      <button class="lightbox-close" data-close-modal="lightbox-modal" aria-label="Close photograph">&times;</button>
+      <img id="lightbox-img" src="" alt="" referrerpolicy="no-referrer" />
+      <div class="lightbox-caption-bar">
+        <p id="lightbox-caption"></p>
+        <a id="lightbox-source" href="#" target="_blank" rel="noopener noreferrer">View source &rarr;</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Vendored self-contained D3 v7 & TopoJSON client (zero external runtime CDN needed!) -->
+  <script src="vendor/d3.min.js"></script>
+  <script src="vendor/topojson-client.min.js"></script>
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

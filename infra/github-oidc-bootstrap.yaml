@@ -1,0 +1,105 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: >
+  One-time bootstrap stack granting GitHub Actions (mklopot/atlasquest-world-explorer)
+  keyless AWS OIDC authentication to deploy the AtlasQuest SAM stack, sync S3 static
+  assets, invalidate CloudFront, and invoke the scheduled data-refresh Lambda.
+
+Parameters:
+  GitHubOwner:
+    Type: String
+    Default: mklopot
+    Description: GitHub username or organization
+  GitHubRepo:
+    Type: String
+    Default: atlasquest-world-explorer
+    Description: GitHub repository name
+  ProjectName:
+    Type: String
+    Default: atlasquest-world-explorer
+    Description: Stack / resource prefix used by infra/template.yaml
+  CreateOidcProvider:
+    Type: String
+    Default: 'true'
+    AllowedValues: ['true', 'false']
+    Description: Set to 'false' if your AWS account already has the GitHub OIDC provider (token.actions.githubusercontent.com)
+
+Conditions:
+  ShouldCreateOidcProvider: !Equals [!Ref CreateOidcProvider, 'true']
+
+Resources:
+  GitHubOidcProvider:
+    Type: AWS::IAM::OIDCProvider
+    Condition: ShouldCreateOidcProvider
+    Properties:
+      Url: https://token.actions.githubusercontent.com
+      ClientIdList:
+        - sts.amazonaws.com
+      # GitHub Actions OIDC root CA thumbprints
+      ThumbprintList:
+        - 6938fd4d98bab03faadb97b34396831e3780aea1
+        - 1c58a3a8518e8759bf075b76b750d4f2df264fcd
+
+  GitHubDeployRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Sub "${ProjectName}-github-cd-role"
+      Description: Keyless OIDC deploy role for GitHub Actions CD pipeline
+      MaxSessionDuration: 3600
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Federated: !If
+                - ShouldCreateOidcProvider
+                - !Ref GitHubOidcProvider
+                - !Sub "arn:aws:iam::${AWS::AccountId}:oidc-provider/token.actions.githubusercontent.com"
+            Action: sts:AssumeRoleWithWebIdentity
+            Condition:
+              StringEquals:
+                token.actions.githubusercontent.com:aud: sts.amazonaws.com
+              StringLike:
+                # Restrict strictly to main branch & production environment of this repo
+                token.actions.githubusercontent.com:sub:
+                  - !Sub "repo:${GitHubOwner}/${GitHubRepo}:ref:refs/heads/main"
+                  - !Sub "repo:${GitHubOwner}/${GitHubRepo}:environment:production"
+      Policies:
+        - PolicyName: AtlasQuestSamAndStaticDeployPolicy
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Sid: CloudFormationAndSamManagedDeploy
+                Effect: Allow
+                Action:
+                  - cloudformation:*
+                  - s3:*
+                  - cloudfront:*
+                  - lambda:*
+                  - scheduler:*
+                  - logs:*
+                  - events:*
+                Resource: "*"
+              - Sid: ScopedIamForStackResources
+                Effect: Allow
+                Action:
+                  - iam:GetRole
+                  - iam:CreateRole
+                  - iam:DeleteRole
+                  - iam:PutRolePolicy
+                  - iam:DeleteRolePolicy
+                  - iam:GetRolePolicy
+                  - iam:AttachRolePolicy
+                  - iam:DetachRolePolicy
+                  - iam:PassRole
+                  - iam:TagRole
+                  - iam:UntagRole
+                  - iam:ListRolePolicies
+                  - iam:ListAttachedRolePolicies
+                Resource:
+                  - !Sub "arn:aws:iam::${AWS::AccountId}:role/${ProjectName}-*"
+                  - !Sub "arn:aws:iam::${AWS::AccountId}:role/aws-sam-*"
+
+Outputs:
+  GitHubDeployRoleArn:
+    Description: Copy this ARN into GitHub Repo Settings -> Actions -> Variables (or Secrets) as AWS_DEPLOY_ROLE_ARN
+    Value: !GetAtt GitHubDeployRole.Arn

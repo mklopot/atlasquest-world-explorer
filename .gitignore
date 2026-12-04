@@ -1,0 +1,6 @@
+__pycache__/
+*.py[cod]
+pipeline/.cache/
+.aws-sam/
+.DS_Store
+Thumbs.db

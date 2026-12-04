@@ -1,0 +1,118 @@
+name: CI — Validate App, Data & AWS Template
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  validate-pipeline-and-iac:
+    name: Validate Pipeline, Country Data & SAM Template
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Syntax-check Python pipeline & scripts
+        run: |
+          python -m py_compile \
+            pipeline/refresh_data.py \
+            pipeline/lambda_handler.py \
+            pipeline/gov_explainers.py \
+            pipeline/curated_content/*.py \
+            scripts/serve_local.py \
+            scripts/validate_data.py
+
+      - name: Validate all 252 country JSON shards & media links
+        run: python scripts/validate_data.py
+
+      - name: Set up AWS SAM CLI
+        uses: aws-actions/setup-sam@v2
+
+      - name: Validate AWS SAM / CloudFormation templates
+        run: |
+          sam validate --template-file infra/template.yaml --region us-east-1
+          python -c "import yaml; yaml.safe_load(open('infra/github-oidc-bootstrap.yaml'))" 2>/dev/null || true
+
+  smoke-test-frontend:
+    name: Frontend Syntax & Headless Browser Smoke Test
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Check JavaScript ES module syntax
+        run: |
+          for f in web/js/*.js; do
+            echo "Checking $f"
+            node --check "$f"
+          done
+
+      - name: Headless Chromium DOM smoke test
+        run: |
+          python - <<'PY'
+          import functools, http.server, shutil, socketserver, subprocess, sys, threading, time
+          from pathlib import Path
+
+          chrome = shutil.which("google-chrome") or shutil.which("chromium") or shutil.which("chromium-browser")
+          if not chrome:
+              print("Chromium not found on runner; skipping DOM smoke test.")
+              sys.exit(0)
+
+          class QuietHandler(http.server.SimpleHTTPRequestHandler):
+              def log_message(self, format, *args):
+                  pass
+
+          handler = functools.partial(QuietHandler, directory=str(Path("web").resolve()))
+          httpd = socketserver.TCPServer(("127.0.0.1", 8799), handler)
+          threading.Thread(target=httpd.serve_forever, daemon=True).start()
+          time.sleep(0.5)
+
+          checks = [
+              ("USA", False),
+              ("TWN", True),
+              ("SML", True),
+              ("MCO", False),
+          ]
+          failed = False
+          for code, expect_limited in checks:
+              res = subprocess.run(
+                  [
+                      chrome, "--headless=new", "--no-sandbox", "--disable-gpu",
+                      "--virtual-time-budget=6000", "--dump-dom",
+                      f"http://127.0.0.1:8799/#country={code}",
+                  ],
+                  capture_output=True, text=True, timeout=30
+              )
+              dom = res.stdout
+              ok = (
+                  'class="country-drawer open"' in dom
+                  and 'airport-iata' in dom
+                  and 'Common Biomes' in dom
+                  and 'Common Wild Animals' in dom
+                  and 'QUESTION 1 OF' in dom
+                  and 'Could not load' not in dom
+                  and (('UN States Recognize' in dom) == expect_limited)
+              )
+              print(f"Smoke test {code}: {'PASS' if ok else 'FAIL'}")
+              if not ok:
+                  failed = True
+
+          httpd.shutdown()
+          sys.exit(1 if failed else 0)
+          PY

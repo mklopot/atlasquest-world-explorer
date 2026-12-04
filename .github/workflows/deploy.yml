@@ -1,0 +1,195 @@
+name: CD — Deploy to AWS (S3 + CloudFront + Lambda)
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'web/**'
+      - 'pipeline/**'
+      - 'infra/template.yaml'
+      - '.github/workflows/deploy.yml'
+  workflow_dispatch:
+    inputs:
+      sync_seed_data:
+        description: 'Force-upload repo web/data/*.json shards to S3 (normally only seeded on first deploy)'
+        type: boolean
+        default: false
+      trigger_data_refresh:
+        description: 'Invoke AWS Lambda refresh immediately after deploy'
+        type: boolean
+        default: false
+
+permissions:
+  id-token: write
+  contents: read
+
+concurrency:
+  group: aws-deploy-production
+  cancel-in-progress: false
+
+jobs:
+  ci:
+    name: Run CI Validation Suite
+    uses: ./.github/workflows/ci.yml
+
+  deploy-aws:
+    name: Deploy Stack & Sync Static Site to AWS
+    needs: ci
+    runs-on: ubuntu-latest
+    environment: production
+    env:
+      AWS_REGION: ${{ vars.AWS_REGION || 'us-east-1' }}
+      STACK_NAME: ${{ vars.AWS_STACK_NAME || 'atlasquest-world-explorer' }}
+      REFRESH_SCHEDULE: ${{ vars.REFRESH_SCHEDULE || 'cron(0 6 ? * SUN *)' }}
+      CLOUDFRONT_PRICE_CLASS: ${{ vars.CLOUDFRONT_PRICE_CLASS || 'PriceClass_100' }}
+      ROLE_ARN: ${{ secrets.AWS_DEPLOY_ROLE_ARN || vars.AWS_DEPLOY_ROLE_ARN }}
+    steps:
+      - name: Check AWS OIDC configuration
+        id: check_oidc
+        run: |
+          if [ -z "${ROLE_ARN}" ]; then
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            {
+              echo "## ⏸️ AWS Deployment Paused — OIDC Setup Required"
+              echo ""
+              echo "CI passed! To enable automatic AWS deployments via keyless OIDC:"
+              echo "1. Deploy \`infra/github-oidc-bootstrap.yaml\` once in your AWS account."
+              echo "2. Copy the \`GitHubDeployRoleArn\` stack output into **Settings → Secrets and variables → Actions → Variables (or Secrets)** as \`AWS_DEPLOY_ROLE_ARN\`."
+              echo "3. Re-run this workflow (or push to \`main\`)."
+            } >> "$GITHUB_STEP_SUMMARY"
+            if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+              echo "::error::AWS_DEPLOY_ROLE_ARN is not configured yet. Follow the setup instructions in the Job Summary."
+              exit 1
+            else
+              echo "::notice::Skipping AWS deploy because AWS_DEPLOY_ROLE_ARN is not yet configured."
+            fi
+          else
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Checkout repository
+        if: steps.check_oidc.outputs.configured == 'true'
+        uses: actions/checkout@v4
+
+      - name: Configure AWS credentials via GitHub OIDC (keyless)
+        if: steps.check_oidc.outputs.configured == 'true'
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ env.ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+          role-session-name: atlasquest-github-cd
+
+      - name: Set up Python 3.12 & AWS SAM CLI
+        if: steps.check_oidc.outputs.configured == 'true'
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install AWS SAM CLI
+        if: steps.check_oidc.outputs.configured == 'true'
+        uses: aws-actions/setup-sam@v2
+
+      - name: Build & Deploy AWS SAM Stack (S3 + CloudFront + EventBridge + Lambda)
+        if: steps.check_oidc.outputs.configured == 'true'
+        working-directory: infra
+        run: |
+          sam build --template-file template.yaml
+          sam deploy \
+            --stack-name "${STACK_NAME}" \
+            --region "${AWS_REGION}" \
+            --resolve-s3 \
+            --capabilities CAPABILITY_IAM \
+            --no-confirm-changeset \
+            --no-fail-on-empty-changeset \
+            --parameter-overrides \
+              ProjectName="${STACK_NAME}" \
+              RefreshScheduleExpression="${REFRESH_SCHEDULE}" \
+              CloudFrontPriceClass="${CLOUDFRONT_PRICE_CLASS}"
+
+      - name: Read CloudFormation Stack Outputs
+        if: steps.check_oidc.outputs.configured == 'true'
+        id: outputs
+        run: |
+          get_out() {
+            aws cloudformation describe-stacks \
+              --stack-name "${STACK_NAME}" \
+              --region "${AWS_REGION}" \
+              --query "Stacks[0].Outputs[?OutputKey=='$1'].OutputValue" \
+              --output text
+          }
+          BUCKET="$(get_out WebBucketName)"
+          DIST_ID="$(get_out CloudFrontDistributionId)"
+          URL="$(get_out WebsiteURL)"
+          FN_NAME="$(get_out RefreshFunctionName)"
+          echo "bucket=${BUCKET}" >> "$GITHUB_OUTPUT"
+          echo "dist_id=${DIST_ID}" >> "$GITHUB_OUTPUT"
+          echo "url=${URL}" >> "$GITHUB_OUTPUT"
+          echo "fn_name=${FN_NAME}" >> "$GITHUB_OUTPUT"
+
+      - name: Sync Static Frontend Assets to S3
+        if: steps.check_oidc.outputs.configured == 'true'
+        run: |
+          BUCKET="${{ steps.outputs.outputs.bucket }}"
+
+          # 1. Static JS, CSS, vendored libs & world TopoJSON (long edge cache, delete removed assets)
+          aws s3 sync web/ "s3://${BUCKET}/" \
+            --region "${AWS_REGION}" \
+            --delete \
+            --exclude "index.html" \
+            --exclude "data/*.json" \
+            --exclude "data/countries/*" \
+            --cache-control "public, max-age=604800, s-maxage=2592000"
+
+          # 2. index.html (short TTL so app updates appear immediately)
+          aws s3 cp web/index.html "s3://${BUCKET}/index.html" \
+            --region "${AWS_REGION}" \
+            --content-type "text/html; charset=utf-8" \
+            --cache-control "public, max-age=300, s-maxage=3600"
+
+          # 3. Seed /data/*.json ONLY on initial deploy (or when explicitly requested) so
+          #    code deploys never overwrite fresher scheduled-Lambda-refreshed country data!
+          HAS_MANIFEST="yes"
+          aws s3api head-object --bucket "${BUCKET}" --key "data/manifest.json" --region "${AWS_REGION}" >/dev/null 2>&1 || HAS_MANIFEST="no"
+
+          if [ "${HAS_MANIFEST}" = "no" ] || [ "${{ inputs.sync_seed_data }}" = "true" ]; then
+            echo "Seeding initial /data JSON shards into s3://${BUCKET}/data/..."
+            aws s3 sync web/data/ "s3://${BUCKET}/data/" \
+              --region "${AWS_REGION}" \
+              --exclude "world-50m.topojson" \
+              --cache-control "public, max-age=86400, s-maxage=604800"
+          else
+            echo "Preserving live Lambda-refreshed /data/*.json already in S3."
+          fi
+
+      - name: Trigger Live AWS Lambda Data Refresh (Optional)
+        if: steps.check_oidc.outputs.configured == 'true' && inputs.trigger_data_refresh == true
+        run: |
+          aws lambda invoke \
+            --function-name "${{ steps.outputs.outputs.fn_name }}" \
+            --region "${AWS_REGION}" \
+            --cli-read-timeout 300 \
+            refresh_result.json
+          cat refresh_result.json
+
+      - name: Invalidate CloudFront Edge Cache (1 wildcard path)
+        if: steps.check_oidc.outputs.configured == 'true'
+        run: |
+          aws cloudfront create-invalidation \
+            --distribution-id "${{ steps.outputs.outputs.dist_id }}" \
+            --paths "/*"
+
+      - name: Write Deployment Summary
+        if: steps.check_oidc.outputs.configured == 'true'
+        run: |
+          {
+            echo "## 🌍 AtlasQuest Deployed to AWS!"
+            echo ""
+            echo "| Resource | Value |"
+            echo "|---|---|"
+            echo "| **Live App URL** | ${{ steps.outputs.outputs.url }} |"
+            echo "| **AWS Region** | \`${AWS_REGION}\` |"
+            echo "| **S3 Bucket** | \`${{ steps.outputs.outputs.bucket }}\` |"
+            echo "| **CloudFront Distribution** | \`${{ steps.outputs.outputs.dist_id }}\` |"
+            echo "| **Refresh Lambda** | \`${{ steps.outputs.outputs.fn_name }}\` |"
+            echo "| **Refresh Schedule** | \`${REFRESH_SCHEDULE}\` |"
+          } >> "$GITHUB_STEP_SUMMARY"

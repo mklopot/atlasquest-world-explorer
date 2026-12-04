@@ -1,0 +1,250 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: >
+  AtlasQuest World Explorer — Cost-optimized static middle-school geography app
+  on Amazon S3 + CloudFront (OAC) with scheduled serverless data refresh via
+  Amazon EventBridge Scheduler + AWS Lambda (Python 3.12 arm64).
+  Typical AWS cost: $0.00/month within Always Free Tier (or < $0.50/month beyond).
+
+Parameters:
+  ProjectName:
+    Type: String
+    Default: atlasquest-world-explorer
+    Description: Short lowercase prefix for resource names
+  RefreshScheduleExpression:
+    Type: String
+    Default: cron(0 6 ? * SUN *)
+    Description: >
+      EventBridge schedule expression for refreshing country facts.
+      Examples: "cron(0 6 ? * SUN *)" (weekly) or "cron(0 6 1 * ? *)" (monthly).
+  RefreshScheduleLabel:
+    Type: String
+    Default: Weekly (Sundays 06:00 UTC via AWS EventBridge + Lambda)
+    Description: Human-readable schedule displayed in the app UI
+  RefreshIntervalDays:
+    Type: Number
+    Default: 7
+    Description: Days between scheduled refreshes (used for nextScheduledRefresh display)
+  CloudFrontPriceClass:
+    Type: String
+    Default: PriceClass_100
+    AllowedValues:
+      - PriceClass_100
+      - PriceClass_200
+      - PriceClass_All
+    Description: PriceClass_100 (North America & Europe) offers the lowest CloudFront cost
+
+Resources:
+  # ---------------------------------------------------------------------------
+  # 1. Private S3 Bucket for static app + sharded country JSON files (~5 MB)
+  # ---------------------------------------------------------------------------
+  WebBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      BucketName: !Sub "${ProjectName}-${AWS::AccountId}-${AWS::Region}"
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault:
+              SSEAlgorithm: AES256
+      LifecycleConfiguration:
+        Rules:
+          - Id: AbortIncompleteMultipartUploads
+            Status: Enabled
+            AbortIncompleteMultipartUpload:
+              DaysAfterInitiation: 3
+
+  # ---------------------------------------------------------------------------
+  # 2. CloudFront Origin Access Control + Cost-Optimized Distribution
+  #    AWS Always Free Tier: 1 TB transfer out + 10M HTTP/HTTPS requests / month
+  # ---------------------------------------------------------------------------
+  CloudFrontOAC:
+    Type: AWS::CloudFront::OriginAccessControl
+    Properties:
+      OriginAccessControlConfig:
+        Name: !Sub "${ProjectName}-oac"
+        Description: Private S3 access for AtlasQuest static site
+        OriginAccessControlOriginType: s3
+        SigningBehavior: always
+        SigningProtocol: sigv4
+
+  StaticAssetsCachePolicy:
+    Type: AWS::CloudFront::CachePolicy
+    Properties:
+      CachePolicyConfig:
+        Name: !Sub "${ProjectName}-static-cache"
+        Comment: Long edge cache with Gzip + Brotli for static assets and TopoJSON
+        DefaultTTL: 86400
+        MaxTTL: 31536000
+        MinTTL: 60
+        ParametersInCacheKeyAndForwardedToOrigin:
+          CookiesConfig:
+            CookieBehavior: none
+          HeadersConfig:
+            HeaderBehavior: none
+          QueryStringsConfig:
+            QueryStringBehavior: none
+          EnableAcceptEncodingBrotli: true
+          EnableAcceptEncodingGzip: true
+
+  SecurityHeadersPolicy:
+    Type: AWS::CloudFront::ResponseHeadersPolicy
+    Properties:
+      ResponseHeadersPolicyConfig:
+        Name: !Sub "${ProjectName}-security-headers"
+        SecurityHeadersConfig:
+          StrictTransportSecurity:
+            AccessControlMaxAgeSec: 31536000
+            IncludeSubdomains: true
+            Override: true
+          ContentTypeOptions:
+            Override: true
+          FrameOptions:
+            FrameOption: DENY
+            Override: true
+          ReferrerPolicy:
+            # Ensures Wikimedia Commons thumbnails load cleanly without strict referer issues
+            ReferrerPolicy: no-referrer
+            Override: true
+
+  WebDistribution:
+    Type: AWS::CloudFront::Distribution
+    Properties:
+      DistributionConfig:
+        Enabled: true
+        Comment: !Sub "${ProjectName} Static CDN"
+        DefaultRootObject: index.html
+        HttpVersion: http2and3
+        IPV6Enabled: true
+        PriceClass: !Ref CloudFrontPriceClass
+        Origins:
+          - Id: S3Origin
+            DomainName: !GetAtt WebBucket.RegionalDomainName
+            OriginAccessControlId: !GetAtt CloudFrontOAC.Id
+            S3OriginConfig:
+              OriginAccessIdentity: ""
+        DefaultCacheBehavior:
+          TargetOriginId: S3Origin
+          ViewerProtocolPolicy: redirect-to-https
+          AllowedMethods: [GET, HEAD, OPTIONS]
+          CachedMethods: [GET, HEAD]
+          Compress: true
+          CachePolicyId: !Ref StaticAssetsCachePolicy
+          ResponseHeadersPolicyId: !Ref SecurityHeadersPolicy
+        CacheBehaviors:
+          - PathPattern: /data/*
+            TargetOriginId: S3Origin
+            ViewerProtocolPolicy: redirect-to-https
+            AllowedMethods: [GET, HEAD, OPTIONS]
+            CachedMethods: [GET, HEAD]
+            Compress: true
+            # Managed CachingOptimized respects S3 Cache-Control max-age/s-maxage headers
+            CachePolicyId: 658327ea-f89d-4fab-a63d-7e88639e58f6
+            ResponseHeadersPolicyId: !Ref SecurityHeadersPolicy
+        CustomErrorResponses:
+          - ErrorCode: 403
+            ResponseCode: 404
+            ResponsePagePath: /index.html
+            ErrorCachingMinTTL: 60
+
+  WebBucketPolicy:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref WebBucket
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Sid: AllowCloudFrontServicePrincipalReadOnly
+            Effect: Allow
+            Principal:
+              Service: cloudfront.amazonaws.com
+            Action: s3:GetObject
+            Resource: !Sub "${WebBucket.Arn}/*"
+            Condition:
+              StringEquals:
+                AWS:SourceArn: !Sub "arn:aws:cloudfront::${AWS::AccountId}:distribution/${WebDistribution}"
+
+  # ---------------------------------------------------------------------------
+  # 3. Scheduled Data Refresh Lambda (arm64 Graviton2, Python 3.12, 0 pip deps)
+  #    Runs ~30s once/week -> 100% inside AWS Lambda Always Free Tier!
+  # ---------------------------------------------------------------------------
+  RefreshLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub "/aws/lambda/${ProjectName}-data-refresh"
+      RetentionInDays: 14
+
+  RefreshDataFunction:
+    Type: AWS::Serverless::Function
+    DependsOn: RefreshLogGroup
+    Properties:
+      FunctionName: !Sub "${ProjectName}-data-refresh"
+      Description: Refreshes AtlasQuest country JSON shards from World Bank, Wikidata, OurAirports & Wikipedia
+      CodeUri: ../pipeline/
+      Handler: lambda_handler.handler
+      Runtime: python3.12
+      Architectures:
+        - arm64
+      MemorySize: 512
+      Timeout: 300
+      EventInvokeConfig:
+        MaximumRetryAttempts: 1
+      Environment:
+        Variables:
+          DATA_BUCKET_NAME: !Ref WebBucket
+          CLOUDFRONT_DISTRIBUTION_ID: !Ref WebDistribution
+          DATA_PREFIX: data/
+          REFRESH_SCHEDULE_LABEL: !Ref RefreshScheduleLabel
+          REFRESH_INTERVAL_DAYS: !Ref RefreshIntervalDays
+      Policies:
+        - Version: '2012-10-17'
+          Statement:
+            - Sid: ReadWriteCountryDataOnly
+              Effect: Allow
+              Action:
+                - s3:ListBucket
+              Resource: !GetAtt WebBucket.Arn
+              Condition:
+                StringLike:
+                  s3:prefix:
+                    - "data/*"
+                    - "data"
+            - Sid: ObjectReadWriteDataPrefix
+              Effect: Allow
+              Action:
+                - s3:GetObject
+                - s3:PutObject
+              Resource: !Sub "${WebBucket.Arn}/data/*"
+            - Sid: SingleDistributionInvalidation
+              Effect: Allow
+              Action:
+                - cloudfront:CreateInvalidation
+              Resource: !Sub "arn:aws:cloudfront::${AWS::AccountId}:distribution/${WebDistribution}"
+      Events:
+        ScheduledRefresh:
+          Type: ScheduleV2
+          Properties:
+            Name: !Sub "${ProjectName}-refresh-schedule"
+            Description: Scheduled refresh of country facts, leaders, GDP, population, airports & media
+            ScheduleExpression: !Ref RefreshScheduleExpression
+            FlexibleTimeWindow:
+              Mode: FLEXIBLE
+              MaximumWindowInMinutes: 30
+
+Outputs:
+  WebsiteURL:
+    Description: Public HTTPS URL for AtlasQuest World Explorer (via CloudFront)
+    Value: !Sub "https://${WebDistribution.DomainName}"
+  WebBucketName:
+    Description: S3 bucket hosting static web files and /data/*.json shards
+    Value: !Ref WebBucket
+  CloudFrontDistributionId:
+    Description: CloudFront Distribution ID
+    Value: !Ref WebDistribution
+  RefreshFunctionName:
+    Description: AWS Lambda function name (invoke manually anytime to force an immediate refresh)
+    Value: !Ref RefreshDataFunction

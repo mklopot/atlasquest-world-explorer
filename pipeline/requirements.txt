@@ -1,0 +1,3 @@
+# AtlasQuest Refresh Pipeline uses Python 3.12 standard library only!
+# boto3 and botocore are pre-installed in the AWS Lambda Python 3.12 runtime,
+# keeping the deployment package tiny (< 500 KB) for fast cold starts and minimal cost.
