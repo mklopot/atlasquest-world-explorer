@@ -45,7 +45,7 @@ COUNTRY_BIOME_PHOTOS: dict[str, dict[str, tuple[str, str]]] = {
         "coral_reef": ("Tayrona National Natural Park", "Caribbean Coast & Reefs, Colombia"),
     },
     "CHL": {
-        "arid_desert": ("Atacama Desert", "Atacama Desert, Northern Chile"),
+        "arid_desert": ("Valle de la Luna (Chile)", "Atacama Desert, Northern Chile"),
         "alpine_mountains": ("Torres del Paine National Park", "Patagonian Andes, Chile"),
         "temperate_rainforest": ("Valdivian temperate forests", "Valdivian Temperate Rainforest, Southern Chile"),
     },
@@ -77,7 +77,7 @@ COUNTRY_BIOME_PHOTOS: dict[str, dict[str, tuple[str, str]]] = {
     "GBR": {
         "temperate_forest": ("New Forest", "Ancient Woodland, England"),
         "wetlands": ("The Broads", "Norfolk Broads Wetlands, England"),
-        "fjords_coastal": ("Scottish Highlands", "Glacial Sea Lochs & Highlands, Scotland"),
+        "fjords_coastal": ("Loch Lomond", "Glacial Sea Lochs & Highlands, Scotland"),
     },
     "FRA": {
         "temperate_forest": ("Vosges", "Vosges Woodlands, France"),
@@ -107,7 +107,7 @@ COUNTRY_BIOME_PHOTOS: dict[str, dict[str, tuple[str, str]]] = {
     "NLD": {
         "wetlands": ("De Biesbosch National Park", "Freshwater Wetlands, Netherlands"),
         "temperate_forest": ("De Hoge Veluwe National Park", "Veluwe Woodlands & Heath, Netherlands"),
-        "fjords_coastal": ("Wadden Islands", "North Sea Dunes & Coast, Netherlands"),
+        "fjords_coastal": ("Texel", "North Sea Dunes & Coast, Netherlands"),
     },
     "CHE": {
         "alpine_mountains": ("Matterhorn", "Swiss Alps"),
@@ -155,8 +155,8 @@ COUNTRY_BIOME_PHOTOS: dict[str, dict[str, tuple[str, str]]] = {
         "alpine_mountains": ("Hoverla", "Carpathian Mountains, Ukraine"),
     },
     "RUS": {
-        "boreal_taiga": ("Lake Baikal", "Siberian Taiga & Lake Baikal"),
-        "arctic_tundra": ("Yamal Peninsula", "Russian Arctic Tundra"),
+        "boreal_taiga": ("Olkhon Island", "Siberian Taiga & Lake Baikal"),
+        "arctic_tundra": ("Putorana Plateau", "Russian Arctic Tundra"),
         "steppe": ("Altai Mountains", "Steppe & Foothills, Southern Russia"),
     },
     "LVA": {
@@ -232,7 +232,7 @@ COUNTRY_BIOME_PHOTOS: dict[str, dict[str, tuple[str, str]]] = {
     },
     "THA": {
         "tropical_rainforest": ("Khao Sok National Park", "Khao Sok Ancient Rainforest, Thailand"),
-        "coral_reef": ("Similan Islands", "Andaman Sea Coral Reefs, Thailand"),
+        "coral_reef": ("Ko Lipe", "Andaman Sea Coral Reefs, Thailand"),
         "mangrove_coast": ("Phang Nga Bay", "Mangrove Limestone Coast, Thailand"),
     },
     "VNM": {
@@ -242,7 +242,7 @@ COUNTRY_BIOME_PHOTOS: dict[str, dict[str, tuple[str, str]]] = {
     },
     "IDN": {
         "tropical_rainforest": ("Gunung Leuser National Park", "Sumatran Tropical Rainforest, Indonesia"),
-        "coral_reef": ("Raja Ampat Islands", "Raja Ampat Coral Reefs, Indonesia"),
+        "coral_reef": ("Misool", "Raja Ampat Coral Reefs, Indonesia"),
         "mangrove_coast": ("Komodo National Park", "Coastal Mangroves & Islands, Indonesia"),
     },
     "PHL": {
@@ -296,17 +296,17 @@ COUNTRY_BIOME_PHOTOS: dict[str, dict[str, tuple[str, str]]] = {
         "tropical_rainforest": ("Bouma National Heritage Park", "Rainforest Waterfalls, Taveuni"),
     },
     "PNG": {
-        "tropical_rainforest": ("Kokoda Track", "Lush Jungle Highlands, Papua New Guinea"),
+        "tropical_rainforest": ("Mount Wilhelm", "Lush Jungle Highlands, Papua New Guinea"),
         "cloud_forest": ("Mount Wilhelm", "Highland Cloud Forest, Papua New Guinea"),
         "coral_reef": ("Rabaul", "Coral Sea Reefs & Bay, Papua New Guinea"),
     },
     "ATA": {
         "polar_ice": ("Ross Ice Shelf", "Antarctic Ice Sheet & Glaciers"),
-        "arctic_tundra": ("Antarctic Peninsula", "Rocky Polar Coast, Antarctic Peninsula"),
+        "arctic_tundra": ("Paradise Harbour", "Rocky Polar Coast, Antarctic Peninsula"),
     },
     "EGY": {
         "hot_desert": ("White Desert National Park", "Sahara White Desert, Egypt"),
-        "river_valley_oasis": ("Nile Delta", "Fertile Nile River Valley, Egypt"),
+        "river_valley_oasis": ("Aswan", "Fertile Nile River Valley, Egypt"),
         "coral_reef": ("Ras Muhammad National Park", "Red Sea Coral Reefs, Sinai"),
     },
     "MAR": {
@@ -332,7 +332,7 @@ COUNTRY_BIOME_PHOTOS: dict[str, dict[str, tuple[str, str]]] = {
     "NGA": {
         "tropical_rainforest": ("Cross River National Park", "Cross River Rainforest, Nigeria"),
         "savanna": ("Yankari Game Reserve", "West African Savanna, Bauchi"),
-        "mangrove_coast": ("Niger Delta", "Niger Delta Coastal Mangroves, Nigeria"),
+        "mangrove_coast": ("Lekki Conservation Centre", "Coastal Mangroves & Canopy, Nigeria"),
     },
     "GHA": {
         "tropical_rainforest": ("Kakum National Park", "Kakum Rainforest Canopy, Ghana"),
@@ -342,7 +342,7 @@ COUNTRY_BIOME_PHOTOS: dict[str, dict[str, tuple[str, str]]] = {
     "ZAF": {
         "savanna": ("Kruger National Park", "Kruger Lowveld Savanna, South Africa"),
         "mediterranean": ("Table Mountain National Park", "Cape Fynbos Shrubland, Cape Town"),
-        "hot_desert": ("Kalahari Desert", "Kalahari Semi-Desert, Northern Cape"),
+        "hot_desert": ("Augrabies Falls National Park", "Kalahari Semi-Desert, Northern Cape"),
     },
     "MDG": {
         "tropical_rainforest": ("Andasibe-Mantadia National Park", "Eastern Rainforest, Madagascar"),
@@ -410,7 +410,7 @@ COUNTRY_BIOME_PHOTOS: dict[str, dict[str, tuple[str, str]]] = {
     },
     "NCY": {
         "mediterranean": ("Kyrenia Mountains", "Kyrenia Coastal Hills, Northern Cyprus"),
-        "island_tropical": ("Karpas Peninsula", "Golden Beaches, Karpas Peninsula"),
+        "island_tropical": ("Golden Beach, Cyprus", "Golden Beaches, Karpas Peninsula"),
     },
     "SML": {
         "hot_desert": ("Berbera", "Arid Coastal Plains, Somaliland"),
@@ -422,7 +422,7 @@ COUNTRY_BIOME_PHOTOS: dict[str, dict[str, tuple[str, str]]] = {
     },
     "GRL": {
         "polar_ice": ("Russell Glacier (Greenland)", "Greenland Ice Sheet"),
-        "arctic_tundra": ("Scoresby Sund", "Arctic Tundra & Fjords, Greenland"),
+        "arctic_tundra": ("Ittoqqortoormiit", "Arctic Tundra & Fjords, Greenland"),
         "fjords_coastal": ("Ilulissat Icefjord", "Glacial Fjord, Western Greenland"),
     },
     "PRK": {
@@ -452,5 +452,10 @@ COUNTRY_BIOME_PHOTOS: dict[str, dict[str, tuple[str, str]]] = {
     },
     "AZE": {
         "alpine_mountains": ("Shahdag National Park", "Greater Caucasus Peaks, Shahdag"),
+    },
+    "UGA": {
+        "savanna": ("Kidepo Valley National Park", "Kidepo Valley Tropical Savanna, Uganda"),
+        "alpine_mountains": ("Rwenzori Mountains", "Rwenzori Mountains ('Mountains of the Moon'), Uganda"),
+        "wetlands": ("Queen Elizabeth National Park", "Queen Elizabeth Lakes & Wetlands, Uganda"),
     },
 }

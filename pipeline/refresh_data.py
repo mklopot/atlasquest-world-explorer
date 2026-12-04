@@ -2290,8 +2290,25 @@ def run_refresh(
                 b_ph = wiki_photos.get(cand_title)
                 if b_ph and b_ph.get("url"):
                     low_fn = (b_ph.get("fileName") or "").lower()
-                    # Avoid topographic / locator maps when looking for real landscape photography
-                    if not any(m in low_fn for m in ("map", "topo", "location", "locator", "relief", "atlas", "flag")):
+                    # Strictly reject UN/CIA political maps, locator PNGs & satellite/space imagery
+                    # when auto-fetching from "Geography of X" so biomes ONLY show real ground landscapes!
+                    is_map_or_sat = (
+                        low_fn.startswith("un-")
+                        or low_fn.endswith(".png")
+                        or any(
+                            m in low_fn
+                            for m in (
+                                "map", "topo", "location", "locator", "relief", "atlas", "flag",
+                                "sat", "satellite", "nasa", "landsat", "modis", "sentinel",
+                                "envisat", "world_wind", "space_image", "from_space", "from_above",
+                                "iss0", "250m", "esa", "copernicus", "omc.", "_sm0", "pol98",
+                                "1989.jpg", "template", "bare", "archipelago", "cultural_area",
+                                "states", "regions", "provinces", "borders", "ecoregions",
+                                "diagram", "chart", "outline", "elevation", "terrain", "globe",
+                            )
+                        )
+                    )
+                    if not is_map_or_sat:
                         biome_photos[biome_ids[0]] = {
                             "url": b_ph["url"],
                             "location": cand_label,
@@ -2897,7 +2914,7 @@ def run_refresh(
 
     manifest = {
         "appName": "AtlasQuest World Explorer",
-        "schemaVersion": "1.16",
+        "schemaVersion": "1.17",
         "lastRefreshedAt": now_iso,
         "nextScheduledRefresh": next_iso,
         "refreshSchedule": schedule_label,
