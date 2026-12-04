@@ -40,7 +40,7 @@ BIOMES: dict[str, dict[str, str]] = {
     },
     "polar_ice": {
         "name": "Polar Ice Cap & Glaciers",
-        "wiki": "Ice sheet",
+        "wiki": "Ross Ice Shelf",
         "description": "Enormous sheets of ancient ice and snow covering the coldest places on Earth, reflecting sunlight and shaping global ocean currents.",
     },
     "alpine_mountains": {
@@ -60,12 +60,12 @@ BIOMES: dict[str, dict[str, str]] = {
     },
     "steppe": {
         "name": "Eurasian Steppe",
-        "wiki": "Steppe",
+        "wiki": "Kazakh Steppe",
         "description": "Endless, windy, semi-arid grasslands stretching across interior continents with hot summers, cold winters, and vast horizons.",
     },
     "hot_desert": {
         "name": "Hot Desert",
-        "wiki": "Sahara",
+        "wiki": "Erg Chebbi",
         "description": "Sun-baked landscapes of sweeping sand dunes, rocky plateaus, and rare oases where plants and animals conserve every drop of water.",
     },
     "arid_desert": {
@@ -95,7 +95,7 @@ BIOMES: dict[str, dict[str, str]] = {
     },
     "wetlands": {
         "name": "Freshwater Wetlands & Marshes",
-        "wiki": "Wetland",
+        "wiki": "Marsh",
         "description": "Water-soaked floodplains, marshes, and river deltas that act like giant natural sponges and stopovers for migrating birds.",
     },
     "tropical_dry_forest": {
@@ -125,7 +125,7 @@ BIOMES: dict[str, dict[str, str]] = {
     },
     "river_valley_oasis": {
         "name": "Fertile River Valley & Delta",
-        "wiki": "Nile Delta",
+        "wiki": "Nile",
         "description": "Green ribbons of rich farmland and marshland nourished by a major river winding through dry surrounding landscapes.",
     },
     "fjords_coastal": {

@@ -246,3 +246,48 @@ ICONIC_VIEWS: dict[str, tuple[str, str, str]] = {
     "ZWE": ("Victoria Falls", "Victoria Falls (Mosi-oa-Tunya)", "One of Earth's Seven Natural Wonders, where the mighty Zambezi River crashes 108 meters down into a rainforest-lined basalt chasm."),
     "PMR": ("Bender Fortress", "Bender (Tighina) Fortress", "A monumental 16th-century Ottoman stone citadel standing guard along the Dniester River with thick round towers and grassy ramparts."),
 }
+
+# Verified Wikimedia Commons File: titles for capitals whose Wikipedia article lacked a clean photo
+CAPITAL_COMMONS_FILES: dict[str, str] = {
+    "BVT": "File:Bouvet Island west coast glacier.jpg",
+}
+
+# Verified distinct Wikimedia Commons File: titles for Iconic Views & Largest Cities
+# whose Wikipedia lead image either duplicated the Capital photo or was filtered out.
+ICONIC_VIEW_COMMONS_FILES: dict[str, str] = {
+    "MYT": "File:Mayotte oli 2015196 lrg.jpg",
+    "AIA": "File:Anguilla Shoal Bay is the BEST beach in the Caribbean. - panoramio.jpg",
+    "ALA": "File:2016 07 Kastelholm 2.jpg",
+    "ATF": "File:Harem éléphants de mer du sud Kerguelen.jpg",
+    "BLM": "File:Beach at the Anse de Grande Saline on St. Barthelemy, French West Indies - panoramio.jpg",
+    "BLZ": "File:Swing Bridge Belize City.jpg",
+    "BVT": "File:Bouvet island 0.jpg",
+    "COG": "File:Loxodonta cyclotis 3970040.jpg",
+    "CUW": "File:Queen Emma Bridge 2026-04-12.jpg",
+    "ESH": "File:Aerial photograph of Laayoune 01.jpg",
+    "FLK": "File:Colorful Houses Falkland Islands.jpg",
+    "GAB": "File:Gabon Loango National Park View of Lodge from water.jpeg",
+    "GNQ": "File:Bata, 2015-02 -i---i- (16325476168).jpg",
+    "GRD": "File:A beach in Grenada (40549387515).jpg",
+    "HMD": "File:Mawson Peak volcanic summit, Big Ben massif, Heard Island, Australia - 25 May 2023 (52929000874).jpg",
+    "IOT": "File:160th SOAR conducts a morale flight for service members stationed in Diego Garcia (9378730).jpg",
+    "KIR": "File:Tarawa, Kiribati ESA22224800.jpeg",
+    "LBR": "File:Robertsport Liberia.jpg",
+    "MLT": "File:Bugibba walking 02.jpg",
+    "MNP": "File:Mañagaha Island.jpg",
+    "NIU": "File:Matapa Chasm cliffs.jpg",
+    "PAN": "File:USS Milwaukee Transits Panama Canal (7112385).jpg",
+    "SHN": "File:View of central Jamestown from the top of Jacob's Ladder.jpg",
+    "SLE": "File:Lumley Beach Freetown.JPG",
+    "SMR": "File:Guaita Fortress - San Marino - 2024 02 13 - GT 01 ver2.jpg",
+    "SPM": "File:Coast of Saint Pierre and Miquelon.jpg",
+    "SVK": "File:Spissky hrad west.jpg",
+    "TCA": "File:Beaches - Turks ^ Caicos - Flickr - J a s o n B o l d e r o.jpg",
+    "TUV": "File:Tuvalu Funafuti atoll beach.jpg",
+    "TWN": "File:180124 Jiufen, Taiwan 九份.jpg",
+    "UMI": "File:Starr-150330-1013-Eragrostis variabilis-habit and clouds reflecting blue above lagoon with Laysan Albatrosses-Clipper House Sand Island-Midway Atoll (25178028591).jpg",
+    "VGB": "File:VirginGordaTheBaths.jpg",
+    "VIR": "File:Trunk Bay ~ St. John.jpg",
+    "WLF": "File:Wallis island - Mu'a, lagoon - NASA ISS021-E-7871.jpg",
+    "WSM": "File:To Sua Ocean Trench.jpg",
+}

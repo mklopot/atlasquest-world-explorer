@@ -34,6 +34,7 @@ from curated_content import (  # noqa: E402
     ANIMALS,
     AUTOMOTIVE_INDUSTRY,
     BIOMES,
+    CAPITAL_COMMONS_FILES,
     CAPITAL_PHOTO_WIKI_OVERRIDES,
     CHILDRENS_TV,
     CLDR_NAME_NORMALIZE,
@@ -50,6 +51,7 @@ from curated_content import (  # noqa: E402
     FAMOUS_PEOPLE_EXTRA,
     HERITAGE_SPOKEN_LANGUAGES,
     HISTORICAL_EVENT_WIKI_RULES,
+    ICONIC_VIEW_COMMONS_FILES,
     ICONIC_VIEWS,
     INTERNATIONAL_ORGS,
     LANGUAGES_CATALOG,
@@ -1970,6 +1972,10 @@ def run_refresh(
     ]
     tv_commons_urls = fetch_wikipedia_file_thumbs(tv_commons_files, width=800)
     media_commons_urls = fetch_wikipedia_file_thumbs(list(MEDIA_COMMONS_FILES.values()), width=800)
+    city_commons_urls = fetch_wikipedia_file_thumbs(
+        list(CAPITAL_COMMONS_FILES.values()) + list(ICONIC_VIEW_COMMONS_FILES.values()),
+        width=800,
+    )
     for cc, (cname, csym) in sorted(all_currency_meta.items()):
         c_wiki = CURRENCY_WIKI_PHOTOS.get(cc) or cname
         c_ph = wiki_photos.get(c_wiki) or wiki_photos.get(cname) or {}
@@ -2171,14 +2177,28 @@ def run_refresh(
         country_wiki = country_wiki_title_map[iso3]
 
         prev_cap_ph = prev.get("capital", {}).get("photo")
-        cap_ph = (
-            wiki_photos.get(cap_wiki)
-            or wiki_photos.get(country_wiki)
-            or (prev_cap_ph if is_clean_photo(prev_cap_ph) else None)
-        )
+        cap_cf = CAPITAL_COMMONS_FILES.get(iso3)
+        if cap_cf and city_commons_urls.get(cap_cf):
+            cap_ph = {
+                "url": city_commons_urls[cap_cf],
+                "sourceUrl": f"https://commons.wikimedia.org/wiki/{urllib.parse.quote(cap_cf.replace(' ', '_'))}",
+            }
+        else:
+            cap_ph = (
+                wiki_photos.get(cap_wiki)
+                or wiki_photos.get(country_wiki)
+                or (prev_cap_ph if is_clean_photo(prev_cap_ph) else None)
+            )
 
         iconic_entry = ICONIC_VIEWS.get(iso3) if same_as_cap else None
-        lg_ph = wiki_photos.get(lg_wiki) or wiki_photos.get(country_wiki)
+        lg_cf = ICONIC_VIEW_COMMONS_FILES.get(iso3)
+        if lg_cf and city_commons_urls.get(lg_cf):
+            lg_ph = {
+                "url": city_commons_urls[lg_cf],
+                "sourceUrl": f"https://commons.wikimedia.org/wiki/{urllib.parse.quote(lg_cf.replace(' ', '_'))}",
+            }
+        else:
+            lg_ph = wiki_photos.get(lg_wiki) or wiki_photos.get(country_wiki)
 
         # If iconic view page lacked a clean photo (or matched the capital photo),
         # try an unused curated in-country biome photo instead of duplicating the capital photo!
@@ -2766,7 +2786,7 @@ def run_refresh(
 
     manifest = {
         "appName": "AtlasQuest World Explorer",
-        "schemaVersion": "1.13",
+        "schemaVersion": "1.14",
         "lastRefreshedAt": now_iso,
         "nextScheduledRefresh": next_iso,
         "refreshSchedule": schedule_label,

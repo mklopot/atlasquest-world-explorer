@@ -21,7 +21,12 @@ from .famous_people_americas_africa import (
 )
 from .famous_people_eurasia import FAMOUS_PEOPLE_EURASIA_OCEANIA
 from .historical_event_photos import HISTORICAL_EVENT_WIKI_RULES, resolve_historical_event_wiki
-from .iconic_views import CAPITAL_PHOTO_WIKI_OVERRIDES, ICONIC_VIEWS
+from .iconic_views import (
+    CAPITAL_COMMONS_FILES,
+    CAPITAL_PHOTO_WIKI_OVERRIDES,
+    ICONIC_VIEW_COMMONS_FILES,
+    ICONIC_VIEWS,
+)
 from .international_orgs import INTERNATIONAL_ORGS, ORG_LOGO_FILES, get_country_org_ids
 from .leader_titles import resolve_leader_titles
 from .languages_catalog import (

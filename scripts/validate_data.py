@@ -47,8 +47,13 @@ def main() -> int:
 
     # 1. Verify shared biome, animal, language, and organization catalogs
     for bid, b in shared["biomes"].items():
-        if not b.get("photoUrl"):
+        burl = b.get("photoUrl") or ""
+        if not burl:
             errors.append(f"Biome '{bid}' missing photoUrl")
+        else:
+            bfn = burl.split("/")[-1].split("?")[0].lower()
+            if any(tok in bfn for tok in ("profile", "false_color", "steppe_belt", "blue_marble", "_map", "map.", "diagram", "infographic")):
+                errors.append(f"Biome '{bid}' uses infographic/diagram/map instead of real photo: {bfn}")
     for aid, a in shared["animals"].items():
         if not a.get("photoUrl"):
             errors.append(f"Animal '{aid}' missing photoUrl")
@@ -174,11 +179,11 @@ def main() -> int:
         lg_photo = d.get("largestCity", {}).get("photo", {}) or {}
         lg_url = lg_photo.get("url") or ""
         if not cap_url:
-            warnings.append(f"{iso3} ({d['name']}): missing capital photo URL")
+            errors.append(f"{iso3} ({d['name']}): missing capital photo URL")
         elif "flag_of_" in cap_url.lower() or ".svg" in cap_url.lower():
             errors.append(f"{iso3} ({d['name']}): capital photo is a flag/SVG: {cap_url}")
         if not lg_url:
-            warnings.append(f"{iso3} ({d['name']}): missing largestCity/iconicView photo URL")
+            errors.append(f"{iso3} ({d['name']}): missing largestCity/iconicView photo URL")
         elif "flag_of_" in lg_url.lower() or ".svg" in lg_url.lower():
             errors.append(f"{iso3} ({d['name']}): iconic view photo is a flag/SVG: {lg_url}")
         if d.get("largestCity", {}).get("sameAsCapital"):
