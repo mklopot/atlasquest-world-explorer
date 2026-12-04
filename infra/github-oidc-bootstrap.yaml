@@ -74,6 +74,8 @@ Resources:
                   - cloudformation:*
                   - s3:*
                   - cloudfront:*
+                  - acm:*
+                  - route53:*
                   - lambda:*
                   - scheduler:*
                   - logs:*

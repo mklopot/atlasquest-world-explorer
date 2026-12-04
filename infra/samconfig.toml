@@ -7,4 +7,4 @@ s3_prefix = "atlasquest-world-explorer"
 region = "us-east-1"
 confirm_changeset = true
 capabilities = "CAPABILITY_IAM"
-parameter_overrides = "ProjectName=\"atlasquest-world-explorer\" RefreshScheduleExpression=\"cron(0 6 ? * SUN *)\" CloudFrontPriceClass=\"PriceClass_100\""
+parameter_overrides = "ProjectName=\"atlasquest-world-explorer\" DomainName=\"geography.klopot.tech\" RefreshScheduleExpression=\"cron(0 6 ? * SUN *)\" CloudFrontPriceClass=\"PriceClass_100\""

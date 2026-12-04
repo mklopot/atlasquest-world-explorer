@@ -49,14 +49,16 @@ py scripts/validate_data.py
 
 ## Deploy to AWS via GitHub Actions CI/CD (Keyless OIDC)
 
+Configured to host under **[https://geography.klopot.tech](https://geography.klopot.tech)** with automatic free **AWS ACM HTTPS** certificate DNS validation and **Route 53 `A`/`AAAA` Alias** records (using your existing `klopot.tech` Route 53 hosted zone at **$0 additional DNS cost**).
+
 This repository includes three GitHub Actions workflows:
 - [`.github/workflows/ci.yml`](.github/workflows/ci.yml) — Runs on PRs and pushes: Python compile checks, schema validation of all 252 country JSONs, AWS SAM template validation, JS module syntax checks, and headless Chromium DOM smoke tests.
-- [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml) — Runs on pushes to `main` (after CI passes): authenticates to AWS via **keyless GitHub OIDC**, builds & deploys `infra/template.yaml` via AWS SAM, syncs static files to S3 (preserving live Lambda-refreshed country JSONs after initial seed), and creates 1 wildcard CloudFront invalidation.
+- [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml) — Runs on pushes to `main` (after CI passes): authenticates to AWS via **keyless GitHub OIDC**, auto-discovers the `klopot.tech` Route 53 Hosted Zone ID, builds & deploys `infra/template.yaml` in `us-east-1` (required for CloudFront ACM certs), syncs static files to S3 (preserving live Lambda-refreshed country JSONs after initial seed), and creates 1 wildcard CloudFront invalidation.
 - [`.github/workflows/refresh-data.yml`](.github/workflows/refresh-data.yml) — Manual `workflow_dispatch` trigger to invoke the AWS Lambda refresh on demand.
 
 ### One-Time AWS OIDC Setup (~2 minutes)
 
-1. Deploy the one-time OIDC bootstrap stack in your AWS account (set `CreateOidcProvider=false` if your account already has `token.actions.githubusercontent.com`):
+1. Deploy (or update) the one-time OIDC bootstrap stack in your AWS account (set `CreateOidcProvider=false` if your account already has `token.actions.githubusercontent.com`):
    ```bash
    aws cloudformation deploy \
      --template-file infra/github-oidc-bootstrap.yaml \
@@ -69,11 +71,14 @@ This repository includes three GitHub Actions workflows:
    ```bash
    aws cloudformation describe-stacks \
      --stack-name atlasquest-github-oidc \
+     --region us-east-1 \
      --query "Stacks[0].Outputs[?OutputKey=='GitHubDeployRoleArn'].OutputValue" \
      --output text
    ```
-3. In GitHub (`Settings → Secrets and variables → Actions`), add **`AWS_DEPLOY_ROLE_ARN`** as a repository Secret (or Variable). Optional variables: `AWS_REGION` (default `us-east-1`), `AWS_STACK_NAME` (default `atlasquest-world-explorer`), `REFRESH_SCHEDULE` (default `cron(0 6 ? * SUN *)`), `CLOUDFRONT_PRICE_CLASS` (default `PriceClass_100`).
-4. Push to `main` or run **CD — Deploy to AWS** manually from the **Actions** tab!
+3. In GitHub (`Settings → Secrets and variables → Actions`), add **`AWS_DEPLOY_ROLE_ARN`** as a repository Secret (or Variable).
+   - Keep `AWS_REGION` at `us-east-1` (required by CloudFront for `geography.klopot.tech` ACM TLS certificates).
+   - Optional Variables: `DOMAIN_NAME` (default `geography.klopot.tech`), `HOSTED_ZONE_NAME` (default `klopot.tech`), `ROUTE53_HOSTED_ZONE_ID` (auto-discovered if omitted), `REFRESH_SCHEDULE` (default `cron(0 6 ? * SUN *)`), `CLOUDFRONT_PRICE_CLASS` (default `PriceClass_100`).
+4. Push to `main` or run **CD — Deploy to AWS** manually from the **Actions** tab — `https://geography.klopot.tech` will go live automatically!
 
 See [docs/AWS_COST_ARCHITECTURE.md](docs/AWS_COST_ARCHITECTURE.md) for the full architecture diagram and monthly cost breakdown (**~\$0.00/month** inside AWS Always Free Tier).
 

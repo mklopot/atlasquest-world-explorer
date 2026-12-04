@@ -33,8 +33,34 @@ Parameters:
       - PriceClass_200
       - PriceClass_All
     Description: PriceClass_100 (North America & Europe) offers the lowest CloudFront cost
+  DomainName:
+    Type: String
+    Default: geography.klopot.tech
+    Description: Custom domain name for CloudFront (requires stack deployment in us-east-1 for ACM)
+  HostedZoneId:
+    Type: String
+    Default: ""
+    Description: Existing Route 53 Hosted Zone ID for parent domain (klopot.tech). Leave empty to deploy on CloudFront default domain only.
+
+Conditions:
+  HasCustomDomain: !And
+    - !Not [!Equals [!Ref DomainName, ""]]
+    - !Not [!Equals [!Ref HostedZoneId, ""]]
 
 Resources:
+  # ---------------------------------------------------------------------------
+  # 0. Free Public HTTPS Certificate (ACM in us-east-1, auto-validated via Route 53)
+  # ---------------------------------------------------------------------------
+  SiteCertificate:
+    Type: AWS::CertificateManager::Certificate
+    Condition: HasCustomDomain
+    Properties:
+      DomainName: !Ref DomainName
+      ValidationMethod: DNS
+      DomainValidationOptions:
+        - DomainName: !Ref DomainName
+          HostedZoneId: !Ref HostedZoneId
+
   # ---------------------------------------------------------------------------
   # 1. Private S3 Bucket for static app + sharded country JSON files (~5 MB)
   # ---------------------------------------------------------------------------
@@ -116,11 +142,21 @@ Resources:
     Properties:
       DistributionConfig:
         Enabled: true
-        Comment: !Sub "${ProjectName} Static CDN"
+        Comment: !Sub "${ProjectName} Static CDN (${DomainName})"
         DefaultRootObject: index.html
         HttpVersion: http2and3
         IPV6Enabled: true
         PriceClass: !Ref CloudFrontPriceClass
+        Aliases: !If
+          - HasCustomDomain
+          - - !Ref DomainName
+          - !Ref AWS::NoValue
+        ViewerCertificate: !If
+          - HasCustomDomain
+          - AcmCertificateArn: !Ref SiteCertificate
+            SslSupportMethod: sni-only
+            MinimumProtocolVersion: TLSv1.2_2021
+          - CloudFrontDefaultCertificate: true
         Origins:
           - Id: S3Origin
             DomainName: !GetAtt WebBucket.RegionalDomainName
@@ -150,6 +186,30 @@ Resources:
             ResponseCode: 404
             ResponsePagePath: /index.html
             ErrorCachingMinTTL: 60
+
+  # ---------------------------------------------------------------------------
+  # 2b. Route 53 Alias Records (IPv4 A + IPv6 AAAA -> CloudFront, $0 query cost!)
+  # ---------------------------------------------------------------------------
+  SiteDnsRecords:
+    Type: AWS::Route53::RecordSetGroup
+    Condition: HasCustomDomain
+    Properties:
+      HostedZoneId: !Ref HostedZoneId
+      Comment: Alias records routing custom domain to AtlasQuest CloudFront CDN
+      RecordSets:
+        - Name: !Ref DomainName
+          Type: A
+          AliasTarget:
+            DNSName: !GetAtt WebDistribution.DomainName
+            # Global constant Hosted Zone ID for all Amazon CloudFront distributions
+            HostedZoneId: Z2FDTNDATAQYW2
+            EvaluateTargetHealth: false
+        - Name: !Ref DomainName
+          Type: AAAA
+          AliasTarget:
+            DNSName: !GetAtt WebDistribution.DomainName
+            HostedZoneId: Z2FDTNDATAQYW2
+            EvaluateTargetHealth: false
 
   WebBucketPolicy:
     Type: AWS::S3::BucketPolicy
@@ -237,7 +297,13 @@ Resources:
 
 Outputs:
   WebsiteURL:
-    Description: Public HTTPS URL for AtlasQuest World Explorer (via CloudFront)
+    Description: Public HTTPS URL for AtlasQuest World Explorer
+    Value: !If
+      - HasCustomDomain
+      - !Sub "https://${DomainName}"
+      - !Sub "https://${WebDistribution.DomainName}"
+  CloudFrontURL:
+    Description: Underlying CloudFront distribution domain name
     Value: !Sub "https://${WebDistribution.DomainName}"
   WebBucketName:
     Description: S3 bucket hosting static web files and /data/*.json shards

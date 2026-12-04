@@ -16,6 +16,9 @@
 param(
     [string]$StackName = "atlasquest-world-explorer",
     [string]$Region = "us-east-1",
+    [string]$DomainName = "geography.klopot.tech",
+    [string]$HostedZoneName = "klopot.tech",
+    [string]$HostedZoneId = "",
     [switch]$TriggerInitialRefresh
 )
 
@@ -23,6 +26,18 @@ $ErrorActionPreference = "Stop"
 $RepoRoot = Resolve-Path (Join-Path $PSScriptRoot "..")
 $InfraDir = Join-Path $RepoRoot "infra"
 $WebDir   = Join-Path $RepoRoot "web"
+
+if (-not $HostedZoneId -and $DomainName) {
+    Write-Host "==> Looking up Route 53 Hosted Zone ID for $HostedZoneName..." -ForegroundColor Cyan
+    $RawZone = aws route53 list-hosted-zones-by-name `
+        --dns-name "$HostedZoneName." `
+        --query "HostedZones[?Name=='$HostedZoneName.'].Id | [0]" `
+        --output text
+    if ($RawZone -and $RawZone -ne "None") {
+        $HostedZoneId = $RawZone -replace "^/hostedzone/", ""
+        Write-Host "    Found HostedZoneId: $HostedZoneId"
+    }
+}
 
 Write-Host "==> [1/4] Building & deploying AWS SAM stack ($StackName in $Region)..." -ForegroundColor Cyan
 Push-Location $InfraDir
@@ -33,7 +48,8 @@ try {
         --region $Region `
         --resolve-s3 `
         --capabilities CAPABILITY_IAM `
-        --no-fail-on-empty-changeset
+        --no-fail-on-empty-changeset `
+        --parameter-overrides "ProjectName=$StackName" "DomainName=$DomainName" "HostedZoneId=$HostedZoneId"
 } finally {
     Pop-Location
 }
