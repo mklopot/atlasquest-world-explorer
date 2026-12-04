@@ -2404,11 +2404,60 @@ a:focus-visible {
 }
 
 .currency-ppp-note {
-  margin-top: 7px;
+  margin-top: 8px;
   padding-top: 6px;
   border-top: 1px dashed #bbf7d0;
-  font-size: 0.78rem;
-  color: #334155;
+  font-size: 0.75rem;
+  color: #475569;
+}
+
+.bp-items-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.bp-item-card {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  background: rgba(255, 255, 255, 0.92);
+  border: 1px solid #d1fae5;
+  border-radius: 10px;
+  padding: 7px 10px;
+}
+
+.bp-item-emoji {
+  font-size: 1.3rem;
+  line-height: 1;
+  flex-shrink: 0;
+}
+
+.bp-item-info {
+  min-width: 0;
+}
+
+.bp-item-label {
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: var(--ink-muted);
+}
+
+.bp-item-price {
+  font-size: 0.88rem;
+  font-weight: 800;
+  color: #065f46;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px;
+}
+
+.bp-item-usd {
+  font-size: 0.71rem;
+  font-weight: 600;
+  color: #64748b;
 }
 
 /* Famous People Portrait Cards */

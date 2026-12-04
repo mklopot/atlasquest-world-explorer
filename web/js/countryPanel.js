@@ -16,8 +16,8 @@ import {
   formatPopulation,
   formatPopulationExact,
   formatUsdPerCapita,
-} from './formatters.js?v=1.5.0';
-import { buildCountryQuiz } from './quiz.js?v=1.5.0';
+} from './formatters.js?v=1.5.1';
+import { buildCountryQuiz } from './quiz.js?v=1.5.1';
 
 // Shared audio playback state so switching countries or playing another clip stops the previous one cleanly
 let activeAudio = null;
@@ -394,7 +394,7 @@ export function renderCountryPanel({
     </section>
   `;
 
-  // Local Currency, Live Exchange Rate & PPP Buying Power section
+  // Local Currency, Live Exchange Rate & Middle-School-Friendly Everyday Buying Power
   const curObj = country.currency || {};
   const curCode = curObj.code || '';
   const curMeta = (curCode && sharedMedia?.currencies?.[curCode]) || {};
@@ -404,8 +404,6 @@ export function renderCountryPanel({
   const curPhotoUrl = curMeta.photoUrl || null;
   const curSourceUrl = curMeta.sourceUrl || null;
   const priceRatio = typeof curObj.priceLevelRatio === 'number' ? curObj.priceLevelRatio : null;
-  const tenUsdPower = typeof curObj.tenUsdBuyingPower === 'number' ? curObj.tenUsdBuyingPower : null;
-  const gdpPpp = typeof curObj.gdpPerCapitaPpp === 'number' ? curObj.gdpPerCapitaPpp : null;
 
   function fmtFx(val) {
     if (val === null || val === undefined || Number.isNaN(val)) return 'N/A';
@@ -415,44 +413,88 @@ export function renderCountryPanel({
     return val.toFixed(4);
   }
 
-  let buyingPowerHtml = '';
-  if (priceRatio !== null && tenUsdPower !== null) {
-    const pctDiff = Math.round(Math.abs(1 - priceRatio) * 100);
-    const barPct = Math.max(8, Math.min(100, Math.round((priceRatio / 1.6) * 100)));
-    let bpSentence = '';
-    if (country.iso3 === 'USA') {
-      bpSentence = `U.S. everyday prices are the <strong>100% baseline</strong> used to compare global buying power (PPP).`;
-    } else if (priceRatio < 0.95) {
-      bpSentence = `Everyday prices are roughly <strong>${pctDiff}% lower</strong> than in the U.S. — <strong>$10 USD</strong> stretches like <strong>~$${tenUsdPower.toFixed(2)}</strong> in local buying power!`;
-    } else if (priceRatio > 1.05) {
-      bpSentence = `Everyday prices are roughly <strong>${pctDiff}% higher</strong> than in the U.S. — <strong>$10 USD</strong> buys about <strong>~$${tenUsdPower.toFixed(2)}</strong> of comparable everyday goods!`;
+  // Round local shop prices cleanly the way real price tags look in each currency
+  function fmtShopPrice(localVal, code, sym) {
+    let numStr;
+    if (localVal >= 10000) {
+      numStr = (Math.round(localVal / 1000) * 1000).toLocaleString('en-US');
+    } else if (localVal >= 1000) {
+      numStr = (Math.round(localVal / 100) * 100).toLocaleString('en-US');
+    } else if (localVal >= 100) {
+      numStr = (Math.round(localVal / 10) * 10).toLocaleString('en-US');
+    } else if (localVal >= 15) {
+      numStr = String(Math.round(localVal));
+    } else if (localVal >= 1) {
+      numStr = (Math.round(localVal * 10) / 10).toFixed(2);
     } else {
-      bpSentence = `Everyday prices are <strong>about the same as the U.S.</strong> — <strong>$10 USD</strong> buys roughly <strong>~$${tenUsdPower.toFixed(2)}</strong> in local value.`;
+      numStr = (Math.round(localVal * 20) / 20).toFixed(2);
     }
+    const shortSym = sym && sym.length <= 3 ? sym : '';
+    return shortSym ? `${shortSym}${numStr}` : `${numStr} ${code}`;
+  }
+
+  function describeUsdBasket(usdAmt, ratio) {
+    const breadUsd = 3.5 * ratio;
+    const busUsd = 2.75 * ratio;
+    const lunchUsd = 14.0 * ratio;
+    const movieUsd = 15.0 * ratio;
+    if (usdAmt <= 0) return 'Enter an amount above to see what it can buy!';
+    const lunches = Math.floor(usdAmt / lunchUsd);
+    const movies = Math.floor(usdAmt / movieUsd);
+    const breads = Math.max(1, Math.round(usdAmt / breadUsd));
+    const rides = Math.max(1, Math.round(usdAmt / busUsd));
+    if (lunches >= 2 && movies >= 2) {
+      return `Enough for about ${lunches} casual lunches or ${movies} movie tickets!`;
+    }
+    if (lunches >= 1) {
+      return `Enough for about ${lunches} casual ${lunches === 1 ? 'lunch' : 'lunches'} or ${breads} loaves of bread!`;
+    }
+    if (usdAmt >= busUsd) {
+      return `Enough for about ${rides} city bus ${rides === 1 ? 'ride' : 'rides'} or ${breads} ${breads === 1 ? 'loaf' : 'loaves'} of bread!`;
+    }
+    return `Almost enough for a local bus ride (about $${busUsd.toFixed(2)} USD)!`;
+  }
+
+  let buyingPowerHtml = '';
+  if (priceRatio !== null && curRate !== null) {
+    const everydayItems = [
+      { emoji: '🥖', label: 'Loaf of Bread', usd: 3.5 * priceRatio },
+      { emoji: '🚌', label: 'City Bus Ride', usd: 2.75 * priceRatio },
+      { emoji: '🍽️', label: 'Casual Lunch', usd: 14.0 * priceRatio },
+      { emoji: '🎬', label: 'Movie Ticket', usd: 15.0 * priceRatio },
+    ];
+    const itemsGridHtml = everydayItems
+      .map((item) => {
+        const localPrice = fmtShopPrice(item.usd * curRate, curCode, curSym);
+        const usdNote = curCode !== 'USD' ? `<span class="bp-item-usd">≈ $${item.usd < 10 ? item.usd.toFixed(2) : Math.round(item.usd)} USD</span>` : '';
+        return `
+          <div class="bp-item-card">
+            <span class="bp-item-emoji" aria-hidden="true">${item.emoji}</span>
+            <div class="bp-item-info">
+              <div class="bp-item-label">${escapeHtml(item.label)}</div>
+              <div class="bp-item-price">~${escapeHtml(localPrice)} ${usdNote}</div>
+            </div>
+          </div>
+        `;
+      })
+      .join('');
+
     buyingPowerHtml = `
       <div class="currency-bp-box">
         <div class="currency-bp-head">
-          <span>🛒 Local Buying Power (PPP)</span>
-          <span class="currency-bp-pill">${Math.round(priceRatio * 100)}% of U.S. price level</span>
+          <span>🛒 What Everyday Things Cost in ${escapeHtml(country.name)}</span>
         </div>
-        <p class="currency-bp-text">${bpSentence}</p>
-        <div class="currency-bp-bar" aria-hidden="true">
-          <div class="currency-bp-fill" style="width: ${barPct}%"></div>
-          <div class="currency-bp-us-mark" title="U.S. Baseline (100%)"></div>
+        <div class="bp-items-grid">
+          ${itemsGridHtml}
         </div>
-        <div class="currency-bp-scale">
-          <span>Lower prices</span>
-          <span>U.S. baseline (100%)</span>
-          <span>Higher prices</span>
-        </div>
-        ${gdpPpp ? `<div class="currency-ppp-note">GDP per capita adjusted for local prices (PPP${curObj.pppYear ? `, ${escapeHtml(curObj.pppYear)}` : ''}): <strong>$${gdpPpp.toLocaleString('en-US')}</strong></div>` : ''}
+        <div class="currency-ppp-note">Approximate everyday prices estimated from World Bank cost-of-living data &amp; live exchange rates.</div>
       </div>
     `;
   } else {
     buyingPowerHtml = `
       <div class="currency-bp-box">
-        <div class="currency-bp-head"><span>🛒 Local Buying Power</span></div>
-        <p class="currency-bp-text">World Bank PPP price-level survey data is not reported separately for ${escapeHtml(country.name)}; everyday costs generally reflect regional trade and import prices.</p>
+        <div class="currency-bp-head"><span>🛒 Everyday Buying Power</span></div>
+        <p class="currency-bp-text" style="margin:0;">Everyday shop price surveys aren't published separately for ${escapeHtml(country.name)}; prices generally reflect regional trade and import costs.</p>
       </div>
     `;
   }
@@ -494,7 +536,7 @@ export function renderCountryPanel({
                        <span>USD =</span>
                        <strong id="fx-local-out">${escapeHtml(fmtFx(10 * curRate))} ${escapeHtml(curCode)}</strong>
                      </div>
-                     ${priceRatio ? `<div class="fx-power-out" id="fx-power-out">≈ $${(10 / priceRatio).toFixed(2)} in local buying power</div>` : ''}
+                     ${priceRatio ? `<div class="fx-power-out" id="fx-power-out">${escapeHtml(describeUsdBasket(10, priceRatio))}</div>` : ''}
                    </div>`
                 : ''
             }
@@ -967,7 +1009,7 @@ export function renderCountryPanel({
       const amt = Math.max(0, parseFloat(fxInput.value) || 0);
       fxOut.textContent = `${fmtFx(amt * curRate)} ${curCode}`;
       if (fxPower && priceRatio) {
-        fxPower.textContent = `≈ $${(amt / priceRatio).toFixed(2)} in local buying power`;
+        fxPower.textContent = describeUsdBasket(amt, priceRatio);
       }
     });
   }
