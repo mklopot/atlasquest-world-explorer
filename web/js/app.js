@@ -3,9 +3,9 @@
  * Zero-backend static web app optimized for S3 + CloudFront delivery.
  */
 
-import { renderCountryPanel, stopAllAudio } from './countryPanel.js';
-import { escapeHtml, formatFriendlyDate, getExplorerRank } from './formatters.js';
-import { WorldMap } from './map.js';
+import { renderCountryPanel, stopAllAudio } from './countryPanel.js?v=1.3.1';
+import { escapeHtml, formatFriendlyDate, getExplorerRank } from './formatters.js?v=1.3.1';
+import { WorldMap } from './map.js?v=1.3.1';
 
 const STORAGE_KEYS = {
   VISITED: 'atlasquest_visited_iso3_v1',
@@ -15,6 +15,7 @@ const STORAGE_KEYS = {
 
 const state = {
   manifest: null,
+  dataVersion: '1.3.1',
   countryIndex: [],
   indexByIso3: new Map(),
   sharedMedia: null,
@@ -60,8 +61,8 @@ const dom = {
 
 let worldMap = null;
 
-async function fetchJson(url) {
-  const res = await fetch(url);
+async function fetchJson(url, options = undefined) {
+  const res = await fetch(url, options);
   if (!res.ok) throw new Error(`HTTP ${res.status} loading ${url}`);
   return res.json();
 }
@@ -136,7 +137,7 @@ async function selectCountry(iso3, { updateHash = true, fly = true } = {}) {
   try {
     let country = state.countryCache.get(code);
     if (!country) {
-      country = await fetchJson(`data/countries/${encodeURIComponent(code)}.json`);
+      country = await fetchJson(`data/countries/${encodeURIComponent(code)}.json?v=${encodeURIComponent(state.dataVersion)}`);
       state.countryCache.set(code, country);
     }
     // Guard against rapid clicks
@@ -477,16 +478,20 @@ async function bootstrap() {
   setupSearch();
 
   try {
-    const [topoData, countryIndex, sharedMedia, manifest] = await Promise.all([
+    // Always revalidate tiny manifest.json first so browser caches automatically pick up new data versions
+    const manifest = await fetchJson('data/manifest.json', { cache: 'no-cache' });
+    state.manifest = manifest;
+    state.dataVersion = `${manifest.schemaVersion || '1'}-${manifest.lastRefreshedAt || 'latest'}`;
+    const vq = encodeURIComponent(state.dataVersion);
+
+    const [topoData, countryIndex, sharedMedia] = await Promise.all([
       fetchJson('data/world-50m.topojson'),
-      fetchJson('data/countries-index.json'),
-      fetchJson('data/shared-media.json'),
-      fetchJson('data/manifest.json'),
+      fetchJson(`data/countries-index.json?v=${vq}`),
+      fetchJson(`data/shared-media.json?v=${vq}`),
     ]);
 
     state.countryIndex = countryIndex;
     state.sharedMedia = sharedMedia;
-    state.manifest = manifest;
     countryIndex.forEach((c) => state.indexByIso3.set(c.iso3, c));
     updateFreshnessPill();
 

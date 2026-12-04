@@ -168,22 +168,39 @@ jobs:
         run: |
           BUCKET="${{ steps.outputs.outputs.bucket }}"
 
-          # 1. Static JS, CSS, vendored libs & world TopoJSON (long edge cache, delete removed assets)
+          # 1. Immutable vendored libs, icons, favicons & world TopoJSON (long browser + edge cache)
           aws s3 sync web/ "s3://${BUCKET}/" \
             --region "${AWS_REGION}" \
             --delete \
             --exclude "index.html" \
+            --exclude "js/*" \
+            --exclude "styles/*" \
             --exclude "data/*.json" \
             --exclude "data/countries/*" \
             --cache-control "public, max-age=604800, s-maxage=2592000"
 
-          # 2. index.html (short TTL so app updates appear immediately)
+          # 2. App JS & CSS (long CloudFront edge cache cleared on deploy, instant browser ETag revalidation!)
+          aws s3 sync web/js/ "s3://${BUCKET}/js/" \
+            --region "${AWS_REGION}" \
+            --delete \
+            --metadata-directive REPLACE \
+            --content-type "application/javascript; charset=utf-8" \
+            --cache-control "public, max-age=0, must-revalidate, s-maxage=2592000"
+
+          aws s3 sync web/styles/ "s3://${BUCKET}/styles/" \
+            --region "${AWS_REGION}" \
+            --delete \
+            --metadata-directive REPLACE \
+            --content-type "text/css; charset=utf-8" \
+            --cache-control "public, max-age=0, must-revalidate, s-maxage=2592000"
+
+          # 3. index.html (always revalidate in browsers so new versions appear on normal reload!)
           aws s3 cp web/index.html "s3://${BUCKET}/index.html" \
             --region "${AWS_REGION}" \
             --content-type "text/html; charset=utf-8" \
-            --cache-control "public, max-age=300, s-maxage=3600"
+            --cache-control "public, max-age=0, must-revalidate, s-maxage=3600"
 
-          # 3. Seed/upgrade /data/*.json on initial deploy, when schemaVersion changes, or when explicitly requested;
+          # 4. Seed/upgrade /data/*.json on initial deploy, when schemaVersion changes, or when explicitly requested;
           #    otherwise preserve fresher scheduled-Lambda-refreshed JSON data already in S3!
           LOCAL_VER="$(python -c "import json; print(json.load(open('web/data/manifest.json')).get('schemaVersion',''))")"
           REMOTE_VER="$(aws s3 cp "s3://${BUCKET}/data/manifest.json" - --region "${AWS_REGION}" 2>/dev/null | python -c "import sys,json; d=sys.stdin.read(); print(json.loads(d).get('schemaVersion','') if d.strip() else '')" || true)"
@@ -194,9 +211,20 @@ jobs:
             aws s3 sync web/data/ "s3://${BUCKET}/data/" \
               --region "${AWS_REGION}" \
               --exclude "world-50m.topojson" \
-              --cache-control "public, max-age=86400, s-maxage=604800"
+              --exclude "manifest.json" \
+              --cache-control "public, max-age=300, s-maxage=604800"
+            aws s3 cp web/data/manifest.json "s3://${BUCKET}/data/manifest.json" \
+              --region "${AWS_REGION}" \
+              --content-type "application/json; charset=utf-8" \
+              --cache-control "public, max-age=0, must-revalidate, s-maxage=86400"
           else
             echo "Preserving live Lambda-refreshed /data/*.json already in S3 (schemaVersion ${REMOTE_VER})."
+            # Ensure manifest.json always carries max-age=0, must-revalidate
+            aws s3 cp "s3://${BUCKET}/data/manifest.json" "s3://${BUCKET}/data/manifest.json" \
+              --region "${AWS_REGION}" \
+              --metadata-directive REPLACE \
+              --content-type "application/json; charset=utf-8" \
+              --cache-control "public, max-age=0, must-revalidate, s-maxage=86400"
           fi
 
       - name: Trigger Live AWS Lambda Data Refresh (Optional)

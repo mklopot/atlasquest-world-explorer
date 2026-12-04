@@ -75,13 +75,13 @@ def upload_changed_files(bucket: str, prefix: str, local_dir: Path, existing_has
             skipped += 1
             continue
 
-        # Short cache for manifest, longer edge cache for sharded country/media JSONs
+        # Browser revalidates manifest immediately; CloudFront caches data shards at edge until invalidated
         if rel == "manifest.json":
-            cache_control = "public, max-age=3600, s-maxage=3600"
+            cache_control = "public, max-age=0, must-revalidate, s-maxage=3600"
         elif rel in ("countries-index.json", "shared-media.json"):
-            cache_control = "public, max-age=21600, s-maxage=86400"
+            cache_control = "public, max-age=300, s-maxage=86400"
         else:
-            cache_control = "public, max-age=86400, s-maxage=604800"
+            cache_control = "public, max-age=300, s-maxage=604800"
 
         s3.put_object(
             Bucket=bucket,
