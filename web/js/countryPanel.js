@@ -16,8 +16,8 @@ import {
   formatPopulation,
   formatPopulationExact,
   formatUsdPerCapita,
-} from './formatters.js?v=1.3.1';
-import { buildCountryQuiz } from './quiz.js?v=1.3.1';
+} from './formatters.js?v=1.4.0';
+import { buildCountryQuiz } from './quiz.js?v=1.4.0';
 
 // Shared audio playback state so switching countries or playing another clip stops the previous one cleanly
 let activeAudio = null;
@@ -367,12 +367,21 @@ export function renderCountryPanel({
                  .map(
                    (org) => `
                      <article class="org-card">
-                       <div class="org-card-head">
-                         <span class="org-acronym">${escapeHtml(org.shortName)}</span>
-                         <span class="org-fullname">${escapeHtml(org.fullName)}</span>
-                         <span class="org-cat-badge">${escapeHtml(org.category)}</span>
+                       ${
+                         org.logoUrl
+                           ? `<div class="org-logo-wrap">
+                                <img class="org-logo" src="${escapeHtml(org.logoUrl)}" alt="${escapeHtml(org.fullName)} flag or logo" loading="lazy" referrerpolicy="no-referrer" />
+                              </div>`
+                           : `<div class="org-logo-wrap org-logo-monogram" aria-hidden="true">${escapeHtml(org.shortName)}</div>`
+                       }
+                       <div class="org-card-body">
+                         <div class="org-card-head">
+                           <span class="org-acronym">${escapeHtml(org.shortName)}</span>
+                           <span class="org-fullname">${escapeHtml(org.fullName)}</span>
+                           <span class="org-cat-badge">${escapeHtml(org.category)}</span>
+                         </div>
+                         <p class="org-expl">${escapeHtml(org.explanation)}</p>
                        </div>
-                       <p class="org-expl">${escapeHtml(org.explanation)}</p>
                      </article>
                    `
                  )
@@ -451,7 +460,9 @@ export function renderCountryPanel({
 
   const gdpPerCapStr = formatUsdPerCapita(gdp.perCapitaUsd);
   const hosName = country.headOfState?.name || 'Not listed';
+  const hosTitle = country.headOfState?.title || 'Head of State';
   const hogName = country.headOfState?.headOfGovernment;
+  const hogTitle = country.headOfState?.headOfGovernmentTitle || 'Head of Government';
 
   container.innerHTML = `
     <!-- Hero Header with Flag (no red flag emoji!) -->
@@ -559,16 +570,16 @@ export function renderCountryPanel({
         <h2 class="section-heading"><span class="sec-emoji">🏛️</span> Leadership &amp; System of Government</h2>
         <div class="leaders-row">
           <div class="stat-card">
-            <div class="stat-label"><span>👑 Head of State</span></div>
+            <div class="stat-label"><span>👑 ${hogName ? 'Head of State' : 'Head of State &amp; Government'}</span></div>
             <div class="stat-value" style="font-size: 1.06rem;">${escapeHtml(hosName)}</div>
-            <div class="stat-sub">Official national leader (${escapeHtml(country.headOfState?.source || 'Wikidata')})</div>
+            <div class="stat-sub leader-official-title">${escapeHtml(hosTitle)}</div>
           </div>
           ${
             hogName
               ? `<div class="stat-card">
                    <div class="stat-label"><span>📋 Head of Government</span></div>
                    <div class="stat-value" style="font-size: 1.06rem;">${escapeHtml(hogName)}</div>
-                   <div class="stat-sub">Leads day-to-day national government</div>
+                   <div class="stat-sub leader-official-title">${escapeHtml(hogTitle)}</div>
                  </div>`
               : ''
           }

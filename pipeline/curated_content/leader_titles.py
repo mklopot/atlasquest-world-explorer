@@ -1,0 +1,302 @@
+"""Authoritative official titles for Heads of State and Heads of Government
+across all 254 mapped countries & territories.
+
+Used alongside live Wikidata office labels (P1906 / P1313) so every leader card
+displays the real constitutional title (e.g., 'President', 'Prime Minister',
+'Federal Chancellor', 'Emperor of Japan', 'King', 'Sultan', 'Emir', 'Pope',
+'Taoiseach') instead of generic 'Official national leader' text.
+"""
+
+from __future__ import annotations
+
+# Explicit official titles: ISO3 -> (head_of_state_title, head_of_government_title)
+OFFICIAL_LEADER_TITLES: dict[str, tuple[str, str | None]] = {
+    # --- Americas ---
+    "USA": ("President of the United States", None),
+    "CAN": ("King of Canada (Monarch)", "Prime Minister"),
+    "MEX": ("President", None),
+    "BRA": ("President", None),
+    "ARG": ("President", None),
+    "CHL": ("President", None),
+    "COL": ("President", None),
+    "PER": ("President", "Prime Minister (President of the Council of Ministers)"),
+    "VEN": ("President", None),
+    "ECU": ("President", None),
+    "BOL": ("President", None),
+    "PRY": ("President", None),
+    "URY": ("President", None),
+    "GUY": ("President", "Prime Minister"),
+    "SUR": ("President", None),
+    "CRI": ("President", None),
+    "PAN": ("President", None),
+    "GTM": ("President", None),
+    "HND": ("President", None),
+    "SLV": ("President", None),
+    "NIC": ("Co-President", None),
+    "BLZ": ("King (Commonwealth Realm Monarch)", "Prime Minister"),
+    "CUB": ("President", "Prime Minister"),
+    "DOM": ("President", None),
+    "HTI": ("Head of State", "Prime Minister"),
+    "JAM": ("King (Commonwealth Realm Monarch)", "Prime Minister"),
+    "BHS": ("King (Commonwealth Realm Monarch)", "Prime Minister"),
+    "BRB": ("President", "Prime Minister"),
+    "TTO": ("President", "Prime Minister"),
+    "ATG": ("King (Commonwealth Realm Monarch)", "Prime Minister"),
+    "DMA": ("President", "Prime Minister"),
+    "GRD": ("King (Commonwealth Realm Monarch)", "Prime Minister"),
+    "KNA": ("King (Commonwealth Realm Monarch)", "Prime Minister"),
+    "LCA": ("King (Commonwealth Realm Monarch)", "Prime Minister"),
+    "VCT": ("King (Commonwealth Realm Monarch)", "Prime Minister"),
+    "PRI": ("President of the United States (Sovereign Head of State)", "Governor of Puerto Rico"),
+    "VIR": ("President of the United States (Sovereign Head of State)", "Governor"),
+    "ABW": ("King of the Netherlands", "Prime Minister"),
+    "CUW": ("King of the Netherlands", "Prime Minister"),
+    "SXM": ("King of the Netherlands", "Prime Minister"),
+    "BES": ("King of the Netherlands", "Prime Minister of the Netherlands"),
+    "BMU": ("Governor (representing the British Monarch)", "Premier of Bermuda"),
+    "CYM": ("King (British Monarch)", "Premier of the Cayman Islands"),
+    "TCA": ("King (British Monarch)", "Premier"),
+    "VGB": ("King (British Monarch)", "Premier"),
+    "AIA": ("King (British Monarch)", "Premier of Anguilla"),
+    "MSR": ("King (British Monarch)", "Premier of Montserrat"),
+    "FLK": ("King (British Monarch)", "Chief Executive"),
+    "GRL": ("King of Denmark", "Prime Minister (Naalakkersuisut Siulittaasuat)"),
+    "GUF": ("President of France", "President of the Assembly of French Guiana"),
+    "GLP": ("President of France", "President of the Regional Council"),
+    "MTQ": ("President of France", "President of the Executive Council"),
+    "BLM": ("President of France", "President of the Territorial Council"),
+    "MAF": ("President of France", "President of the Territorial Council"),
+    "SPM": ("President of France", "President of the Territorial Council"),
+
+    # --- Europe ---
+    "GBR": ("King of the United Kingdom", "Prime Minister"),
+    "FRA": ("President of the French Republic", "Prime Minister"),
+    "DEU": ("Federal President", "Federal Chancellor"),
+    "AUT": ("Federal President", "Federal Chancellor"),
+    "ITA": ("President of the Italian Republic", "Prime Minister (President of the Council of Ministers)"),
+    "ESP": ("King of Spain", "Prime Minister (Presidente del Gobierno)"),
+    "PRT": ("President", "Prime Minister"),
+    "NLD": ("King of the Netherlands", "Prime Minister"),
+    "BEL": ("King of the Belgians", "Prime Minister"),
+    "LUX": ("Grand Duke of Luxembourg", "Prime Minister"),
+    "CHE": ("Swiss Federal Council (Collective Head of State & Government)", None),
+    "IRL": ("President of Ireland", "Taoiseach (Prime Minister)"),
+    "DNK": ("King of Denmark", "Prime Minister"),
+    "NOR": ("King of Norway", "Prime Minister"),
+    "SWE": ("King of Sweden", "Prime Minister"),
+    "FIN": ("President", "Prime Minister"),
+    "ISL": ("President", "Prime Minister"),
+    "EST": ("President", "Prime Minister"),
+    "LVA": ("President", "Prime Minister"),
+    "LTU": ("President", "Prime Minister"),
+    "POL": ("President", "Prime Minister"),
+    "CZE": ("President", "Prime Minister"),
+    "SVK": ("President", "Prime Minister"),
+    "HUN": ("President", "Prime Minister"),
+    "ROU": ("President", "Prime Minister"),
+    "BGR": ("President", "Prime Minister"),
+    "GRC": ("President", "Prime Minister"),
+    "HRV": ("President", "Prime Minister"),
+    "SVN": ("President", "Prime Minister"),
+    "SRB": ("President", "Prime Minister"),
+    "BIH": ("Presidency of Bosnia and Herzegovina (3-Member Collective)", "Chair of the Council of Ministers"),
+    "MNE": ("President", "Prime Minister"),
+    "MKD": ("President", "Prime Minister"),
+    "ALB": ("President", "Prime Minister"),
+    "XKX": ("President", "Prime Minister"),
+    "UKR": ("President", "Prime Minister"),
+    "RUS": ("President", "Prime Minister"),
+    "BLR": ("President", "Prime Minister"),
+    "MDA": ("President", "Prime Minister"),
+    "CYP": ("President", None),
+    "NCY": ("President (De Facto)", "Prime Minister"),
+    "CRM": ("Disputed: President of Ukraine / President of Russia", None),
+    "PMR": ("President (De Facto Breakaway Administration)", None),
+    "MLT": ("President", "Prime Minister"),
+    "MCO": ("Sovereign Prince of Monaco", "Minister of State"),
+    "LIE": ("Sovereign Prince of Liechtenstein", "Prime Minister"),
+    "AND": ("Co-Princes of Andorra", "Prime Minister (Cap de Govern)"),
+    "SMR": ("Captains Regent (2 Co-Heads of State)", None),
+    "VAT": ("Pope (Supreme Pontiff & Sovereign)", "President of the Pontifical Commission"),
+    "FRO": ("King of Denmark", "Prime Minister (Løgmaður)"),
+    "ALA": ("President of Finland (Sovereign Head of State)", "Premier (Lantråd)"),
+    "GIB": ("King (British Monarch)", "Chief Minister of Gibraltar"),
+    "IMN": ("Lord of Mann (British Monarch)", "Chief Minister"),
+    "JEY": ("Duke of Normandy (British Monarch)", "Chief Minister"),
+    "GGY": ("Duke of Normandy (British Monarch)", "President of the Policy & Resources Committee"),
+    "SJM": ("King of Norway", "Governor of Svalbard"),
+
+    # --- Asia ---
+    "JPN": ("Emperor of Japan", "Prime Minister"),
+    "CHN": ("President of the People's Republic of China", "Premier of the State Council"),
+    "IND": ("President of India", "Prime Minister"),
+    "KOR": ("President", "Prime Minister"),
+    "PRK": ("Supreme Leader (President of State Affairs)", "Premier"),
+    "TWN": ("President", "Premier (President of the Executive Yuan)"),
+    "IDN": ("President", None),
+    "PHL": ("President", None),
+    "VNM": ("President", "Prime Minister"),
+    "THA": ("King of Thailand", "Prime Minister"),
+    "MYS": ("King (Yang di-Pertuan Agong)", "Prime Minister"),
+    "SGP": ("President", "Prime Minister"),
+    "BRN": ("Sultan of Brunei", None),
+    "KHM": ("King of Cambodia", "Prime Minister"),
+    "LAO": ("President", "Prime Minister"),
+    "MMR": ("Acting President / Head of State", "Prime Minister"),
+    "TLS": ("President", "Prime Minister"),
+    "PAK": ("President", "Prime Minister"),
+    "BGD": ("President", "Prime Minister / Chief Adviser"),
+    "LKA": ("President", "Prime Minister"),
+    "NPL": ("President", "Prime Minister"),
+    "BTN": ("King of Bhutan (Druk Gyalpo)", "Prime Minister"),
+    "MDV": ("President", None),
+    "AFG": ("Supreme Leader (Amir al-Mu'minin)", "Prime Minister"),
+    "IRN": ("Supreme Leader", "President"),
+    "IRQ": ("President", "Prime Minister"),
+    "TUR": ("President", None),
+    "ISR": ("President", "Prime Minister"),
+    "PSE": ("President", "Prime Minister"),
+    "JOR": ("King of Jordan", "Prime Minister"),
+    "LBN": ("President", "Prime Minister"),
+    "SYR": ("President", "Prime Minister"),
+    "SAU": ("King of Saudi Arabia", "Prime Minister & Crown Prince"),
+    "ARE": ("President of the UAE", "Prime Minister (Ruler of Dubai)"),
+    "QAT": ("Emir of Qatar", "Prime Minister"),
+    "KWT": ("Emir of Kuwait", "Prime Minister"),
+    "BHR": ("King of Bahrain", "Prime Minister & Crown Prince"),
+    "OMN": ("Sultan of Oman", None),
+    "YEM": ("Chairman of the Presidential Leadership Council", "Prime Minister"),
+    "GEO": ("President", "Prime Minister"),
+    "ARM": ("President", "Prime Minister"),
+    "AZE": ("President", "Prime Minister"),
+    "KAZ": ("President", "Prime Minister"),
+    "UZB": ("President", "Prime Minister"),
+    "TKM": ("President", None),
+    "KGZ": ("President", "Chairman of the Cabinet of Ministers"),
+    "TJK": ("President", "Prime Minister"),
+    "MNG": ("President", "Prime Minister"),
+    "HKG": ("President of China (Sovereign Head of State)", "Chief Executive of Hong Kong"),
+    "MAC": ("President of China (Sovereign Head of State)", "Chief Executive of Macau"),
+
+    # --- Africa ---
+    "MAR": ("King of Morocco", "Head of Government (Prime Minister)"),
+    "LSO": ("King of Lesotho", "Prime Minister"),
+    "SWZ": ("King of Eswatini (Ngwenyama)", "Prime Minister"),
+    "EGY": ("President", "Prime Minister"),
+    "ZAF": ("President", None),
+    "NGA": ("President", None),
+    "KEN": ("President", None),
+    "ETH": ("President", "Prime Minister"),
+    "GHA": ("President", None),
+    "TZA": ("President", "Prime Minister"),
+    "UGA": ("President", "Prime Minister"),
+    "RWA": ("President", "Prime Minister"),
+    "DZA": ("President", "Prime Minister"),
+    "TUN": ("President", "Prime Minister"),
+    "LBY": ("Chairman of the Presidential Council", "Prime Minister"),
+    "SDN": ("Chairman of the Sovereignty Council", "Prime Minister"),
+    "SSD": ("President", None),
+    "SOM": ("President", "Prime Minister"),
+    "SML": ("President (De Facto)", None),
+    "ESH": ("President of the SADR / Disputed Administration", "Prime Minister"),
+    "MUS": ("President", "Prime Minister"),
+    "SYC": ("President", None),
+    "CPV": ("President", "Prime Minister"),
+    "STP": ("President", "Prime Minister"),
+    "SEN": ("President", "Prime Minister"),
+    "CIV": ("President", "Prime Minister"),
+    "CMR": ("President", "Prime Minister"),
+    "COD": ("President", "Prime Minister"),
+    "COG": ("President", "Prime Minister"),
+    "AGO": ("President", None),
+    "MOZ": ("President", "Prime Minister"),
+    "ZWE": ("President", None),
+    "ZMB": ("President", None),
+    "BWA": ("President", None),
+    "NAM": ("President", "Prime Minister"),
+    "MWI": ("President", None),
+    "MDG": ("President", "Prime Minister"),
+    "REU": ("President of France", "President of the Regional Council"),
+    "MYT": ("President of France", "President of the Departmental Council"),
+    "SHN": ("King (British Monarch)", "Chief Minister / Governor"),
+
+    # --- Oceania & Polar ---
+    "AUS": ("King of Australia (Monarch)", "Prime Minister"),
+    "NZL": ("King of New Zealand (Monarch)", "Prime Minister"),
+    "PNG": ("King (Commonwealth Realm Monarch)", "Prime Minister"),
+    "SLB": ("King (Commonwealth Realm Monarch)", "Prime Minister"),
+    "TUV": ("King (Commonwealth Realm Monarch)", "Prime Minister"),
+    "TON": ("King of Tonga", "Prime Minister"),
+    "WSM": ("Head of State (O le Ao o le Malo)", "Prime Minister"),
+    "FJI": ("President", "Prime Minister"),
+    "VUT": ("President", "Prime Minister"),
+    "KIR": ("President (Beretitenti)", None),
+    "MHL": ("President", None),
+    "FSM": ("President", None),
+    "PLW": ("President", None),
+    "NRU": ("President", None),
+    "COK": ("King (in Free Association with New Zealand)", "Prime Minister"),
+    "NIU": ("King (in Free Association with New Zealand)", "Premier"),
+    "TKL": ("King (New Zealand Realm)", "Head of Government (Ulu-o-Tokelau)"),
+    "PYF": ("President of France", "President of French Polynesia"),
+    "NCL": ("President of France", "President of the Government of New Caledonia"),
+    "WLF": ("President of France", "President of the Territorial Assembly"),
+    "GUM": ("President of the United States (Sovereign Head of State)", "Governor of Guam"),
+    "ASM": ("President of the United States (Sovereign Head of State)", "Governor of American Samoa"),
+    "MNP": ("President of the United States (Sovereign Head of State)", "Governor"),
+    "PCN": ("King (British Monarch)", "Mayor of Pitcairn Islands"),
+    "NFK": ("King of Australia (Monarch)", "Administrator"),
+    "CXR": ("King of Australia (Monarch)", "Administrator"),
+    "CCK": ("King of Australia (Monarch)", "Administrator"),
+    "ATA": ("Antarctic Treaty Consultative Parties", None),
+    "SGS": ("King (British Monarch)", "Commissioner"),
+    "IOT": ("King (British Monarch)", "Commissioner"),
+    "ATF": ("President of France", "Prefect / Senior Administrator"),
+    "BVT": ("King of Norway", None),
+    "HMD": ("King of Australia (Monarch)", None),
+    "UMI": ("President of the United States", None),
+}
+
+
+def resolve_leader_titles(
+    iso3: str,
+    gov_system: str | None,
+    hos_name: str | None,
+    hog_name: str | None,
+    wd_hos_title: str | None = None,
+    wd_hog_title: str | None = None,
+) -> tuple[str, str | None]:
+    """Return crisp, official (head_of_state_title, head_of_government_title) for any country or territory."""
+    if iso3 in OFFICIAL_LEADER_TITLES:
+        hos_t, hog_t = OFFICIAL_LEADER_TITLES[iso3]
+        if hog_name and not hog_t:
+            hog_t = wd_hog_title or "Prime Minister"
+        return hos_t, (hog_t if hog_name else None)
+
+    # Smart fallback using live Wikidata office labels or government system
+    gov_low = (gov_system or "").lower()
+    hos_t = wd_hos_title
+    if not hos_t:
+        if "monarch" in gov_low:
+            hos_t = "Monarch"
+        elif "emirate" in gov_low:
+            hos_t = "Emir"
+        elif "sultan" in gov_low:
+            hos_t = "Sultan"
+        elif "principality" in gov_low:
+            hos_t = "Sovereign Prince"
+        elif "territory" in gov_low or "dependency" in gov_low:
+            hos_t = "Sovereign Head of State / Governor"
+        else:
+            hos_t = "President"
+
+    hog_t = None
+    if hog_name:
+        hog_t = wd_hog_title
+        if not hog_t:
+            if "territory" in gov_low or "dependency" in gov_low:
+                hog_t = "Chief Minister / Head of Government"
+            else:
+                hog_t = "Prime Minister"
+
+    return hos_t, hog_t

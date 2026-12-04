@@ -320,6 +320,38 @@ INTERNATIONAL_ORGS: dict[str, dict] = {
 }
 
 
+# Verified Wikimedia Commons official flag / logo filenames for international organizations
+# (Informal annual summits G7, G20, and BRICS have no single permanent official flag/logo)
+ORG_LOGO_FILES: dict[str, str] = {
+    "UN": "File:Flag of the United Nations.svg",
+    "UN_OBSERVER": "File:Flag of the United Nations.svg",
+    "NATO": "File:Flag of NATO.svg",
+    "EU": "File:Flag of Europe.svg",
+    "EUROZONE": "File:Euro symbol black.svg",
+    "COE": "File:Flag of the Council of Europe.svg",
+    "NORDIC": "File:Flag of the Nordic Council 2016.svg",
+    "OECD": "File:OECD logo new.svg",
+    "COMMONWEALTH": "File:Commonwealth Flag 2013.svg",
+    "AU": "File:Flag of the African Union.svg",
+    "ECOWAS": "File:ECOWAS Flag.png",
+    "EAC": "File:Flag of the East African Community.svg",
+    "SADC": "File:Flag of SADC.svg",
+    "ASEAN": "File:ASEAN Flag.svg",
+    "APEC": "File:APEC logo vertical.svg",
+    "SAARC": "File:SAARC Logo.svg",
+    "SCO": "File:SCO logo.svg",
+    "OAS": "File:Flag of the Organization of American States.svg",
+    "MERCOSUR": "File:Flag of Mercosur Mercosul.svg",
+    "CARICOM": "File:Flag of CARICOM.svg",
+    "ARAB_LEAGUE": "File:Flag of the Arab League.svg",
+    "GCC": "File:Flag of the Cooperation Council for the Arab States of the Gulf.svg",
+    "OPEC": "File:Flag of OPEC.svg",
+    "PIF": "File:Pacific Islands Forum Logo WP.svg",
+    "WTO": "File:World Trade Organization (logo and wordmark).svg",
+    "ANTARCTIC_TREATY": "File:Flag of the Antarctic Treaty.svg",
+}
+
+
 def get_country_org_ids(iso3: str, is_un_member: bool) -> list[str]:
     """Return ordered list of organization IDs a country belongs to."""
     # Priority display order so major alliances/unions show cleanly at top

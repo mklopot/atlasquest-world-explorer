@@ -47,6 +47,7 @@ from curated_content import (  # noqa: E402
     LIMITED_RECOGNITION,
     NO_AIRPORT_NOTES,
     NON_CAPITAL_LARGEST_CITIES,
+    ORG_LOGO_FILES,
     PRIORITY_AIRPORTS_BY_ISO3,
     SPECIAL_ANTHEMS,
     SPECIAL_MAP_ENTITIES,
@@ -54,6 +55,7 @@ from curated_content import (  # noqa: E402
     SUBREGION_PROFILES,
     get_country_org_ids,
     infer_language_family,
+    resolve_leader_titles,
     resolve_media_wiki_title,
 )
 from gov_explainers import normalize_and_explain_government  # noqa: E402
@@ -426,7 +428,9 @@ def fetch_wikidata_countries(cache_file: Path | None = None, skip_wikidata: bool
     sparql = """
 SELECT ?iso3
   (SAMPLE(?hosLabel) AS ?headOfState)
+  (SAMPLE(?hosTitleLabel) AS ?headOfStateTitle)
   (SAMPLE(?hogLabel) AS ?headOfGov)
+  (SAMPLE(?hogTitleLabel) AS ?headOfGovTitle)
   (GROUP_CONCAT(DISTINCT ?govLabel; separator="; ") AS ?govSystem)
   (SAMPLE(?hpLabel) AS ?highestPoint)
   (SAMPLE(?hpElev) AS ?highestElev)
@@ -450,6 +454,14 @@ WHERE {
     ?hogStmt a wikibase:BestRank ; ps:P6 ?hog .
     FILTER NOT EXISTS { ?hogStmt pq:P582 ?end2 }
     ?hog rdfs:label ?hogLabel . FILTER(LANG(?hogLabel) = "en")
+  }
+  OPTIONAL {
+    ?country wdt:P1906 ?hosOffice .
+    ?hosOffice rdfs:label ?hosTitleLabel . FILTER(LANG(?hosTitleLabel) = "en")
+  }
+  OPTIONAL {
+    ?country wdt:P1313 ?hogOffice .
+    ?hogOffice rdfs:label ?hogTitleLabel . FILTER(LANG(?hogTitleLabel) = "en")
   }
   OPTIONAL {
     ?country wdt:P122 ?gov .
@@ -567,6 +579,43 @@ def fetch_wikipedia_pageimages(titles: list[str], thumb_size: int = 800) -> dict
             if cur in pages_by_title:
                 results[orig] = pages_by_title[cur]
         time.sleep(0.12)
+    return results
+
+
+def fetch_wikipedia_file_thumbs(file_titles: list[str], width: int = 160) -> dict[str, str]:
+    """Batch-resolve Wikimedia Commons 'File:...' titles into direct HTTPS thumbnail URLs (ideal for org flags & logos)."""
+    unique_files = list(dict.fromkeys(f.strip() for f in file_titles if f and f.strip()))
+    results: dict[str, str] = {}
+    batch_size = 40
+    for i in range(0, len(unique_files), batch_size):
+        batch = unique_files[i : i + batch_size]
+        params = urllib.parse.urlencode({
+            "action": "query",
+            "prop": "imageinfo",
+            "iiprop": "url",
+            "iiurlwidth": str(width),
+            "format": "json",
+            "titles": "|".join(batch),
+        })
+        try:
+            data = fetch_json(f"{WIKIPEDIA_API_URL}?{params}", timeout=30, retries=2)
+        except Exception as exc:
+            print(f"  [WARN] Wikipedia file thumbs batch failed: {exc}")
+            continue
+        query = data.get("query", {})
+        norm_map = {n["from"]: n["to"] for n in query.get("normalized", [])}
+        by_title: dict[str, str] = {}
+        for page in query.get("pages", {}).values():
+            ptitle = page.get("title")
+            ii = (page.get("imageinfo") or [{}])[0]
+            u = ii.get("thumburl") or ii.get("url")
+            if ptitle and u:
+                by_title[ptitle] = u
+        for orig in batch:
+            cur = norm_map.get(orig, orig)
+            if cur in by_title:
+                results[orig] = by_title[cur]
+        time.sleep(0.1)
     return results
 
 
@@ -1597,13 +1646,16 @@ def run_refresh(
             "audioPageUrl": audio_page_url,
             "wikiUrl": f"https://en.wikipedia.org/wiki/{urllib.parse.quote(wiki_t.replace(' ', '_'))}",
         }
+    org_logo_urls = fetch_wikipedia_file_thumbs(list(ORG_LOGO_FILES.values()), width=160)
     for oid, oinfo in INTERNATIONAL_ORGS.items():
+        logo_file = ORG_LOGO_FILES.get(oid)
         shared_media["organizations"][oid] = {
             "id": oid,
             "shortName": oinfo["shortName"],
             "fullName": oinfo["fullName"],
             "category": oinfo["category"],
             "explanation": oinfo["explanation"],
+            "logoUrl": org_logo_urls.get(logo_file) if logo_file else None,
         }
 
     (output_dir / "shared-media.json").write_text(
@@ -1979,6 +2031,15 @@ def run_refresh(
             # Keep curated clear description for special territories, enriching with Wikipedia adoption date
             flag_desc = sp["flagDescription"]
 
+        hos_title, hog_title = resolve_leader_titles(
+            iso3=iso3,
+            gov_system=gov_sys,
+            hos_name=hos_name,
+            hog_name=hog_name,
+            wd_hos_title=wd.get("headOfStateTitle"),
+            wd_hog_title=wd.get("headOfGovTitle"),
+        )
+
         country_doc = {
             "iso3": iso3,
             "iso2": iso2,
@@ -2002,7 +2063,9 @@ def run_refresh(
             "gdp": gdp,
             "headOfState": {
                 "name": hos_name,
+                "title": hos_title,
                 "headOfGovernment": hog_name,
+                "headOfGovernmentTitle": hog_title,
                 "source": "Wikidata" if wd.get("headOfState") else ("Official Profile" if sp else "Reference"),
             },
             "government": {
@@ -2082,7 +2145,7 @@ def run_refresh(
 
     manifest = {
         "appName": "AtlasQuest World Explorer",
-        "schemaVersion": "1.3",
+        "schemaVersion": "1.4",
         "lastRefreshedAt": now_iso,
         "nextScheduledRefresh": next_iso,
         "refreshSchedule": schedule_label,

@@ -59,9 +59,14 @@ def main() -> int:
             errors.append(f"Language '{lname}' missing family")
     if not shared.get("organizations"):
         errors.append("shared-media.json missing organizations catalog")
+    org_logos_count = 0
     for oid, om in shared.get("organizations", {}).items():
         if not om.get("explanation"):
             errors.append(f"Organization '{oid}' missing explanation")
+        if om.get("logoUrl"):
+            org_logos_count += 1
+    if org_logos_count < 25:
+        errors.append(f"Expected >= 25 organization logos in shared-media.json, found {org_logos_count}")
 
     # Verify Cyprus/N. Cyprus, Israel/Palestine, Crimea, and Transnistria don't have overlapping microstate pins
     for entry in index:
@@ -114,9 +119,14 @@ def main() -> int:
         # Population
         if d.get("population", {}).get("value") is None:
             errors.append(f"{iso3}: missing population value")
-        # Head of state
-        if not d.get("headOfState", {}).get("name"):
+        # Head of state & official title
+        hos_obj = d.get("headOfState", {})
+        if not hos_obj.get("name"):
             errors.append(f"{iso3}: missing headOfState.name")
+        if not hos_obj.get("title"):
+            errors.append(f"{iso3}: missing headOfState.title")
+        if hos_obj.get("headOfGovernment") and not hos_obj.get("headOfGovernmentTitle"):
+            errors.append(f"{iso3}: missing headOfState.headOfGovernmentTitle")
         # Government system + explanation
         if not d.get("government", {}).get("system") or not d.get("government", {}).get("explanation"):
             errors.append(f"{iso3}: missing government system or explanation")
