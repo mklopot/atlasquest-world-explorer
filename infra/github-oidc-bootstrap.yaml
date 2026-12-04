@@ -9,10 +9,18 @@ Parameters:
     Type: String
     Default: mklopot
     Description: GitHub username or organization
+  GitHubOwnerId:
+    Type: String
+    Default: '1482795'
+    Description: Numeric GitHub owner ID (used by GitHub resurrection-safe OIDC sub claims)
   GitHubRepo:
     Type: String
     Default: atlasquest-world-explorer
     Description: GitHub repository name
+  GitHubRepoId:
+    Type: String
+    Default: '1482952607'
+    Description: Numeric GitHub repository ID (used by GitHub resurrection-safe OIDC sub claims)
   ProjectName:
     Type: String
     Default: atlasquest-world-explorer
@@ -59,10 +67,12 @@ Resources:
               StringEquals:
                 token.actions.githubusercontent.com:aud: sts.amazonaws.com
               StringLike:
-                # Restrict strictly to main branch & production environment of this repo
+                # Restrict strictly to main branch & production environment (supports both standard & ID-qualified OIDC sub claims)
                 token.actions.githubusercontent.com:sub:
                   - !Sub "repo:${GitHubOwner}/${GitHubRepo}:ref:refs/heads/main"
                   - !Sub "repo:${GitHubOwner}/${GitHubRepo}:environment:production"
+                  - !Sub "repo:${GitHubOwner}@${GitHubOwnerId}/${GitHubRepo}@${GitHubRepoId}:ref:refs/heads/main"
+                  - !Sub "repo:${GitHubOwner}@${GitHubOwnerId}/${GitHubRepo}@${GitHubRepoId}:environment:production"
       Policies:
         - PolicyName: AtlasQuestSamAndStaticDeployPolicy
           PolicyDocument:
