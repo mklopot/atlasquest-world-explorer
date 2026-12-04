@@ -708,6 +708,21 @@ ANIMALS: dict[str, dict[str, str]] = {
         "wiki": "Toco toucan",
         "fact": "Its giant bright-orange bill is surprisingly hollow and lightweight—and doubles as a built-in radiator to release extra tropical heat!",
     },
+    "peregrine_falcon": {
+        "name": "Peregrine Falcon",
+        "wiki": "Peregrine falcon",
+        "fact": "The fastest animal on Earth—diving at over 320 km/h (200 mph)—and an expert urban nester that perches atop historic cathedral domes and city spires!",
+    },
+    "rose_ringed_parakeet": {
+        "name": "Rose-Ringed Parakeet",
+        "wiki": "Rose-ringed parakeet",
+        "fact": "Bright emerald-green wild parakeets that live in lively flocks among tall umbrella pines and historic city gardens like the Vatican Gardens!",
+    },
+    "italian_wall_lizard": {
+        "name": "Italian Wall Lizard",
+        "wiki": "Italian wall lizard",
+        "fact": "Quick, sun-loving emerald-backed lizards commonly spotted basking on warm limestone walls and Mediterranean courtyards!",
+    },
 }
 
 # Subregional fallback defaults using ONLY genuinely widespread, common species
@@ -908,11 +923,11 @@ COUNTRY_WILDLIFE_OVERRIDES: dict[str, list[str]] = {
     # Europe accurate microstates & nations
     "MLT": ["bottlenose_dolphin", "barn_owl", "european_hedgehog"],
     "GIB": ["barbary_macaque", "bottlenose_dolphin", "red_fox"],
-    "MCO": ["bottlenose_dolphin", "red_fox", "barn_owl"],
+    "MCO": ["bottlenose_dolphin", "peregrine_falcon", "italian_wall_lizard"],
     "SMR": ["roe_deer", "red_fox", "wild_boar"],
     "AND": ["chamois", "roe_deer", "golden_eagle"],
     "LIE": ["roe_deer", "chamois", "red_squirrel"],
-    "VAT": ["red_fox", "barn_owl", "european_hedgehog"],
+    "VAT": ["peregrine_falcon", "rose_ringed_parakeet", "italian_wall_lizard"],
     # Africa accurate ranges
     "RWA": ["mountain_gorilla", "chimpanzee", "hippopotamus"],
     "UGA": ["mountain_gorilla", "hippopotamus", "african_elephant"],
@@ -933,4 +948,20 @@ COUNTRY_WILDLIFE_OVERRIDES: dict[str, list[str]] = {
     "PER": ["vicuna", "andean_condor", "spectacled_bear"],
     "CRI": ["three_toed_sloth", "resplendent_quetzal", "green_sea_turtle"],
     "GTM": ["resplendent_quetzal", "jaguar", "toucan"],
+}
+
+# Accurate biome overrides for tiny urban enclaves / coastal microstates so they
+# never inherit unrealistic subregional biomes (like "Alpine Mountains" in Vatican City!).
+COUNTRY_BIOME_OVERRIDES: dict[str, list[str]] = {
+    "VAT": ["mediterranean"],
+    "MCO": ["mediterranean"],
+    "GIB": ["mediterranean"],
+    "GEO": ["alpine_mountains", "temperate_forest", "mediterranean"],
+    "ARM": ["alpine_mountains", "temperate_forest", "steppe"],
+    "AZE": ["alpine_mountains", "steppe", "temperate_forest"],
+}
+
+# Honest educational wildlife notes for dense urban city-states with no large wild mammals
+COUNTRY_WILDLIFE_NOTES: dict[str, str] = {
+    "VAT": "Because Vatican City is a tiny 0.49 km² (121-acre) walled enclave in central Rome, it has no wild land mammals—its wildlife consists of urban birds and garden reptiles living in the Vatican Gardens and around St. Peter's Basilica.",
 }

@@ -38,10 +38,12 @@ from curated_content import (  # noqa: E402
     CAPITAL_PHOTO_WIKI_OVERRIDES,
     CHILDRENS_TV,
     CLDR_NAME_NORMALIZE,
+    COUNTRY_BIOME_OVERRIDES,
     COUNTRY_BIOME_PHOTOS,
     COUNTRY_FOUNDING_EVENTS,
     COUNTRY_HISTORIES,
     COUNTRY_INVENTIONS,
+    COUNTRY_WILDLIFE_NOTES,
     COUNTRY_WILDLIFE_OVERRIDES,
     CURATED_COUNTRIES,
     CURATED_PERSON_WIKI_OVERRIDES,
@@ -61,6 +63,7 @@ from curated_content import (  # noqa: E402
     NO_AIRPORT_NOTES,
     NON_CAPITAL_LARGEST_CITIES,
     ORG_LOGO_FILES,
+    PERSON_COMMONS_FILES,
     PRIORITY_AIRPORTS_BY_ISO3,
     SPECIAL_ANTHEMS,
     SPECIAL_ENTITY_CURRENCY,
@@ -1392,18 +1395,34 @@ def fetch_exchange_rates_usd() -> tuple[dict[str, float], str | None]:
         return {}, None
 
 
-def resolve_person_wiki_title(person: dict) -> str:
-    """Return Wikipedia article title for a famous person's portrait lookup."""
-    if person.get("_wiki"):
-        return person["_wiki"]
-    if person.get("wiki"):
-        return person["wiki"]
-    name = (person.get("name") or "").strip()
-    if name in CURATED_PERSON_WIKI_OVERRIDES:
-        return CURATED_PERSON_WIKI_OVERRIDES[name]
+def resolve_single_person_wiki_title(name: str, explicit_wiki: str | None = None) -> str:
+    """Return Wikipedia article title for a single famous person's portrait lookup."""
+    if explicit_wiki:
+        return explicit_wiki
+    clean_name = (name or "").strip()
+    if clean_name in CURATED_PERSON_WIKI_OVERRIDES:
+        return CURATED_PERSON_WIKI_OVERRIDES[clean_name]
     # Strip trailing parentheticals like 'Rainis (Jānis Pliekšāns)' -> 'Rainis'
-    base = re.sub(r"\s*\([^)]*\)", "", name).strip()
-    return base or name
+    base = re.sub(r"\s*\([^)]*\)", "", clean_name).strip()
+    if base in CURATED_PERSON_WIKI_OVERRIDES:
+        return CURATED_PERSON_WIKI_OVERRIDES[base]
+    return base or clean_name
+
+
+def resolve_person_wiki_titles(person: dict) -> list[tuple[str, str]]:
+    """Return [(display_name, wiki_title), ...] supporting BOTH single people and 'A & B' pairs!"""
+    explicit = person.get("_wiki") or person.get("wiki")
+    name = (person.get("name") or "").strip()
+    if not explicit and " & " in name and name not in CURATED_PERSON_WIKI_OVERRIDES:
+        parts = [p.strip() for p in name.split(" & ", 1)]
+        return [(p, resolve_single_person_wiki_title(p)) for p in parts if p]
+    return [(name, resolve_single_person_wiki_title(name, explicit))]
+
+
+def resolve_person_wiki_title(person: dict) -> str:
+    """Return primary Wikipedia article title for a famous person's portrait lookup."""
+    pairs = resolve_person_wiki_titles(person)
+    return pairs[0][1] if pairs else (person.get("name") or "")
 
 
 def fetch_cldr_spoken_languages() -> tuple[dict[str, dict], dict[str, str]]:
@@ -1680,14 +1699,16 @@ def run_refresh(
     # famous people portraits (ALL 254 entities!), and local currency banknotes/coins
     for cur_doc in CURATED_COUNTRIES.values():
         for p in cur_doc.get("famousPeople", []):
-            photo_titles.append(resolve_person_wiki_title(p))
+            for _dn, wt in resolve_person_wiki_titles(p):
+                photo_titles.append(wt)
         for inv in cur_doc.get("famousInventions", []):
             photo_titles.append(resolve_media_wiki_title(inv["name"]))
         for item in cur_doc.get("culturalItemsAndFoods", []):
             photo_titles.append(resolve_media_wiki_title(item["name"]))
     for people_list in FAMOUS_PEOPLE_EXTRA.values():
         for p in people_list:
-            photo_titles.append(resolve_person_wiki_title(p))
+            for _dn, wt in resolve_person_wiki_titles(p):
+                photo_titles.append(wt)
     for curr_wiki in CURRENCY_WIKI_PHOTOS.values():
         photo_titles.append(curr_wiki)
     for auto_doc in AUTOMOTIVE_INDUSTRY.values():
@@ -1972,6 +1993,7 @@ def run_refresh(
     ]
     tv_commons_urls = fetch_wikipedia_file_thumbs(tv_commons_files, width=800)
     media_commons_urls = fetch_wikipedia_file_thumbs(list(MEDIA_COMMONS_FILES.values()), width=800)
+    person_commons_urls = fetch_wikipedia_file_thumbs(list(PERSON_COMMONS_FILES.values()), width=600)
     city_commons_urls = fetch_wikipedia_file_thumbs(
         list(CAPITAL_COMMONS_FILES.values()) + list(ICONIC_VIEW_COMMONS_FILES.values()),
         width=800,
@@ -2245,7 +2267,7 @@ def run_refresh(
 
         # Biomes (with actual in-country landscape photos whenever available!), Wild Animals, Crops
         sub_prof = pick_subregion_profile(ent["region"], ent["subregion"], ent["landlocked"], ent["areaKm2"])
-        biome_ids = cur.get("biomes") or sub_prof["biomes"]
+        biome_ids = COUNTRY_BIOME_OVERRIDES.get(iso3) or cur.get("biomes") or sub_prof["biomes"]
         # If COUNTRY_BIOME_PHOTOS has extra curated biomes for this country (e.g. Latvia), align biome_ids cleanly
         c_biome_map = COUNTRY_BIOME_PHOTOS.get(iso3, {})
         biome_photos: dict[str, dict] = {}
@@ -2278,7 +2300,13 @@ def run_refresh(
                         break
 
         animal_ids = COUNTRY_WILDLIFE_OVERRIDES.get(iso3) or cur.get("animals") or sub_prof["animals"]
-        crops = cur.get("crops") or sub_prof["crops"]
+        crops_overrides = {
+            "VAT": ["None grown commercially (historic Vatican Gardens ornamental flora only)"],
+            "GEO": ["Grapes", "Hazelnuts", "Tangerines (Citrus)", "Wheat", "Tea"],
+            "ARM": ["Apricots", "Grapes", "Pomegranates", "Wheat", "Potatoes"],
+            "AZE": ["Pomegranates", "Hazelnuts", "Tea", "Cotton", "Wheat"],
+        }
+        crops = crops_overrides.get(iso3) or cur.get("crops") or sub_prof["crops"]
         spoken_langs = spoken_langs_by_iso3.get(iso3) or [
             {"name": l, "status": "Official", "percent": None}
             for l in (ent["languages"] or ["Local & Regional Languages"])
@@ -2337,7 +2365,57 @@ def run_refresh(
             )
             famous_people = fb["famousPeople"]
             famous_inventions = fb["famousInventions"]
-            cultural_items = fb["culturalItemsAndFoods"]
+            cultural_overrides = {
+                "VAT": [
+                    {
+                        "name": "Sistine Chapel & Vatican Museums",
+                        "type": "Heritage",
+                        "note": "Houses Michelangelo's iconic ceiling frescoes and miles of priceless Renaissance galleries visited by millions each year.",
+                    },
+                    {
+                        "name": "Pontifical Swiss Guard",
+                        "type": "Tradition",
+                        "note": "Founded in 1506, the world's oldest standing military corps protects Vatican City in colorful Renaissance-style striped uniforms.",
+                    },
+                ],
+                "GEO": [
+                    {
+                        "name": "Khachapuri (Georgian Cheese Bread)",
+                        "type": "Food",
+                        "note": "Georgia's beloved national dish—warm boat-shaped Adjarian bread filled with melted sulguni cheese, butter, and egg!",
+                    },
+                    {
+                        "name": "Khinkali Dumplings & Qvevri Heritage",
+                        "type": "Food & Heritage",
+                        "note": "Twisted spiced soup dumplings shared at lively supra feasts alongside UNESCO-listed polyphonic singing and 8,000-year-old clay-jar qvevri traditions!",
+                    },
+                ],
+                "ARM": [
+                    {
+                        "name": "Lavash Flatbread, Khorovats & Dolma",
+                        "type": "Food",
+                        "note": "Paper-thin UNESCO-listed lavash bread baked on hot clay tonir oven walls, served with sizzling grilled khorovats and stuffed grape leaves!",
+                    },
+                    {
+                        "name": "Duduk Flute Music & Khachkar Stone Crosses",
+                        "type": "Heritage",
+                        "note": "Soulful apricot-wood duduk melodies and intricately carved volcanic-stone khachkar cross-stones—both UNESCO Intangible Cultural Heritage!",
+                    },
+                ],
+                "AZE": [
+                    {
+                        "name": "Azerbaijani Plov, Dolma & Tea Culture",
+                        "type": "Food",
+                        "note": "Fragrant saffron rice pilaf (plov), tender herb-stuffed dolma, and pear-shaped glasses of hot black tea shared with sweet pakhlava!",
+                    },
+                    {
+                        "name": "Mugham Music & Azerbaijani Carpet Weaving",
+                        "type": "Heritage",
+                        "note": "UNESCO-honored classical mugham modal music and hand-knotted wool and silk carpets woven with bold geometric mountain motifs.",
+                    },
+                ],
+            }
+            cultural_items = cultural_overrides.get(iso3) or fb["culturalItemsAndFoods"]
             tidbits = fb["wayOfLifeTidbits"]
             major_events = sort_events_chronologically(list(fb["majorEvents"]))
             founding_history = build_founding_milestones(iso3, ent["name"], major_events, founded_yr)
@@ -2357,20 +2435,50 @@ def run_refresh(
             loc_desc = f"in {ent['subregion']}" if ent["subregion"] else f"in {ent['region']}"
             overview_text = f"{ent['officialName']} is located {loc_desc}, with {cap_name} as its capital."
 
-        # Attach verified Wikimedia Commons portraits to Famous People
+        # Attach verified Wikimedia Commons portraits to Famous People (including dual portraits for 'A & B' pairs!)
+        def lookup_person_portrait(display_name: str, wiki_title: str) -> tuple[str | None, str]:
+            cf = PERSON_COMMONS_FILES.get(display_name) or PERSON_COMMONS_FILES.get(wiki_title)
+            if cf and person_commons_urls.get(cf):
+                return (
+                    person_commons_urls[cf],
+                    f"https://commons.wikimedia.org/wiki/{urllib.parse.quote(cf.replace(' ', '_'))}",
+                )
+            p_ph = wiki_photos.get(wiki_title)
+            if p_ph and p_ph.get("url"):
+                return p_ph["url"], p_ph.get("sourceUrl") or f"https://en.wikipedia.org/wiki/{urllib.parse.quote(wiki_title.replace(' ', '_'))}"
+            return None, f"https://en.wikipedia.org/wiki/{urllib.parse.quote(wiki_title.replace(' ', '_'))}"
+
         enriched_people: list[dict] = []
         for person in famous_people:
             pcopy = dict(person)
-            p_wiki = resolve_person_wiki_title(pcopy)
+            pairs = resolve_person_wiki_titles(pcopy)
             pcopy.pop("_wiki", None)
             pcopy.pop("wiki", None)
-            p_ph = wiki_photos.get(p_wiki)
-            if p_ph and p_ph.get("url"):
-                pcopy["photoUrl"] = p_ph["url"]
-                pcopy["sourceUrl"] = p_ph.get("sourceUrl")
+            if len(pairs) == 2:
+                (n1, w1), (n2, w2) = pairs
+                u1, s1 = lookup_person_portrait(n1, w1)
+                u2, s2 = lookup_person_portrait(n2, w2)
+                if u1 and u2:
+                    pcopy["photoUrl"] = u1
+                    pcopy["sourceUrl"] = s1
+                    pcopy["photoName1"] = n1
+                    pcopy["photoUrl2"] = u2
+                    pcopy["sourceUrl2"] = s2
+                    pcopy["photoName2"] = n2
+                elif u1:
+                    pcopy["photoUrl"] = u1
+                    pcopy["sourceUrl"] = s1
+                elif u2:
+                    pcopy["photoUrl"] = u2
+                    pcopy["sourceUrl"] = s2
+                else:
+                    pcopy["photoUrl"] = pcopy.get("photoUrl")
+                    pcopy["sourceUrl"] = s1
             else:
-                pcopy["photoUrl"] = pcopy.get("photoUrl")
-                pcopy["sourceUrl"] = pcopy.get("sourceUrl") or f"https://en.wikipedia.org/wiki/{urllib.parse.quote(p_wiki.replace(' ', '_'))}"
+                dn, wt = pairs[0]
+                u1, s1 = lookup_person_portrait(dn, wt)
+                pcopy["photoUrl"] = u1 or pcopy.get("photoUrl")
+                pcopy["sourceUrl"] = s1
             enriched_people.append(pcopy)
         famous_people = enriched_people
 
@@ -2620,6 +2728,8 @@ def run_refresh(
         for person in famous_people:
             if person.get("photoUrl"):
                 person["photoUrl"] = claim_url(person["photoUrl"])
+            if person.get("photoUrl2"):
+                person["photoUrl2"] = claim_url(person["photoUrl2"])
 
         if automotive_obj:
             for car in automotive_obj.get("cars", []):
@@ -2731,6 +2841,7 @@ def run_refresh(
             "biomeIds": biome_ids,
             "biomePhotos": biome_photos,
             "wildAnimalIds": animal_ids,
+            "wildlifeNote": COUNTRY_WILDLIFE_NOTES.get(iso3),
             "crops": crops,
             "famousPeople": famous_people,
             "famousInventions": famous_inventions,

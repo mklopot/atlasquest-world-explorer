@@ -3,7 +3,14 @@
 from __future__ import annotations
 
 from .automotive_industry import AUTOMOTIVE_INDUSTRY
-from .biome_animal_catalog import ANIMALS, BIOMES, COUNTRY_WILDLIFE_OVERRIDES, SUBREGION_PROFILES
+from .biome_animal_catalog import (
+    ANIMALS,
+    BIOMES,
+    COUNTRY_BIOME_OVERRIDES,
+    COUNTRY_WILDLIFE_NOTES,
+    COUNTRY_WILDLIFE_OVERRIDES,
+    SUBREGION_PROFILES,
+)
 from .childrens_tv import CHILDRENS_TV
 from .countries_africa_mideast import CURATED_AFRICA_MIDEAST
 from .countries_americas_europe import CURATED_AMERICAS_EUROPE
@@ -18,6 +25,7 @@ from .currency_catalog import CURRENCY_COMMONS_FILES, CURRENCY_WIKI_PHOTOS, SPEC
 from .famous_people_americas_africa import (
     CURATED_PERSON_WIKI_OVERRIDES,
     FAMOUS_PEOPLE_AMERICAS_AFRICA,
+    PERSON_COMMONS_FILES,
 )
 from .famous_people_eurasia import FAMOUS_PEOPLE_EURASIA_OCEANIA
 from .historical_event_photos import HISTORICAL_EVENT_WIKI_RULES, resolve_historical_event_wiki

@@ -2591,6 +2591,18 @@ body.assistive-colors .microstate-pin.selected circle.pin-dot {
   cursor: zoom-in;
 }
 
+.person-portrait-pair {
+  flex: 0 0 106px;
+  display: flex;
+  gap: 4px;
+}
+
+.person-portrait-wrap.person-portrait-half {
+  flex: 0 0 51px;
+  width: 51px;
+  height: 76px;
+}
+
 .person-portrait {
   width: 100%;
   height: 100%;

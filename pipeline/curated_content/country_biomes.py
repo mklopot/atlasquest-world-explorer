@@ -440,4 +440,17 @@ COUNTRY_BIOME_PHOTOS: dict[str, dict[str, tuple[str, str]]] = {
         "river_valley_oasis": ("Dniester", "Winding Dniester River Valley, near Tiraspol"),
         "temperate_forest": ("Camenca", "Northern Wooded Hills, Camenca"),
     },
+    "VAT": {
+        "mediterranean": ("Gardens of Vatican City", "Vatican Gardens, Vatican City"),
+    },
+    "GEO": {
+        "alpine_mountains": ("Kazbegi National Park", "Greater Caucasus Mountains, Kazbegi"),
+        "temperate_forest": ("Kakheti", "Caucasus Mountain Forests, Kakheti"),
+    },
+    "ARM": {
+        "temperate_forest": ("Dilijan National Park", "Dilijan Mountain Forests, Armenia"),
+    },
+    "AZE": {
+        "alpine_mountains": ("Shahdag National Park", "Greater Caucasus Peaks, Shahdag"),
+    },
 }

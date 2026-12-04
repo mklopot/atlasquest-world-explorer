@@ -452,7 +452,7 @@ CURATED_ASIA_OCEANIA: dict[str, dict] = {
         "famousPeople": [
             {"name": "Genghis Khan (Chinggis Khaan)", "role": "Historical Unifier", "note": "United nomadic steppe tribes in 1206 to create the largest contiguous land empire in world history."},
             {"name": "Jügderdemidiin Gürragchaa", "role": "Cosmonaut", "note": "Became the first Mongolian (and second Asian) person to fly into outer space in 1981!"},
-            {"name": "Naidangiin Tüvshinbayar", "role": "Olympic Judoka", "note": "Won Mongolia's very first Olympic gold medal in judo in 2008."},
+            {"name": "Hakuhō Shō", "role": "Grand Champion Sumo Legend", "note": "Ulaanbaatar-born Yokozuna who won an all-time record 45 top-division sumo championships—the most in the entire history of the sport!", "wiki": "Hakuhō Shō"},
         ],
         "famousInventions": [
             {"name": "The Ger (Yurt) Portable Home", "year": "Ancient Steppe", "note": "Round felt-insulated lattice tents that withstand fierce steppe winds and can be packed onto a truck or camel in two hours!"},
@@ -642,7 +642,7 @@ CURATED_ASIA_OCEANIA: dict[str, dict] = {
         "crops": ["Sweet Potatoes", "Coffee", "Cacao", "Taro", "Coconuts", "Vanilla"],
         "famousPeople": [
             {"name": "Sir Michael Somare", "role": "Founding Prime Minister", "note": "Affectionately called 'Grand Chief,' who peacefully guided Papua New Guinea to independence in 1975."},
-            {"name": "Ryan Pini", "role": "Olympic Swimmer", "note": "Made the Olympic 100m butterfly final and inspired young Pacific athletes."},
+            {"name": "Toea Wisil", "role": "Pacific Sprint Champion & Olympian", "note": "Jiwaka-born three-time Olympian who dominated Pacific Games sprinting with 18 gold medals and carried PNG's flag at the Olympics!", "wiki": "Toea Wisil"},
         ],
         "famousInventions": [
             {"name": "Independent Invention of Agriculture (Kuk Swamp)", "year": "c. 7000 BCE", "note": "Archaeologists proved Papua New Guinea's Highland farmers independently invented farming (bananas, taro, sugarcane!) 9,000 years ago—one of only a few places on Earth!"},

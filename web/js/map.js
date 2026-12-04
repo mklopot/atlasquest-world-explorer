@@ -3,7 +3,7 @@
  * Uses Natural Earth I projection (visually accurate proportions for students).
  */
 
-import { escapeHtml, formatPopulation } from './formatters.js?v=1.15.0';
+import { escapeHtml, formatPopulation } from './formatters.js?v=1.16.0';
 
 // Classic 7-color Political Atlas palette (distinct hues + luminance variation so
 // bordering nations NEVER look alike; icy slate reserved for Antarctica)
@@ -660,13 +660,13 @@ export class WorldMap {
     this.sphereLayer.append('path').datum({ type: 'Sphere' }).attr('class', 'ocean-sphere').attr('d', this.path);
 
     const graticule = d3.geoGraticule().step([20, 20]);
-    this.sphereLayer.append('path').datum(graticule()).attr('class', 'graticule').attr('d', this.path);
+    this.graticulePath = this.sphereLayer.append('path').datum(graticule()).attr('class', 'graticule').attr('d', this.path);
 
     const equator = {
       type: 'LineString',
       coordinates: [[-180, 0], [-90, 0], [0, 0], [90, 0], [180, 0]],
     };
-    this.sphereLayer.append('path').datum(equator).attr('class', 'equator-line').attr('d', this.path);
+    this.equatorPath = this.sphereLayer.append('path').datum(equator).attr('class', 'equator-line').attr('d', this.path);
 
     // Render country polygons
     this.countryPaths = this.countriesLayer
@@ -798,6 +798,19 @@ export class WorldMap {
     const inv = 1 / Math.pow(Math.max(1, k), 0.85);
     if (this.rootGroup) {
       this.rootGroup.style('--zoom-inv', String(inv));
+    }
+    // Hide meridian & parallel graticule lines at zoom level 4+ so close-up views stay crisp and uncluttered
+    const hideGraticule = k >= 4;
+    const gridOpacity = hideGraticule ? 0 : k > 3 ? Math.max(0, 4 - k) : 1;
+    if (this.graticulePath) {
+      this.graticulePath
+        .style('display', hideGraticule ? 'none' : null)
+        .style('opacity', gridOpacity);
+    }
+    if (this.equatorPath) {
+      this.equatorPath
+        .style('display', hideGraticule ? 'none' : null)
+        .style('opacity', gridOpacity);
     }
     if (this.pinGroups) {
       const dotR = Math.max(0.85, 2.8 / Math.pow(k, 0.82));

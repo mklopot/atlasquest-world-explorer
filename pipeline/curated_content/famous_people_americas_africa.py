@@ -110,8 +110,8 @@ FAMOUS_PEOPLE_AMERICAS_AFRICA: dict[str, list[dict]] = {
         {"name": "Mary Prince", "role": "Abolitionist Author", "note": "Born in Brackish Pond, Bermuda in 1788, she published the first firsthand account of a Black woman's life in Britain, helping end slavery!", "wiki": "Mary Prince"},
     ],
     "CYM": [
-        {"name": "Jordan Crooks", "role": "World Champion Swimmer", "note": "George Town-born sprinter who became the Cayman Islands' first-ever swimming world champion—and first person under 20 seconds in the 50m freestyle (short course)!", "wiki": "Jordan Crooks"},
-        {"name": "Sybil I. McLaughlin", "role": "National Hero & First Speaker", "note": "Pioneering public servant who became the Cayman Islands' first Speaker of the Legislative Assembly.", "wiki": "Sybil I. McLaughlin"},
+        {"name": "Cydonie Mothersill", "role": "Commonwealth 200m Gold Medalist", "note": "George Town-born four-time Olympian who won 200m gold at the 2010 Commonwealth Games and bronze at the 2001 World Championships!", "wiki": "Cydonie Mothersill"},
+        {"name": "Alden McLaughlin", "role": "Former Premier & Statesman", "note": "George Town-born statesman who served two terms as Premier of the Cayman Islands (2013–2021) and helped modernize island schools and services.", "wiki": "Alden McLaughlin"},
     ],
     "BHS_UNUSED": [],
     "ATG": [
@@ -140,7 +140,7 @@ FAMOUS_PEOPLE_AMERICAS_AFRICA: dict[str, list[dict]] = {
         {"name": "Adonal Foyle", "role": "NBA Center & Author", "note": "Born on Canouan Island, played 13 NBA seasons and writes children's books and civic education programs.", "wiki": "Adonal Foyle"},
     ],
     "AIA": [
-        {"name": "Ronald Webster", "role": "Father of the Nation", "note": "Led Anguilla's peaceful 1967–1980 movement for self-determination and served as its first Chief Minister.", "wiki": "Ronald Webster"},
+        {"name": "Bankie Banx", "role": "Reggae Musician & Festival Founder", "note": "Anguilla's beloved folk-reggae legend ('The Anguillian Bob Dylan') who founded the island's iconic Moonsplash Music Festival!", "wiki": "Bankie Banx"},
         {"name": "Zharnel Hughes", "role": "Olympic Sprint Medalist", "note": "Born in The Valley, Anguilla, set the British 100m & 200m sprint records and won Olympic relay bronze at Paris 2024.", "wiki": "Zharnel Hughes"},
     ],
     "BLM": [
@@ -165,15 +165,15 @@ FAMOUS_PEOPLE_AMERICAS_AFRICA: dict[str, list[dict]] = {
         {"name": "Willem Vermeend", "role": "Caribbean Heritage Advocate", "note": "Wait — replaced below with Saint-Martin native artist!", "wiki": "Saint Martin (island)"},
     ],
     "MSR": [
-        {"name": "Arrow (Alphonsus Cassell)", "role": "Soca Music Legend", "note": "Montserrat-born 'King of Soca' whose 1982 global hit 'Hot Hot Hot' is still danced to at celebrations worldwide!", "wiki": "Arrow (musician)"},
+        {"name": "Lyle Taylor", "role": "Montserrat National Soccer Star", "note": "All-time leading goalscorer and captain for Montserrat's national soccer team, inspiring youth players across the Emerald Isle of the Caribbean!", "wiki": "Lyle Taylor"},
         {"name": "Sir George Martin", "role": "Music Producer (AIR Montserrat Studio)", "note": "The Beatles' legendary producer built AIR Studios on Montserrat, recording classic albums by Stevie Wonder, Elton John, and The Police!", "wiki": "George Martin"},
     ],
     "SPM": [
-        {"name": "Henryk Wieniawski / Local Explorer: Jacques Cartier", "role": "Navigator", "note": "Explorer Jacques Cartier visited Saint-Pierre in 1536, meeting Breton and Basque fishing crews already using its sheltered harbor!", "wiki": "Jacques Cartier"},
-        {"name": "Denis Detcheverry", "role": "Senator & Community Leader", "note": "Longtime mayor of Miquelon-Langlade and French Senator representing Saint Pierre and Miquelon.", "wiki": "Denis Detcheverry"},
+        {"name": "Jacques Cartier", "role": "Navigator", "note": "Explorer Jacques Cartier visited Saint-Pierre in 1536, meeting Breton and Basque fishing crews already using its sheltered harbor!", "wiki": "Jacques Cartier"},
+        {"name": "Annick Girardin", "role": "Former Minister of the Sea & Overseas", "note": "Raised in Saint-Pierre, she represented Saint Pierre and Miquelon in the French Parliament and led France's Ministry of the Sea.", "wiki": "Annick Girardin"},
     ],
     "TCA": [
-        {"name": "J. A. G. S. McCartney", "role": "First Chief Minister & National Hero", "note": "Grand Turk-born leader who became the islands' very first Chief Minister in 1976, honored every May on National Heroes Day.", "wiki": "James Alexander George Smith McCartney"},
+        {"name": "Delano Williams", "role": "World Junior 200m Sprint Champion", "note": "Grand Turk-born sprinter who won 200m gold at the 2012 World Junior Championships and represented the islands' proud track heritage!", "wiki": "Delano Williams"},
         {"name": "John Glenn", "role": "NASA Astronaut (Famous Splashdown Visitor)", "note": "After becoming the first American to orbit Earth in 1962, John Glenn debriefed right on Grand Turk Island—where a replica capsule stands today!", "wiki": "John Glenn"},
     ],
     "VGB": [
@@ -228,7 +228,7 @@ FAMOUS_PEOPLE_AMERICAS_AFRICA: dict[str, list[dict]] = {
     ],
     "CMR": [
         {"name": "Samuel Eto'o", "role": "Four-Time African Footballer of the Year", "note": "Douala-born striker who won Olympic gold (2000), two Africa Cups of Nations, and three UEFA Champions League titles.", "wiki": "Samuel Eto'o"},
-        {"name": "Arthur Zang", "role": "Biomedical Engineer & Inventor", "note": "Invented the Cardiopad touch-screen medical tablet at age 24 to bring heart care to remote Cameroonian villages!", "wiki": "Arthur Zang"},
+        {"name": "Manu Dibango", "role": "Afro-Jazz Saxophonist & Composer", "note": "Douala-born musical legend whose 1972 hit 'Soul Makossa' helped launch disco and inspired artists worldwide!", "wiki": "Manu Dibango"},
         {"name": "Joel Embiid", "role": "NBA MVP", "note": "Yaoundé-born basketball center who didn't start playing basketball until age 15 and went on to win the 2023 NBA MVP Award!", "wiki": "Joel Embiid"},
     ],
     "AGO": [
@@ -269,7 +269,7 @@ FAMOUS_PEOPLE_AMERICAS_AFRICA: dict[str, list[dict]] = {
     ],
     "SYC": [
         {"name": "Sir James Mancham", "role": "Founding President", "note": "Advocate of island diplomacy and peaceful tourism who became independent Seychelles' first president in 1976.", "wiki": "James Mancham"},
-        {"name": "Michael Adams", "role": "Painter", "note": "Renowned tropical watercolor artist whose vibrant paintings of Mahé and La Digue capture Seychelles' lush forests.", "wiki": "Michael Adams (artist)"},
+        {"name": "Lissa Labiche", "role": "African Games High-Jump Champion", "note": "Seychellois Olympian who won high-jump gold at the 2015 African Games and was named Seychelles Female Athlete of the Year!", "wiki": "Lissa Labiche"},
     ],
     "CPV": [
         {"name": "Cesária Évora", "role": "'Barefoot Diva' & Grammy-Winning Singer", "note": "Mindelo-born vocalist who sang barefoot on stages worldwide, sharing Cabo Verde's soulful morna music with millions!", "wiki": "Cesária Évora"},
@@ -301,7 +301,7 @@ FAMOUS_PEOPLE_AMERICAS_AFRICA: dict[str, list[dict]] = {
     ],
     "NER": [
         {"name": "Abdoul Razak Issoufou", "role": "Olympic Taekwondo Medalist", "note": "Niamey-born world champion who won Olympic silver at Rio 2016—Niger's highest Olympic finish ever!", "wiki": "Abdoul Razak Issoufou"},
-        {"name": "Bombino (Omara Moctar)", "role": "Grammy-Nominated Tuareg Guitarist", "note": "Agadez-born desert-rock guitar virtuoso who shares Tuareg poetry and music around the world.", "wiki": "Bombino"},
+        {"name": "Bombino (Omara Moctar)", "role": "Grammy-Nominated Tuareg Guitarist", "note": "Agadez-born desert-rock guitar virtuoso who shares Tuareg poetry and music around the world.", "wiki": "Bombino (musician)"},
     ],
     "TCD": [
         {"name": "Mahamat-Saleh Haroun", "role": "Cannes-Winning Film Director", "note": "Abéché-born filmmaker whose poignant films brought Chadian cinema to international acclaim at the Cannes Film Festival.", "wiki": "Mahamat-Saleh Haroun"},
@@ -309,7 +309,7 @@ FAMOUS_PEOPLE_AMERICAS_AFRICA: dict[str, list[dict]] = {
     ],
     "GAB": [
         {"name": "Pierre-Emerick Aubameyang", "role": "African Footballer of the Year", "note": "Gabon's all-time top soccer scorer and Premier League Golden Boot winner.", "wiki": "Pierre-Emerick Aubameyang"},
-        {"name": "Anthony Obame", "role": "Olympic Taekwondo Silver Medalist", "note": "Libreville-born world champion who won Gabon's first-ever Olympic medal at London 2012!", "wiki": "Anthony Obame"},
+        {"name": "Ruddy Zang Milama", "role": "African Championships Sprint Gold Medalist", "note": "Port-Gentil-born Olympic sprinter who won 100m gold at the 2012 African Championships and World Indoor 60m bronze!", "wiki": "Ruddy Zang Milama"},
     ],
     "COG": [
         {"name": "Alain Mabanckou", "role": "Award-Winning Novelist", "note": "Pointe-Noire-born author of witty, heartfelt novels taught at UCLA and awarded France's Prix Renaudot.", "wiki": "Alain Mabanckou"},
@@ -317,7 +317,7 @@ FAMOUS_PEOPLE_AMERICAS_AFRICA: dict[str, list[dict]] = {
     ],
     "BDI": [
         {"name": "Francine Niyonsaba", "role": "Olympic 800m Silver Medalist", "note": "Ruyigi-born world indoor champion and two-time World Championships silver medalist.", "wiki": "Francine Niyonsaba"},
-        {"name": "Vénuste Niyongabo", "role": "Olympic 5,000m Gold Medalist", "note": "Won Burundi's VERY FIRST Olympic medal—GOLD at the 1996 Atlanta Olympics—in Burundi's debut Olympic Games!", "wiki": "Vénuste Niyongabo"},
+        {"name": "Khadja Nin", "role": "Singer & UNICEF Goodwill Ambassador", "note": "Burundian vocalist who sings in Kirundi, Swahili, and French, sharing East African music globally and advocating for children's education!", "wiki": "Khadja Nin"},
     ],
     "TGO": [
         {"name": "Emmanuel Adebayor", "role": "African Footballer of the Year", "note": "Lomé-born striker who led Togo to its historic first-ever FIFA World Cup appearance (2006) and starred across Europe's top clubs.", "wiki": "Emmanuel Adebayor"},
@@ -329,14 +329,14 @@ FAMOUS_PEOPLE_AMERICAS_AFRICA: dict[str, list[dict]] = {
     ],
     "GIN": [
         {"name": "Mory Kanté", "role": "Kora Musician", "note": "Kissidougou-born griot whose electrifying kora hit 'Yéké Yéké' became the first African single to sell over a million copies in Europe!", "wiki": "Mory Kanté"},
-        {"name": "Camara Laye", "role": "Classic Author", "note": "Kouroussa-born novelist whose beloved memoir 'The African Child' ('L'Enfant noir') is read in schools across Africa and France.", "wiki": "Camara Laye"},
+        {"name": "Naby Keïta", "role": "UEFA Champions League-Winning Midfielder", "note": "Conakry-born captain of Guinea's national soccer team who won the UEFA Champions League and Premier League with Liverpool!", "wiki": "Naby Keïta"},
     ],
     "GNB": [
         {"name": "Luís Cabral", "role": "First President", "note": "Bissau-born co-founder of the independence movement who became Guinea-Bissau's first president in 1973.", "wiki": "Luís Cabral"},
         {"name": "Ansu Fati", "role": "Soccer Star", "note": "Born in Bissau, became the youngest goalscorer in UEFA Champions League history at age 17!", "wiki": "Ansu Fati"},
     ],
     "GNQ": [
-        {"name": "Eric Moussambani ('Eric the Eel')", "role": "Olympic Swimmer", "note": "Malabo-born swimmer who learned to swim in a tiny hotel pool just 8 months before Sydney 2000—winning hearts worldwide for his sheer determination!", "wiki": "Eric Moussambani"},
+        {"name": "Emilio Nsue", "role": "AFCON Golden Boot Winner & Soccer Captain", "note": "Captain of Equatorial Guinea's national soccer team who finished as top scorer of the 2023 Africa Cup of Nations!", "wiki": "Emilio Nsue"},
         {"name": "Donato Ndongo-Bidyogo", "role": "Novelist & Historian", "note": "Acclaimed writer helping bring Equatorial Guinean literature in Spanish to readers worldwide.", "wiki": "Donato Ndongo-Bidyogo"},
     ],
     "CAF": [
@@ -356,12 +356,12 @@ FAMOUS_PEOPLE_AMERICAS_AFRICA: dict[str, list[dict]] = {
         {"name": "Abderrahmane Sissako", "role": "Oscar-Nominated Film Director", "note": "Kiffa-born filmmaker whose acclaimed drama 'Timbuktu' won seven César Awards and earned an Academy Award nomination.", "wiki": "Abderrahmane Sissako"},
     ],
     "DJI": [
-        {"name": "Hussein Ahmed Salah", "role": "Olympic Marathon Medalist", "note": "Ali Sabieh-born distance legend who won Djibouti's first Olympic medal (bronze at Seoul 1988) and two World Championship marathon silvers!", "wiki": "Hussein Ahmed Salah"},
+        {"name": "Abdourahman Waberi", "role": "Novelist & Essayist", "note": "Djibouti City-born internationally acclaimed author whose imaginative novels have been translated into a dozen languages!", "wiki": "Abdourahman Waberi"},
         {"name": "Ayanleh Souleiman", "role": "World Indoor 1500m Champion", "note": "Djibouti-born middle-distance champion who won 2014 World Indoor gold and multiple Diamond League titles.", "wiki": "Ayanleh Souleiman"},
     ],
     "COM": [
         {"name": "El Fardou Ben Nabouhane", "role": "Soccer Star", "note": "Led Comoros to its historic fairy-tale knockout-stage run at its debut 2021 Africa Cup of Nations!", "wiki": "El Fardou Ben Nabouhane"},
-        {"name": "Said Mohamed Cheikh", "role": "Statesman & Physician", "note": "Comorian doctor and early leader who championed education and island self-governance.", "wiki": "Said Mohamed Cheikh"},
+        {"name": "Azali Assoumani", "role": "President & Former African Union Chair", "note": "Mitsoudjé-born statesman who served as Chairperson of the African Union (2023–2024), representing the Comoros on the global stage.", "wiki": "Azali Assoumani"},
     ],
     "STP": [
         {"name": "Alda do Espírito Santo", "role": "Poet & Independence Leader", "note": "Celebrated Santomean poet who wrote the lyrics to São Tomé and Príncipe's national anthem and led its first National Assembly.", "wiki": "Alda do Espírito Santo"},
@@ -373,7 +373,7 @@ FAMOUS_PEOPLE_AMERICAS_AFRICA: dict[str, list[dict]] = {
     ],
     "MYT": [
         {"name": "Zéna M'Déré", "role": "Civic Leader", "note": "Led Mayotte's famous 'Chatouilleuses' women's movement that championed public investment and Mayotte's choice to stay with France.", "wiki": "Zéna M'Déré"},
-        {"name": "Toifilou Maoulida", "role": "Soccer Striker", "note": "Kani-Kéli-born forward who played over 400 top-flight French Ligue 1 matches and inspires youth athletes across Mayotte.", "wiki": "Toifilou Maoulida"},
+        {"name": "Estelle Youssouffa", "role": "Journalist & Member of Parliament", "note": "Mahoran journalist and elected deputy in the French National Assembly championing clean water, schools, and island voices for Mayotte.", "wiki": "Estelle Youssouffa"},
     ],
     "SHN": [
         {"name": "Napoleon Bonaparte", "role": "Famous Exiled Historical Figure", "note": "Spent his final six years (1815–1821) at Longwood House on Saint Helena, dictating memoirs read around the world.", "wiki": "Napoleon"},
@@ -389,14 +389,13 @@ FAMOUS_PEOPLE_AMERICAS_AFRICA: dict[str, list[dict]] = {
 FAMOUS_PEOPLE_AMERICAS_AFRICA.pop("BHS_UNUSED", None)
 FAMOUS_PEOPLE_AMERICAS_AFRICA["MAF"] = [
     {"name": "Louis Constant Fleming", "role": "First President of Saint-Martin", "note": "Led northern Saint-Martin during its 2007 transition into an autonomous French overseas collectivity.", "wiki": "Louis Constant Fleming"},
-    {"name": "Sir Roland Richardson", "role": "Impressionist Painter", "note": "Marigot-born 'Father of Caribbean Impressionism' famous for painting Saint-Martin's flame trees and turquoise bays.", "wiki": "Roland Richardson"},
+    {"name": "Daniel Gibbs", "role": "Former President of Saint-Martin", "note": "Saint-Martin-born statesman who represented Saint-Martin and Saint-Barthélemy in the French National Assembly and guided Hurricane Irma recovery.", "wiki": "Daniel Gibbs"},
 ]
 FAMOUS_PEOPLE_AMERICAS_AFRICA["SPM"][0]["name"] = "Jacques Cartier"
 
 # Wikipedia portrait title overrides for existing curated famousPeople entries
 # whose display name includes multiple people, nicknames, or parentheticals
 CURATED_PERSON_WIKI_OVERRIDES: dict[str, str] = {
-    "Pelé & Marta": "Pelé",
     "An Chang-ho (Historical Korean Heritage)": "Ahn Changho",
     "Sejong the Great": "Sejong the Great",
     "Srinivasa Ramanujan": "Srinivasa Ramanujan",
@@ -404,8 +403,6 @@ CURATED_PERSON_WIKI_OVERRIDES: dict[str, str] = {
     "A. P. J. Abdul Kalam": "A. P. J. Abdul Kalam",
     "BTS & Bong Joon-ho": "Bong Joon-ho",
     "Hayao Miyazaki & Studio Ghibli": "Hayao Miyazaki",
-    "Queen Elizabeth II & Alan Turing": "Alan Turing",
-    "Frida Kahlo & Diego Rivera": "Frida Kahlo",
     "Wright Brothers": "Wright brothers",
     "Katherine Johnson": "Katherine Johnson",
     "Marie Curie (Maria Skłodowska)": "Marie Curie",
@@ -475,4 +472,45 @@ CURATED_PERSON_WIKI_OVERRIDES: dict[str, str] = {
     "Hans Christian Andersen": "Hans Christian Andersen",
     "Niels Bohr": "Niels Bohr",
     "Ole Kirk Christiansen": "Ole Kirk Christiansen",
+    "Cleopatra VII": "Cleopatra",
+    "Empress Taytu Betul": "Taytu Betul",
+    "King Sejong the Great": "Sejong the Great",
+    "Prince Sultan bin Salman": "Sultan bin Salman Al Saud",
+    "Queen Ranavalona III": "Ranavalona III",
+    "Dr. Denis Mukwege": "Denis Mukwege",
+    "Sir W. Arthur Lewis": "W. Arthur Lewis",
+    "Lisa (Lalisa Manobal)": "Lisa (rapper)",
+    "Bombino (Omara Moctar)": "Bombino (musician)",
+    "Pak Du-ik": "Pak Doo-ik",
+    "Agustín Barrios Mangoré": "Agustín Barrios",
+    "Trưng Sisters (Trưng Trắc & Trưng Nhị)": "Trưng sisters",
+}
+
+# Verified direct Wikimedia Commons File: titles for famous people whose portraits
+# come from Wikidata P18, multi-language Wikipedias, or direct Commons archives
+# (or where enwiki's default pageimage was missing/non-solo/a stamp).
+PERSON_COMMONS_FILES: dict[str, str] = {
+    "Andy Griffiths": "File:Andy Griffiths 2019 Texas Book Festival.jpg",
+    "Fazlur Rahman Khan": "File:Fazlur Khan (14396319747).jpg",
+    "Rigoberta Menchú": "File:Rigoberta Menchu 2009 cropped.jpg",
+    "Pia Mia": "File:Pia Mia 2019 by Glenn Francis (cropped).jpg",
+    "Walter Rodney": "File:Zomachi Walter Rodney.jpg",
+    "Maryam Mirzakhani": "File:Maryam Mirzakhani in Seoul 2014.jpg",
+    "King Sejong the Great": "File:020250905 Statue of King Sejong the Great.jpg",
+    "Sir W. Arthur Lewis": "File:Arthur Lewis (1915-1991).jpg",
+    "Fatima al-Fihri": "File:Fatima Fihria (cropped).jpg",
+    "Louis Constant Fleming": "File:Louis Constant Fleming.jpg",
+    "Ahmad ibn Majid": "File:Négociant musulman de Mascate.jpg",
+    "Nizar Qabbani": "File:Nizar qabbani 01.jpg",
+    "Walter Lini": "File:Walter Lini profile 1983 (cropped).jpg",
+    "Agustín Barrios Mangoré": "File:Agustín Barrios 1922.jpg",
+    "Luis Suárez": "File:Luis Suárez 2018.jpg",
+    "Empress Taytu Betul": "File:Taytu Betul.jpg",
+    "Hakeem Olajuwon": "File:Hakeem Olajuwon 20 June 1984 San Angelo Standard-Times (cropped).jpg",
+    "Toktar Aubakirov": "File:ToktarAwbakirov 140x190.jpg",
+    "Frankie Fredericks": "File:Osaka07 Opening Frankie Fredericks.jpg",
+    "Sir Jacob Vouza": "File:Sir Jacob Vouza memorial at Rove, Honiara Solomon Islands.jpg",
+    "Mary Prince": "File:The History of A West Indian Slave, Mary Prince Front Cover.jpg",
+    "Thomas Mofolo": "File:Sketch of Thomas Mofolo by Frédéric Christol 1911.png",
+    "Frantz Fanon": "File:Photograph of Frantz Fanon from Black Skin White Masks (1967) dust jacket.webp",
 }

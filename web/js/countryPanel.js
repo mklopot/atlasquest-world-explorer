@@ -16,8 +16,8 @@ import {
   formatPopulation,
   formatPopulationExact,
   formatUsdPerCapita,
-} from './formatters.js?v=1.15.0';
-import { buildCountryQuiz } from './quiz.js?v=1.15.0';
+} from './formatters.js?v=1.16.0';
+import { buildCountryQuiz } from './quiz.js?v=1.16.0';
 
 // Shared audio playback state so switching countries or playing another clip stops the previous one cleanly
 let activeAudio = null;
@@ -876,6 +876,7 @@ export function renderCountryPanel({
         </div>
 
         <h2 class="section-heading" style="margin-top: 18px;"><span class="sec-emoji">🦁</span> Common Wild Animals</h2>
+        ${country.wildlifeNote ? `<div class="airport-note">🌿 ${escapeHtml(country.wildlifeNote)}</div>` : ''}
         <div class="photo-grid single-col-wide">
           ${animals
             .map((a) =>
@@ -908,11 +909,20 @@ export function renderCountryPanel({
               (p) => `
                 <article class="person-card">
                   ${
-                    p.photoUrl
-                      ? `<div class="person-portrait-wrap" data-lightbox-url="${escapeHtml(p.photoUrl)}" data-lightbox-caption="${escapeHtml(`${p.name}${p.role ? ` (${p.role})` : ''} — ${p.note}`)}" data-lightbox-source="${escapeHtml(p.sourceUrl || '')}" role="button" tabindex="0" aria-label="Enlarge portrait of ${escapeHtml(p.name)}">
-                           <img class="person-portrait" src="${escapeHtml(p.photoUrl)}" alt="Portrait of ${escapeHtml(p.name)}" loading="lazy" referrerpolicy="no-referrer" />
+                    p.photoUrl && p.photoUrl2
+                      ? `<div class="person-portrait-pair">
+                           <div class="person-portrait-wrap person-portrait-half" data-lightbox-url="${escapeHtml(p.photoUrl)}" data-lightbox-caption="${escapeHtml(`${p.photoName1 || p.name}${p.role ? ` (${p.role})` : ''} — ${p.note}`)}" data-lightbox-source="${escapeHtml(p.sourceUrl || '')}" role="button" tabindex="0" aria-label="Enlarge portrait of ${escapeHtml(p.photoName1 || p.name)}">
+                             <img class="person-portrait" src="${escapeHtml(p.photoUrl)}" alt="Portrait of ${escapeHtml(p.photoName1 || p.name)}" loading="lazy" referrerpolicy="no-referrer" />
+                           </div>
+                           <div class="person-portrait-wrap person-portrait-half" data-lightbox-url="${escapeHtml(p.photoUrl2)}" data-lightbox-caption="${escapeHtml(`${p.photoName2 || p.name}${p.role ? ` (${p.role})` : ''} — ${p.note}`)}" data-lightbox-source="${escapeHtml(p.sourceUrl2 || p.sourceUrl || '')}" role="button" tabindex="0" aria-label="Enlarge portrait of ${escapeHtml(p.photoName2 || p.name)}">
+                             <img class="person-portrait" src="${escapeHtml(p.photoUrl2)}" alt="Portrait of ${escapeHtml(p.photoName2 || p.name)}" loading="lazy" referrerpolicy="no-referrer" />
+                           </div>
                          </div>`
-                      : `<div class="person-portrait-wrap person-portrait-fallback" aria-hidden="true"><span>${escapeHtml((p.name || '?').slice(0, 1))}</span></div>`
+                      : p.photoUrl
+                        ? `<div class="person-portrait-wrap" data-lightbox-url="${escapeHtml(p.photoUrl)}" data-lightbox-caption="${escapeHtml(`${p.name}${p.role ? ` (${p.role})` : ''} — ${p.note}`)}" data-lightbox-source="${escapeHtml(p.sourceUrl || '')}" role="button" tabindex="0" aria-label="Enlarge portrait of ${escapeHtml(p.name)}">
+                             <img class="person-portrait" src="${escapeHtml(p.photoUrl)}" alt="Portrait of ${escapeHtml(p.name)}" loading="lazy" referrerpolicy="no-referrer" />
+                           </div>`
+                        : `<div class="person-portrait-wrap person-portrait-fallback" aria-hidden="true"><span>${escapeHtml((p.name || '?').slice(0, 1))}</span></div>`
                   }
                   <div class="person-body">
                     <div class="item-card-head">

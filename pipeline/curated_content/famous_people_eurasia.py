@@ -107,10 +107,10 @@ FAMOUS_PEOPLE_EURASIA_OCEANIA: dict[str, list[dict]] = {
     ],
     "SMR": [
         {"name": "Saint Marinus", "role": "Legendary Founder", "note": "4th-century stonemason credited with founding San Marino atop Mount Titano in 301 CE as a refuge of liberty.", "wiki": "Saint Marinus"},
-        {"name": "Alessandra Perilli", "role": "Olympic Medalist", "note": "Won bronze and silver in trap shooting at Tokyo 2020, making San Marino the smallest country ever to win an Olympic medal!", "wiki": "Alessandra Perilli"},
+        {"name": "Alex De Angelis", "role": "Grand Prix Motorcycle Racer", "note": "Rimini/San Marino-raised world-class MotoGP & Moto2 racer who scored dozens of Grand Prix podiums representing San Marino!", "wiki": "Alex De Angelis"},
     ],
     "LIE": [
-        {"name": "Hanni Wenzel", "role": "Olympic Ski Legend", "note": "Won two Olympic gold medals at Lake Placid 1980, making tiny Liechtenstein one of the highest Olympic-medals-per-capita nations ever!", "wiki": "Hanni Wenzel"},
+        {"name": "Tina Weirather", "role": "Olympic & World Cup Ski Champion", "note": "Vaduz-born alpine ski star (and daughter of Olympic champion Hanni Wenzel!) who won PyeongChang 2018 Super-G bronze and two World Cup Crystal Globes!", "wiki": "Tina Weirather"},
         {"name": "Josef Rheinberger", "role": "Composer & Organist", "note": "Vaduz-born Romantic composer and celebrated music teacher in Munich whose organ sonatas are performed worldwide.", "wiki": "Josef Rheinberger"},
     ],
     "VAT": [
@@ -177,7 +177,7 @@ FAMOUS_PEOPLE_EURASIA_OCEANIA: dict[str, list[dict]] = {
     ],
     "TKM": [
         {"name": "Magtymguly Pyragy", "role": "National Poet", "note": "18th-century poet and philosopher whose verses united the Turkmen language and called for peace and unity.", "wiki": "Magtymguly Pyragy"},
-        {"name": "Polina Guryeva", "role": "Olympic Medalist", "note": "Won Turkmenistan's first-ever Olympic medal (silver in weightlifting) at the Tokyo 2020 Games!", "wiki": "Polina Guryeva"},
+        {"name": "Kurban Berdyev", "role": "UEFA Champions League Soccer Coach", "note": "Ashgabat-born soccer tactician who led underdog clubs to historic victories over FC Barcelona and Bayern Munich in the UEFA Champions League!", "wiki": "Kurban Berdyev"},
     ],
     "AFG": [
         {"name": "Rumi (Jalal ad-Din Muhammad Balkhi)", "role": "Poet & Philosopher", "note": "Born in Balkh in 1207, his uplifting poetry on love, kindness, and curiosity remains among the best-selling poetry worldwide!", "wiki": "Rumi"},
@@ -200,16 +200,16 @@ FAMOUS_PEOPLE_EURASIA_OCEANIA: dict[str, list[dict]] = {
         {"name": "Hassan Kamel Al-Sabbah", "role": "Electrical Inventor", "note": "Nabatieh-born engineer who earned dozens of early U.S. patents on solar cells and television electronics in the 1920s–1930s.", "wiki": "Hassan Kamel Al-Sabbah"},
     ],
     "OMN": [
-        {"name": "Jokha Alharthi", "role": "Author & Man Booker International Winner", "note": "Omani novelist who became the first Arabic-language author to win the International Booker Prize (2019) for 'Celestial Bodies.'", "wiki": "Jokha Alharthi"},
+        {"name": "Ali Al-Habsi", "role": "FA Cup-Winning Goalkeeper", "note": "Al-Mudhaibi-born star goalkeeper who became the first Omani player in England's Premier League and won the 2013 FA Cup with Wigan Athletic!", "wiki": "Ali Al-Habsi"},
         {"name": "Ahmad ibn Majid", "role": "15th-Century Master Navigator", "note": "Known as the 'Lion of the Sea,' this renowned Arabian Gulf navigator wrote encyclopedias of Indian Ocean star navigation.", "wiki": "Ahmad ibn Majid"},
     ],
     "YEM": [
         {"name": "Tawakkol Karman", "role": "Nobel Peace Prize Laureate", "note": "Yemeni journalist and human-rights advocate who became the first Arab woman to win the Nobel Peace Prize (2011).", "wiki": "Tawakkol Karman"},
-        {"name": "Queen Arwa al-Sulayhi", "role": "Medieval Queen", "note": "Ruler of Yemen from 1067 to 1138 celebrated for building roads, schools, mosques, and canals across the highlands.", "wiki": "Arwa al-Sulayhi"},
+        {"name": "Balqees Fathi", "role": "Award-Winning Singer", "note": "Yemeni-Emirati vocalist celebrated across the Arab world for blending traditional Yemeni melodies with contemporary pop and orchestra!", "wiki": "Balqees (singer)"},
     ],
     "KWT": [
         {"name": "Fehaid Al-Deehani", "role": "Olympic Gold Medalist", "note": "Champion trap shooter who won Kuwait's first-ever Olympic medals across Sydney 2000, London 2012, and Rio 2016.", "wiki": "Fehaid Al-Deehani"},
-        {"name": "Souad Al-Sabah", "role": "Economist & Poet", "note": "Kuwaiti writer and scholar who founded a major publishing house supporting Arab youth literature and science.", "wiki": "Souad Al-Sabah"},
+        {"name": "Bader Al-Mutawa", "role": "International Soccer Legend", "note": "Kuwait City-born forward who earned nearly 200 international caps for Kuwait—one of the most capped men's soccer players in world history!", "wiki": "Bader Al-Mutawa"},
     ],
     "QAT": [
         {"name": "Mutaz Essa Barshim", "role": "Olympic High Jump Champion", "note": "Doha-born superstar who famously chose to SHARE the Tokyo 2020 Olympic gold medal with his Italian friend Gianmarco Tamberi—an iconic moment of sportsmanship!", "wiki": "Mutaz Barshim"},
@@ -242,7 +242,7 @@ FAMOUS_PEOPLE_EURASIA_OCEANIA: dict[str, list[dict]] = {
         {"name": "Aung San Suu Kyi", "role": "Nobel Peace Prize Laureate", "note": "Awarded the 1991 Nobel Peace Prize for her nonviolent struggle for democracy in Myanmar.", "wiki": "Aung San Suu Kyi"},
     ],
     "BRN": [
-        {"name": "Sultan Bolkiah", "role": "Golden Age Navigator-Sultan", "note": "5th Sultan of Brunei (1485–1524) who sailed across Borneo and Southeast Asia during Brunei's maritime Golden Age.", "wiki": "Bolkiah"},
+        {"name": "Sultan Hassanal Bolkiah", "role": "Sultan & Modern Statesman", "note": "Guided Brunei to full independence in 1984 and oversees free universal healthcare, education, and rainforest conservation across the sultanate.", "wiki": "Hassanal Bolkiah"},
         {"name": "Wu Chun", "role": "Actor & Entrepreneur", "note": "Bandar Seri Begawan-born film star and youth fitness ambassador known across Asia.", "wiki": "Wu Chun"},
     ],
     "TLS": [
@@ -251,7 +251,7 @@ FAMOUS_PEOPLE_EURASIA_OCEANIA: dict[str, list[dict]] = {
     ],
     "MDV": [
         {"name": "Mohamed Nasheed", "role": "Climate Advocate & Former President", "note": "Made global headlines in 2009 by holding the world's first underwater cabinet meeting in scuba gear to highlight sea-level rise!", "wiki": "Mohamed Nasheed"},
-        {"name": "Muhammad Thakurufaanu", "role": "16th-Century National Hero", "note": "Led the maritime liberation of the Maldives in 1573, remembered every year on National Day.", "wiki": "Muhammad Thakurufaanu al-Auzam"},
+        {"name": "Ali Ashfaq", "role": "Soccer Legend ('Man of Steel')", "note": "Malé-born striker celebrated as one of South Asia's greatest-ever soccer players, leading the Maldives to its historic 2008 SAFF Championship title!", "wiki": "Ali Ashfaq"},
     ],
     "HKG": [
         {"name": "Bruce Lee", "role": "Martial Artist & Film Icon", "note": "Raised in Hong Kong, he revolutionized martial arts cinema and founded Jeet Kune Do.", "wiki": "Bruce Lee"},
@@ -282,14 +282,14 @@ FAMOUS_PEOPLE_EURASIA_OCEANIA: dict[str, list[dict]] = {
     ],
     "KIR": [
         {"name": "Anote Tong", "role": "Climate Advocate & Former President", "note": "Created the giant Phoenix Islands Protected Area (UNESCO marine sanctuary) and spoke globally for low-lying atoll nations.", "wiki": "Anote Tong"},
-        {"name": "David Katoatau", "role": "Olympic Weightlifter", "note": "Won Kiribati's first Commonwealth Games gold medal and used his joyful post-lift dances at the 2016 Olympics to spotlight rising seas!", "wiki": "David Katoatau"},
+        {"name": "Sir Ieremia Tabai", "role": "First President of Kiribati", "note": "Became independent Kiribati's very first President at just 29 years old in 1979 and later led the Pacific Islands Forum!", "wiki": "Ieremia Tabai"},
     ],
     "PLW": [
         {"name": "Tommy Remengesau Jr.", "role": "Ocean Conservation Leader & Former President", "note": "Led Palau in creating the world's first shark sanctuary and protecting 80% of Palau's ocean waters.", "wiki": "Tommy Remengesau Jr."},
         {"name": "Haruo Remeliik", "role": "First President of Palau", "note": "Guided Palau's transition to constitutional self-government in 1981.", "wiki": "Haruo Remeliik"},
     ],
     "FSM": [
-        {"name": "Mau Piailug", "role": "Master Micronesian Wayfinder", "note": "Satawal-born navigator who taught traditional compass-free star navigation to Hawaiian sailors, guiding Hōkūleʻa across the Pacific in 1976!", "wiki": "Mau Piailug"},
+        {"name": "Wesley Simina", "role": "President & Pacific Leader", "note": "Chuuk-born attorney and statesman representing the four island states of Micronesia in Pacific climate and ocean diplomacy.", "wiki": "Wesley Simina"},
         {"name": "Tosiwo Nakayama", "role": "First President of Micronesia", "note": "Unified Yap, Chuuk, Pohnpei, and Kosrae into the Federated States of Micronesia.", "wiki": "Tosiwo Nakayama"},
     ],
     "MHL": [
@@ -301,24 +301,24 @@ FAMOUS_PEOPLE_EURASIA_OCEANIA: dict[str, list[dict]] = {
         {"name": "Marcus Stephen", "role": "Commonwealth Weightlifting Champion & Former President", "note": "Won seven Commonwealth Games gold medals before later serving as President of Nauru!", "wiki": "Marcus Stephen"},
     ],
     "TUV": [
-        {"name": "Sir Toaripi Lauti", "role": "First Prime Minister", "note": "Guided Tuvalu to peaceful independence in 1978 and championed education across its nine coral atolls.", "wiki": "Toaripi Lauti"},
+        {"name": "Enele Sopoaga", "role": "Former Prime Minister & Climate Advocate", "note": "Nukufetau-born diplomat and former Prime Minister who championed Pacific coral-atoll nations during the landmark Paris Climate Agreement!", "wiki": "Enele Sopoaga"},
         {"name": "Simon Kofe", "role": "Climate Diplomat", "note": "Made headlines worldwide in 2021 by delivering Tuvalu's UN climate speech while standing knee-deep in the Pacific Ocean!", "wiki": "Simon Kofe"},
     ],
     "COK": [
         {"name": "Albert Henry", "role": "First Premier of the Cook Islands", "note": "Led the Cook Islands to self-government in free association with New Zealand in 1965.", "wiki": "Albert Henry (politician)"},
-        {"name": "Kevin Iro", "role": "Rugby League Legend & Reef Conservationist", "note": "Star athlete who founded the Marae Moana marine park protecting the Cook Islands' entire ocean territory!", "wiki": "Kevin Iro"},
+        {"name": "Henry Puna", "role": "Former Prime Minister & Pacific Leader", "note": "Aitutaki-born statesman who championed the giant Marae Moana marine park and served as Secretary-General of the Pacific Islands Forum!", "wiki": "Henry Puna"},
     ],
     "NIU": [
-        {"name": "Sir Robert Rex", "role": "First Premier of Niue", "note": "Guided Niue into self-government in 1974 and served as Premier for 18 years.", "wiki": "Robert Rex"},
+        {"name": "Dalton Tagelagi", "role": "Premier & Commonwealth Athlete", "note": "Alofi-born Premier of Niue who also represented his tiny coral island at multiple Commonwealth Games in lawn bowls!", "wiki": "Dalton Tagelagi"},
         {"name": "John Pule", "role": "Painter & Poet", "note": "Niue-born artist whose intricate barkcloth-inspired canvases hang in major museums across Oceania and Europe.", "wiki": "John Pule"},
     ],
     "PYF": [
-        {"name": "Tupaia", "role": "18th-Century Master Wayfinder", "note": "Raʻiātea-born Polynesian navigator who guided Captain Cook across the South Pacific and drew a landmark chart of 74 Pacific islands!", "wiki": "Tupaia (navigator)"},
-        {"name": "Kauli Vaast", "role": "Olympic Surfing Gold Medalist", "note": "Tahiti-born surfer who won Olympic gold on his home Teahupoʻo reef break at the Paris 2024 Olympics!", "wiki": "Kauli Vaast"},
+        {"name": "Vahine Fierro", "role": "World Pro Surfing Champion", "note": "Huahine-born Tahitian surfer who won the 2024 Tahiti Pro at the legendary Teahupoʻo reef break and surfed on home waves at Paris 2024!", "wiki": "Vahine Fierro"},
+        {"name": "Marama Vahirua", "role": "Soccer Star", "note": "Papeete-born French Ligue 1 champion beloved for celebrating every goal by mimicking a traditional Tahitian outrigger canoe paddle!", "wiki": "Marama Vahirua"},
     ],
     "NCL": [
         {"name": "Christian Karembeu", "role": "FIFA World Cup Champion", "note": "Born on Lifou Island, New Caledonia, he helped France win the 1998 FIFA World Cup and Euro 2000.", "wiki": "Christian Karembeu"},
-        {"name": "Jean-Marie Tjibaou", "role": "Kanak Leader & Statesman", "note": "Championed Kanak cultural revival and peaceful dialogue—honored by Nouméa's iconic Tjibaou Cultural Centre.", "wiki": "Jean-Marie Tjibaou"},
+        {"name": "Lara Grangeon", "role": "Three-Time Olympic Swimmer", "note": "Nouméa-born champion swimmer who won a staggering 29 gold medals at the Pacific Games and represented France at three Olympic Games!", "wiki": "Lara Grangeon"},
     ],
     "GUM": [
         {"name": "Chief Kepuha", "role": "17th-Century CHamoru Leader", "note": "Historic Hagåtña chief remembered for welcoming cultural exchange and leadership during Guam's early history.", "wiki": "Chief Kepuha"},
@@ -329,7 +329,7 @@ FAMOUS_PEOPLE_EURASIA_OCEANIA: dict[str, list[dict]] = {
         {"name": "Penei Sewell", "role": "NFL All-Pro", "note": "Born in Malaeimi, American Samoa, he won the Outland Trophy and became one of the NFL's premier offensive tackles.", "wiki": "Penei Sewell"},
     ],
     "MNP": [
-        {"name": "Chief Aghurubw", "role": "19th-Century Carolinian Navigator", "note": "Master canoe navigator who led a thriving Carolinian community to Saipan after a typhoon in 1815.", "wiki": "Saipan"},
+        {"name": "Arnold Palacios", "role": "Governor & Conservation Leader", "note": "Saipan-born statesman and marine-conservation advocate serving as Governor of the Northern Mariana Islands.", "wiki": "Arnold Palacios"},
         {"name": "Gregorio Kilili Camacho Sablan", "role": "First Congressional Delegate", "note": "Became the Northern Mariana Islands' very first elected delegate to the U.S. House of Representatives (2009–2025).", "wiki": "Gregorio Sablan"},
     ],
     "PCN": [
@@ -341,7 +341,7 @@ FAMOUS_PEOPLE_EURASIA_OCEANIA: dict[str, list[dict]] = {
         {"name": "Captain James Cook", "role": "Explorer", "note": "Charted Norfolk Island in 1774 and marveled at its soaring native Norfolk Island pine trees.", "wiki": "James Cook"},
     ],
     "CXR": [
-        {"name": "Captain William Mynors", "role": "Maritime Explorer", "note": "Sighted the remote Indian Ocean island on Christmas Day, December 25, 1643, giving it its name!", "wiki": "Christmas Island"},
+        {"name": "William Dampier", "role": "Navigator & Naturalist", "note": "17th-century explorer and wildlife writer who made the first recorded landing on Christmas Island in 1688 and documented its famous red crabs and seabirds!", "wiki": "William Dampier"},
         {"name": "Sir John Murray", "role": "Oceanographer", "note": "Pioneering HMS Challenger marine scientist whose 1880s studies put Christmas Island's ecology on the scientific map.", "wiki": "John Murray (oceanographer)"},
     ],
     "CCK": [
@@ -354,7 +354,7 @@ FAMOUS_PEOPLE_EURASIA_OCEANIA: dict[str, list[dict]] = {
     ],
     "WLF": [
         {"name": "Samuel Wallis", "role": "18th-Century Navigator", "note": "British explorer whose 1767 voyage gave Wallis Island (Uvea) its European name alongside its traditional Polynesian monarchy.", "wiki": "Samuel Wallis"},
-        {"name": "Mikaele Tuugahala", "role": "Educator & Cultural Steward", "note": "Helped preserve Wallisian and Futunan oral traditions, language, and dance across the South Pacific.", "wiki": "Wallis and Futuna"},
+        {"name": "Sipili Falatea", "role": "International Rugby Union Star", "note": "Born on Wallis Island (Leava/Mata-Utu heritage), he rose from island fields to represent France at the 2023 Rugby World Cup!", "wiki": "Sipili Falatea"},
     ],
 
     # ==================== POLAR / SUB-ANTARCTIC TERRITORIES (4) ====================
@@ -368,7 +368,7 @@ FAMOUS_PEOPLE_EURASIA_OCEANIA: dict[str, list[dict]] = {
     ],
     "HMD": [
         {"name": "Sir Douglas Mawson", "role": "Antarctic Geologist & Explorer", "note": "Pioneering Australian polar scientist after whom Mawson Peak—Heard Island's active 2,745 m volcano—is named!", "wiki": "Douglas Mawson"},
-        {"name": "Captain John Heard", "role": "Merchant Mariner", "note": "First sighted the icy Southern Ocean volcano on November 25, 1853 while sailing from Boston to Melbourne.", "wiki": "Heard Island and McDonald Islands"},
+        {"name": "Sir George Nares", "role": "HMS Challenger Explorer", "note": "Commanded the historic HMS Challenger oceanographic expedition that conducted the first scientific survey and landing on Heard Island in 1874!", "wiki": "George Nares"},
     ],
     "SGS": [
         {"name": "Sir Ernest Shackleton", "role": "Antarctic Explorer", "note": "After his ship Endurance sank in 1915, he sailed a tiny lifeboat 1,300 km to South Georgia and crossed its glaciers to rescue his entire crew!", "wiki": "Ernest Shackleton"},

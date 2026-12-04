@@ -789,6 +789,15 @@ MEDIA_COMMONS_FILES: dict[str, str] = {
     "Ushahidi Crisis-Mapping Platform": "File:Nairobi skyline featuring Nyayo House, Teleposta Towers, and I&M Bank Tower.jpg",
     "Guurti Traditional Peace-Council System": "File:Aerial view of Hargeisa DJI 0230.jpg",
     "Algebra & Algorithms (al-Khwarizmi)": "File:Statue of Muhammad ibn Musa al-Khwarizmi in Urgench (2).jpg",
+    "Evening Plaza Strolls & Coastal Festivals": "File:Piazza Navona (Rome) at night.jpg",
+    "Roman Concrete Arches & Aqueducts (Vitruvius)": "File:Pont du Gard BLS.jpg",
+    "Sistine Chapel & Vatican Museums": "File:Sistina-interno.jpg",
+    "Pontifical Swiss Guard": "File:Swiss guard Vatican City.jpg",
+    "Khachapuri (Georgian Cheese Bread)": "File:Old Tbilisi, Georgian khachapuri, Georgia.jpg",
+    "Khinkali Dumplings & Qvevri Heritage": "File:Khinkali, Restaurant Aragvi.jpg",
+    "Lavash Flatbread, Khorovats & Dolma": "File:Pan armenio en el mercado de Yerevan.JPG",
+    "Duduk Flute Music & Khachkar Stone Crosses": "File:Kids Playing duduk.jpg",
+    "Mugham Music & Azerbaijani Carpet Weaving": "File:Carpet market Elizavetpol XIXcentury.jpg",
 }
 
 # High-priority verified real-photograph Wikipedia title overrides for inventions &
@@ -846,6 +855,7 @@ MEDIA_PHOTO_OVERRIDES: dict[str, str] = {
     "Golden Temples (Wats) & Tuk-Tuks": "Wat Phra Kaew",
     "Cappadocia Fairy Chimneys & Hot Air Balloons": "Hot air balloon",
     "Mount Kilimanjaro & Serengeti": "Ngorongoro Conservation Area",
+    "Azerbaijani Plov, Dolma & Tea Culture": "Dolma",
     # Famous inventions across all 254 countries (100% real, non-duplicate photos)
     "Cardiopad Medical Tablet (Arthur Zang)": "Tablet computer",
     "Marshallese Rebbelib Stick-Chart Wave Maps": "Outrigger canoe",
