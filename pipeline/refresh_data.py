@@ -2897,7 +2897,7 @@ def run_refresh(
 
     manifest = {
         "appName": "AtlasQuest World Explorer",
-        "schemaVersion": "1.14",
+        "schemaVersion": "1.16",
         "lastRefreshedAt": now_iso,
         "nextScheduledRefresh": next_iso,
         "refreshSchedule": schedule_label,
