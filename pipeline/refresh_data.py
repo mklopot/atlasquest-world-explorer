@@ -690,21 +690,69 @@ def fetch_wikipedia_language_audio(wiki_titles: list[str]) -> dict[str, str]:
             if not candidates:
                 continue
 
-            # Rank native samples: prefer UDHR / North Wind / Lingua Libre / spoken phrases over English pronunciations
+            # Strictly accept ONLY genuine multi-word native spoken passages (UDHR Article 1,
+            # North Wind & the Sun fable, Wikitongues, or curated spoken prayers).
+            # Reject single-word language-name pronunciations (especially Lingua Libre LL-Q,
+            # English en-us/en-gb clips, and IPA phoneme clips).
+            passage_markers = (
+                "universal declaration",
+                "udhr",
+                "art1",
+                "art_1",
+                "article_1",
+                "article 1",
+                "north wind",
+                "nordwind",
+                "bijhe",
+                "biise",
+                "wikitongues",
+                "abunbshmayo",
+                "grace_in_ewe",
+                "grace in ewe",
+                "geau",
+            )
+            forbidden_markers = (
+                "ll-q",
+                "(eng)",
+                "en-us-",
+                "en-uk-",
+                "en-gb-",
+                "nasal",
+                "plosive",
+                "fricative",
+                "affricate",
+                "vowel",
+                "consonant",
+                "alveolar",
+                "velar",
+                "uvular",
+                "palatal",
+                "bilabial",
+                "glottal",
+                "voiceless",
+                "voiced",
+                "whistle",
+            )
+
+            valid_candidates = []
+            for fname in candidates:
+                low = fname.lower()
+                if any(bad in low for bad in forbidden_markers):
+                    continue
+                if any(good in low for good in passage_markers):
+                    valid_candidates.append(fname)
+
+            if not valid_candidates:
+                continue
+
             def rank_audio(fname: str) -> tuple:
                 low = fname.lower()
-                is_en_pron = 1 if (low.startswith("file:en-us-") or low.startswith("file:en-uk-") or low.startswith("file:en-gb-")) else 0
-                is_udhr = 0 if ("universal declaration" in low or "udhr" in low or "art1" in low) else 1
-                is_fable = 0 if ("north wind" in low or "nordwind" in low or "bijhe" in low) else 1
-                is_ll = 0 if "ll-q" in low else 1
-                is_mp3_wav = 0 if low.endswith((".mp3", ".wav")) else 1
-                return (is_en_pron, is_udhr, is_fable, is_ll, is_mp3_wav, len(fname))
+                is_udhr = 0 if ("universal declaration" in low or "udhr" in low or "art1" in low or "article" in low) else 1
+                is_fable = 0 if ("north wind" in low or "nordwind" in low or "bijhe" in low or "biise" in low) else 1
+                is_mp3_ogg = 0 if low.endswith((".mp3", ".ogg", ".oga")) else 1
+                return (is_udhr, is_fable, is_mp3_ogg, len(fname))
 
-            best = sorted(candidates, key=rank_audio)[0]
-            # Avoid picking an English pronunciation of a non-English language's name
-            if not ptitle.lower().startswith("english") and best.lower().startswith(("file:en-us-", "file:en-uk-", "file:en-gb-")):
-                continue
-            audio_by_title[ptitle] = best
+            audio_by_title[ptitle] = sorted(valid_candidates, key=rank_audio)[0]
 
         for orig in batch:
             cur = norm_map.get(orig, orig)
@@ -2289,7 +2337,7 @@ def run_refresh(
 
     manifest = {
         "appName": "AtlasQuest World Explorer",
-        "schemaVersion": "1.5",
+        "schemaVersion": "1.6",
         "lastRefreshedAt": now_iso,
         "nextScheduledRefresh": next_iso,
         "refreshSchedule": schedule_label,

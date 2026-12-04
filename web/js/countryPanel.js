@@ -16,8 +16,8 @@ import {
   formatPopulation,
   formatPopulationExact,
   formatUsdPerCapita,
-} from './formatters.js?v=1.5.1';
-import { buildCountryQuiz } from './quiz.js?v=1.5.1';
+} from './formatters.js?v=1.6.0';
+import { buildCountryQuiz } from './quiz.js?v=1.6.0';
 
 // Shared audio playback state so switching countries or playing another clip stops the previous one cleanly
 let activeAudio = null;
@@ -33,13 +33,6 @@ export function stopAllAudio() {
     }
     activeAudio = null;
   }
-  if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-    try {
-      window.speechSynthesis.cancel();
-    } catch {
-      // Ignore speech cleanup errors
-    }
-  }
   if (activePlayBtn) {
     const defaultLabel = activePlayBtn.getAttribute('data-idle-label') || '🔊 Listen';
     activePlayBtn.textContent = defaultLabel;
@@ -48,78 +41,32 @@ export function stopAllAudio() {
   }
 }
 
-function speakFallbackPhrase(btn, text, bcp47) {
-  if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
-    btn.textContent = '↗ Open Audio';
-    return;
-  }
-  try {
-    window.speechSynthesis.cancel();
-    const utter = new SpeechSynthesisUtterance(text);
-    if (bcp47) utter.lang = bcp47;
-    utter.rate = 0.92;
-    activePlayBtn = btn;
-    btn.textContent = '⏹ Stop';
-    btn.classList.add('playing');
-    utter.onend = () => {
-      if (activePlayBtn === btn) stopAllAudio();
-    };
-    utter.onerror = () => {
-      if (activePlayBtn === btn) stopAllAudio();
-    };
-    window.speechSynthesis.speak(utter);
-  } catch {
-    stopAllAudio();
-  }
-}
-
-function playAudioSample({ btn, audioUrl, fallbackPhrase, bcp47 }) {
+function playAudioSample({ btn, audioUrl }) {
   const wasSame = activePlayBtn === btn;
   stopAllAudio();
-  if (wasSame) return;
+  if (wasSame || !audioUrl) return;
 
-  if (audioUrl) {
-    const audio = new Audio(audioUrl);
-    activeAudio = audio;
-    activePlayBtn = btn;
-    btn.textContent = '⏳ Loading…';
-    btn.classList.add('playing');
+  const audio = new Audio(audioUrl);
+  activeAudio = audio;
+  activePlayBtn = btn;
+  btn.textContent = '⏳ Loading…';
+  btn.classList.add('playing');
 
-    audio.addEventListener('playing', () => {
-      if (activePlayBtn === btn) btn.textContent = '⏹ Stop';
-    });
-    audio.addEventListener('ended', () => {
+  audio.addEventListener('playing', () => {
+    if (activePlayBtn === btn) btn.textContent = '⏹ Stop';
+  });
+  audio.addEventListener('ended', () => {
+    if (activePlayBtn === btn) stopAllAudio();
+  });
+  audio.addEventListener('error', () => {
+    if (activePlayBtn === btn) stopAllAudio();
+  });
+
+  const playPromise = audio.play();
+  if (playPromise && typeof playPromise.catch === 'function') {
+    playPromise.catch(() => {
       if (activePlayBtn === btn) stopAllAudio();
     });
-    audio.addEventListener('error', () => {
-      if (activePlayBtn === btn) {
-        activeAudio = null;
-        if (fallbackPhrase) {
-          speakFallbackPhrase(btn, fallbackPhrase, bcp47);
-        } else {
-          stopAllAudio();
-        }
-      }
-    });
-
-    const playPromise = audio.play();
-    if (playPromise && typeof playPromise.catch === 'function') {
-      playPromise.catch(() => {
-        if (activePlayBtn === btn) {
-          activeAudio = null;
-          if (fallbackPhrase) {
-            speakFallbackPhrase(btn, fallbackPhrase, bcp47);
-          } else {
-            stopAllAudio();
-          }
-        }
-      });
-    }
-    return;
-  }
-
-  if (fallbackPhrase) {
-    speakFallbackPhrase(btn, fallbackPhrase, bcp47);
   }
 }
 
@@ -243,13 +190,14 @@ export function renderCountryPanel({
     : (country.languages || []).map((name) => ({ name, status: 'Official', percent: null }));
 
   const INITIAL_LANG_LIMIT = 6;
+  let hasAnyLangAudio = false;
   const languagesHtml = spokenList
     .map((entry, idx) => {
       const langName = entry.name;
       const meta = sharedMedia?.languages?.[langName] || {
         name: langName,
         family: 'Regional Language Family',
-        bcp47: 'en',
+        bcp47: null,
         isSign: false,
         greeting: null,
         meaning: null,
@@ -266,24 +214,27 @@ export function renderCountryPanel({
           ? 'lang-status-heritage'
           : 'lang-status-spoken';
 
+      if (meta.audioUrl && !meta.isSign) hasAnyLangAudio = true;
+
+      // Only show the Listen button when a verified native spoken passage recording exists
       const audioControls = meta.isSign
         ? `<a class="lang-sign-badge" href="${escapeHtml(meta.wikiUrl || '#')}" target="_blank" rel="noopener noreferrer">🤟 Sign Language</a>`
-        : `<div class="lang-audio-actions">
-             <button
-               type="button"
-               class="audio-play-btn"
-               data-audio-url="${escapeHtml(meta.audioUrl || '')}"
-               data-speech-phrase="${escapeHtml(meta.greeting || langName)}"
-               data-speech-lang="${escapeHtml(meta.bcp47 || '')}"
-               data-idle-label="🔊 Listen"
-               title="${meta.audioUrl ? 'Play native speaker audio recording' : 'Play spoken greeting sample'}"
-             >🔊 Listen</button>
-             ${
-               meta.audioPageUrl
-                 ? `<a class="audio-ext-link" href="${escapeHtml(meta.audioPageUrl)}" target="_blank" rel="noopener noreferrer" title="Open native recording on Wikimedia Commons">↗</a>`
-                 : ''
-             }
-           </div>`;
+        : meta.audioUrl
+          ? `<div class="lang-audio-actions">
+               <button
+                 type="button"
+                 class="audio-play-btn"
+                 data-audio-url="${escapeHtml(meta.audioUrl)}"
+                 data-idle-label="🔊 Listen"
+                 title="Play native speaker audio recording"
+               >🔊 Listen</button>
+               ${
+                 meta.audioPageUrl
+                   ? `<a class="audio-ext-link" href="${escapeHtml(meta.audioPageUrl)}" target="_blank" rel="noopener noreferrer" title="Open native recording on Wikimedia Commons">↗</a>`
+                   : ''
+               }
+             </div>`
+          : '';
 
       const extraClass = idx >= INITIAL_LANG_LIMIT ? ' lang-row-extra' : '';
       return `
@@ -340,8 +291,6 @@ export function renderCountryPanel({
                    type="button"
                    class="audio-play-btn anthem-play-btn"
                    data-audio-url="${escapeHtml(anthem.audioUrl)}"
-                   data-speech-phrase=""
-                   data-speech-lang=""
                    data-idle-label="▶ Play"
                    title="Play National Anthem audio preview"
                  >▶ Play</button>`
@@ -721,7 +670,7 @@ export function renderCountryPanel({
           ${anthemHtml}
 
           <div class="stat-card full-span">
-            <div class="stat-label"><span>🗣️ Languages Spoken &amp; Language Families</span><span>Audio Samples</span></div>
+            <div class="stat-label"><span>🗣️ Languages Spoken &amp; Language Families</span>${hasAnyLangAudio ? '<span>Native Audio</span>' : ''}</div>
             <div class="lang-list">
               ${languagesHtml}
             </div>
@@ -1014,14 +963,12 @@ export function renderCountryPanel({
     });
   }
 
-  // Wire audio playback buttons (languages & national anthem)
+  // Wire audio playback buttons (verified native language recordings & national anthem)
   container.querySelectorAll('.audio-play-btn').forEach((btn) => {
     btn.addEventListener('click', () => {
       playAudioSample({
         btn,
         audioUrl: btn.getAttribute('data-audio-url') || '',
-        fallbackPhrase: btn.getAttribute('data-speech-phrase') || '',
-        bcp47: btn.getAttribute('data-speech-lang') || '',
       });
     });
   });

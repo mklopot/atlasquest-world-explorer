@@ -54,9 +54,25 @@ def main() -> int:
             errors.append(f"Animal '{aid}' missing photoUrl")
     if not shared.get("languages"):
         errors.append("shared-media.json missing languages catalog")
+    forbidden_audio_tokens = (
+        "ll-q",
+        "(eng)",
+        "en-us-",
+        "en-uk-",
+        "en-gb-",
+        "nasal",
+        "plosive",
+        "fricative",
+        "vowel",
+        "consonant",
+        "kiswahili.ogg",
+    )
     for lname, lm in shared.get("languages", {}).items():
         if not lm.get("family"):
             errors.append(f"Language '{lname}' missing family")
+        aurl = (lm.get("audioUrl") or "").lower()
+        if aurl and any(tok in aurl for tok in forbidden_audio_tokens):
+            errors.append(f"Language '{lname}' has disallowed non-passage audioUrl: {lm.get('audioUrl')}")
     if not shared.get("organizations"):
         errors.append("shared-media.json missing organizations catalog")
     org_logos_count = 0
@@ -86,6 +102,8 @@ def main() -> int:
         errors.append("countryPanel.js must explain the Iconic View instead of repeating largest-city/capital text")
     if "\U0001f6a9" in panel_js:
         errors.append("countryPanel.js must not use the red flag emoji")
+    if "speechSynthesis" in panel_js or "meta.greeting || langName" in panel_js:
+        errors.append("countryPanel.js must not fall back to speechSynthesis / English language names")
 
     # 2. Verify every index entry has a corresponding sharded JSON file & passes schema checks
     required_limited = {"TWN", "XKX", "PSE", "ESH", "SML", "NCY", "CRM", "PMR"}

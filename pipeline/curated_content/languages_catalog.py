@@ -972,7 +972,6 @@ LANGUAGES_CATALOG: dict[str, dict] = {
         "family": "Niger-Congo (Bantu)",
         "bcp47": "sw-KE",
         "wiki": "Swahili",
-        "commonsAudio": "File:Kiswahili.ogg",
         "greeting": "Habari! Karibu sana!",
         "meaning": "Hello! You are very welcome!",
     },

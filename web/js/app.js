@@ -3,9 +3,9 @@
  * Zero-backend static web app optimized for S3 + CloudFront delivery.
  */
 
-import { renderCountryPanel, stopAllAudio } from './countryPanel.js?v=1.5.1';
-import { escapeHtml, formatFriendlyDate, getExplorerRank } from './formatters.js?v=1.5.1';
-import { WorldMap } from './map.js?v=1.5.1';
+import { renderCountryPanel, stopAllAudio } from './countryPanel.js?v=1.6.0';
+import { escapeHtml, formatFriendlyDate, getExplorerRank } from './formatters.js?v=1.6.0';
+import { WorldMap } from './map.js?v=1.6.0';
 
 const STORAGE_KEYS = {
   VISITED: 'atlasquest_visited_iso3_v1',
