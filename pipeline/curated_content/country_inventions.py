@@ -722,4 +722,166 @@ COUNTRY_INVENTIONS: dict[str, list[dict]] = {
             "wiki": "Variable Specific Impulse Magnetoplasma Rocket",
         },
     ],
+    "JEY": [
+        {
+            "name": "Jersey Knit Fabric (Origin of the Sports 'Jersey')",
+            "year": "1500s–1600s",
+            "note": "Knitters on the island of Jersey created a famously stretchy, breathable wool knit—so popular worldwide that modern sports jerseys and T-shirt jersey cloth still carry the island's name!",
+            "wiki": "Jersey (fabric)",
+        },
+        {
+            "name": "Jersey Dairy Cattle Breed",
+            "year": "1700s–Present",
+            "note": "Carefully bred on Jersey for centuries (protected by strict import laws since 1789), gentle Jersey cows produce famously rich, creamy milk on farms around the world!",
+            "wiki": "Jersey cattle",
+        },
+    ],
+    "GGY": [
+        {
+            "name": "Guernsey ('Gansey') Fisherman's Sweater",
+            "year": "1500s–Present",
+            "note": "Knitted tightly from weatherproof wool by Guernsey islanders to resist North Atlantic sea spray—reversible front-to-back so sailors could pull them on in the dark!",
+            "wiki": "Guernsey (clothing)",
+        },
+        {
+            "name": "Guernsey Dairy Cattle Breed",
+            "year": "1700s–Present",
+            "note": "Bred on Guernsey from Norman and Breton stock, known globally for golden beta-carotene-rich milk.",
+            "wiki": "Guernsey cattle",
+        },
+    ],
+    "ALA": [
+        {
+            "name": "Commercial Tall-Ship Grain Fleet (Gustaf Erikson)",
+            "year": "1913–1949",
+            "note": "Mariehamn's shipowners operated the world's last great ocean-going fleet of wind-powered steel barques—like the preserved Pommern—sailing grain nonstop from Australia around Cape Horn!",
+            "wiki": "Pommern (ship)",
+        },
+    ],
+    "IMN": [
+        {
+            "name": "Tynwald (World's Oldest Continuous Parliament)",
+            "year": "c. 979 CE",
+            "note": "Founded by Norse-Gaelic settlers over 1,000 years ago, the Isle of Man's Tynwald still gathers outdoors on Tynwald Hill every July 5 to read new laws aloud in Manx and English!",
+            "wiki": "Tynwald Day",
+        },
+    ],
+    "FRO": [
+        {
+            "name": "World's First Undersea Roundabout (Eysturoyartunnilin)",
+            "year": "2020",
+            "note": "Faroese engineers blasted an 11 km subsea tunnel network beneath the North Atlantic featuring a glowing blue-green jellyfish-lit roundabout 72 meters below the ocean floor!",
+            "wiki": "Eysturoyartunnilin",
+        },
+    ],
+    "SJM": [
+        {
+            "name": "Svalbard Global Seed Vault",
+            "year": "2008",
+            "note": "Built deep inside Arctic permafrost mountain rock on Spitsbergen, this backup vault safeguards over 1.3 million crop seed samples to protect humanity's food supply!",
+            "wiki": "Svalbard Global Seed Vault",
+        },
+    ],
+    "MCO": [
+        {
+            "name": "Deep-Sea Oceanographic Research & Museum (Prince Albert I)",
+            "year": "1885–1910",
+            "note": "Prince Albert I led 28 pioneering deep-ocean science expeditions and built Monaco's cliffside Oceanographic Museum to map ocean currents and marine life!",
+            "wiki": "Oceanographic Museum of Monaco",
+        },
+    ],
+    "VAT": [
+        {
+            "name": "The Gregorian Calendar",
+            "year": "1582",
+            "note": "Introduced from Rome by Pope Gregory XIII with astronomer Luigi Lilio's leap-year math—today the standard international calendar used across the entire planet!",
+            "wiki": "Pope Gregory XIII",
+        },
+        {
+            "name": "Vatican Apostolic Library Preservation",
+            "year": "1475–Present",
+            "note": "One of the world's oldest surviving libraries, preserving over 1.6 million books and ancient manuscripts—now being digitized for scholars worldwide.",
+            "wiki": "Vatican Library",
+        },
+    ],
+    "HKG": [
+        {
+            "name": "Fiber-Optic Communications (Charles K. Kao)",
+            "year": "1966",
+            "note": "Former Chinese University of Hong Kong Vice-Chancellor Charles K. Kao won the 2009 Nobel Prize for discovering how ultra-pure glass fibers carry high-speed internet light signals!",
+            "wiki": "Optical fiber",
+        },
+    ],
+    "BMU": [
+        {
+            "name": "The Bermuda Rig (Triangular Racing Sail)",
+            "year": "1600s",
+            "note": "Bermudian shipbuilders perfected the tall triangular fore-and-aft sail that lets boats tack smoothly upwind—now the standard sail plan on almost every modern yacht!",
+            "wiki": "Sloop",
+        },
+    ],
+    "CMR": [
+        {
+            "name": "Cardiopad Medical Tablet (Arthur Zang)",
+            "year": "2011",
+            "note": "At age 24 in Yaoundé, Cameroonian engineer Arthur Zang invented Africa's first touch-screen medical tablet to send heart ECG scans wirelessly from rural clinics to cardiologists!",
+            "wiki": "Tablet computer",
+        },
+    ],
+    "REU": [
+        {
+            "name": "Hand-Pollination of Vanilla (Edmond Albius)",
+            "year": "1841",
+            "note": "At JUST 12 YEARS OLD on Réunion, Edmond Albius invented a rapid bamboo-splinter hand-pollination method that made commercial vanilla farming possible worldwide!",
+            "wiki": "Vanilla",
+        },
+    ],
+    "MHL": [
+        {
+            "name": "Marshallese Rebbelib Stick-Chart Wave Maps",
+            "year": "Traditional",
+            "note": "Master Marshallese navigators wove palm-rib stick charts with cowrie shells showing how ocean swells bend around coral atolls—guiding canoes hundreds of miles without a compass!",
+            "wiki": "Marshall Islands stick chart",
+        },
+    ],
+    "FSM": [
+        {
+            "name": "Nan Madol Basalt Canal City",
+            "year": "c. 1200–1500 CE",
+            "note": "Ancient Pohnpeian builders stacked massive interlocking volcanic basalt logs atop coral reefs to construct nearly 100 artificial canal islets—known as the 'Venice of the Pacific!'",
+            "wiki": "Nan Madol",
+        },
+    ],
+    "TTO": [
+        {
+            "name": "The Steelpan (Ellie Mannette & Winston 'Spree' Simon)",
+            "year": "1930s–1940s",
+            "note": "Trinidadian musicians hammered repurposed 55-gallon oil drums into tuned orchestral steelpans—the ONLY acoustic musical instrument invented in the 20th century!",
+            "wiki": "Steelpan",
+        },
+    ],
+    "SYR": [
+        {
+            "name": "Damascus Pattern-Welded Steel",
+            "year": "c. 900–1700 CE",
+            "note": "Legendary Syrian bladesmiths forged distinctive rippled-water steel prized across Eurasia for its extraordinary strength and razor-sharp edge.",
+            "wiki": "Damascus steel",
+        },
+    ],
+    "SDN": [
+        {
+            "name": "Nubian Pyramids of Meroë & Ancient Iron Furnaces",
+            "year": "c. 700 BCE–350 CE",
+            "note": "Kingdom of Kush engineers built over 200 steep-sided sandstone pyramids along the Nile—more pyramids than Egypt—and powered one of Africa's earliest major iron-smelting centers!",
+            "wiki": "Pyramids of Meroë",
+        },
+    ],
+    "LBY": [
+        {
+            "name": "Measuring Earth's Circumference & Naming 'Geography' (Eratosthenes)",
+            "year": "c. 240 BCE",
+            "note": "Born in Cyrene (modern eastern Libya), scholar Eratosthenes measured midday sun shadows in wells to calculate Earth's size with astonishing accuracy—and coined the word 'geography!'",
+            "wiki": "Armillary sphere",
+        },
+    ],
 }

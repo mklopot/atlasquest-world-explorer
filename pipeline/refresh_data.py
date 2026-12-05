@@ -1358,14 +1358,15 @@ def build_fallback_educational_sections(
             founded_year=founded_year,
         )
 
-    # Specific inventions & named inventors (country-specific first -> concrete subregional named inventions)
+    # Specific inventions & named inventors — ONLY include verified country-specific inventions
+    # (never falsely attribute a neighboring country's invention like Sweden's Bluetooth to Jersey!)
     if iso3 in COUNTRY_INVENTIONS:
         inventions = [
             {"name": inv["name"], "year": inv["year"], "note": inv["note"], "_wiki": inv.get("wiki")}
             for inv in COUNTRY_INVENTIONS[iso3]
         ]
     else:
-        inventions = list(sub_cult["inventions"])
+        inventions = []
 
     # Specific named famous people (every single country & territory covered!)
     famous_people = [
@@ -2431,6 +2432,18 @@ def run_refresh(
                         "note": "UNESCO-honored classical mugham modal music and hand-knotted wool and silk carpets woven with bold geometric mountain motifs.",
                     },
                 ],
+                "BRN": [
+                    {
+                        "name": "Ambuyat & Nasi Katok",
+                        "type": "Food",
+                        "note": "Brunei's beloved national dish—warm sago palm starch twirled with bamboo chandas sticks and dipped in tangy sambal sauces, alongside crispy Nasi Katok!",
+                    },
+                    {
+                        "name": "Gadong Night Market (Pasar Pelbagai Barangan Gadong)",
+                        "type": "Culture",
+                        "note": "Bandar Seri Begawan's bustling evening food market glowing with colorful stalls serving grilled satay, fresh tropical fruit, and Bruneian kuih sweets!",
+                    },
+                ],
             }
             cultural_items = cultural_overrides.get(iso3) or fb["culturalItemsAndFoods"]
             tidbits = fb["wayOfLifeTidbits"]
@@ -2441,6 +2454,16 @@ def run_refresh(
         # Country Overview (concise 2-3 sentence summary shown above Quick Country Facts!)
         raw_overview = (wiki_extracts.get(country_wiki) or "").replace("\n", " ").strip()
         if raw_overview:
+            # Sanitize punctuation ghosts left behind when Wikipedia strips IPA/audio templates
+            raw_overview = re.sub(r"\(\s*[,;:\s]*\)", "", raw_overview)
+            raw_overview = re.sub(r"\(\s*(?:[,;:]+\s*)+", "(", raw_overview)
+            raw_overview = re.sub(r"\(\s+", "(", raw_overview)
+            raw_overview = re.sub(r"(?:\s*[,;:]+)+\s*\)", ")", raw_overview)
+            raw_overview = re.sub(r"\b(or|locally|also)\s*,\s*", r"\1 ", raw_overview, flags=re.I)
+            raw_overview = re.sub(r"\s*;\s*;", ";", raw_overview)
+            raw_overview = re.sub(r"\s+([,;:.])", r"\1", raw_overview)
+            raw_overview = re.sub(r"\s*\(\s*\)", "", raw_overview)
+            raw_overview = re.sub(r"\s{2,}", " ", raw_overview).strip()
             sents = re.split(r"(?<=[.!?])\s+", raw_overview)
             overview_text = ""
             for sent in sents[:3]:
@@ -2914,7 +2937,7 @@ def run_refresh(
 
     manifest = {
         "appName": "AtlasQuest World Explorer",
-        "schemaVersion": "1.17",
+        "schemaVersion": "1.19",
         "lastRefreshedAt": now_iso,
         "nextScheduledRefresh": next_iso,
         "refreshSchedule": schedule_label,

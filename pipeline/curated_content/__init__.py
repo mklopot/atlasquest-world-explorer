@@ -334,4 +334,10 @@ SUBREGION_CULTURE_FALLBACKS: dict[str, dict] = {
             {"name": "Ukulele, Hula/Siva Dance & Flower Leis", "type": "Culture", "note": "Graceful storytelling hand dances, welcoming fragrant flower garlands, and soaring vocal harmonies!"},
         ],
     },
+    "Antarctic": {
+        "inventions": [],
+        "culturalItemsAndFoods": [
+            {"name": "Polar Research & Wildlife Conservation", "type": "Science", "note": "Protected Southern Ocean wildlife sanctuaries and seasonal field-research expeditions studying glaciers, penguins, and global climate."},
+        ],
+    },
 }

@@ -798,6 +798,27 @@ MEDIA_COMMONS_FILES: dict[str, str] = {
     "Lavash Flatbread, Khorovats & Dolma": "File:Pan armenio en el mercado de Yerevan.JPG",
     "Duduk Flute Music & Khachkar Stone Crosses": "File:Kids Playing duduk.jpg",
     "Mugham Music & Azerbaijani Carpet Weaving": "File:Carpet market Elizavetpol XIXcentury.jpg",
+    "Svalbard Global Seed Vault": "File:Entrance to Svalbard Global Seed Vault in 2008.jpg",
+    "Ambuyat & Nasi Katok": "File:Ambuyat in Bandar Seri Begawan Brunei.jpg",
+    "Gadong Night Market (Pasar Pelbagai Barangan Gadong)": "File:Gadong Night Market 01.jpg",
+    "Night Markets & Water Festivals": "File:Luang Prabang Night Market 2016(3).jpg",
+    "Lovo Earth-Oven Feast & Kokoda": "File:Kokodafood.jpg",
+    "Rugby Sevens & 'Bula!' Greeting": "File:Fiji vs. Ireland, 2024 Summer Olympic rugby sevens, men's quarter-final, 2024-07-25 (25).jpg",
+    "Meke Song & Dance": "File:Fiji Meke-Meke (National Dance) (NBY 443842).jpg",
+    # Systemic region-authentic fixes (replacing wrong-country/plant/video/painting fallbacks)
+    "Carnival & Island Music": "File:3Canal Jouvay 2024.jpg",
+    "Poisson Cru / Oka, Taro & Umu Earth-Oven Feasts": "File:Lovo.jpg",
+    "Taro, Coconut Cream & Earth-Oven Feasts": "File:Lovo.jpg",
+    "Mumu Earth Oven Feast": "File:Lovo.jpg",
+    "Ukulele, Hula/Siva Dance & Flower Leis": "File:Wedding Siva Samoa dance.jpg",
+    "Folk Dances & Soccer Passion": "File:2019 Final da Copa América 2019 - 48226482026.jpg",
+    "Modern Soccer & Rugby Rules": "File:Wembley Stadium - The first football match - geograph.org.uk - 3869535.jpg",
+    "Hilltop Castles & Coffeehouse Culture": "File:Bled Castle 05.jpg",
+    "Rice, Lentil Dal, Flatbreads & Fragrant Spices": "File:INDIAN FOOD.jpg",
+    "Cricket, Kite Festivals & Classical Dance": "File:Sri Lanka vs Australia cricket game in Colombo.jpg",
+    "Historic Castles & Cycling Culture": "File:Amsterdam - Canal, Bridge and Bike.jpg",
+    "Island Singing, Drums & Rugby": "File:Melanesian Dance - panoramio.jpg",
+    "Polar Research & Wildlife Conservation": "File:2015-12-18 155249 Crabeaters puppi meets a penguin IMG 0288.jpg",
 }
 
 # High-priority verified real-photograph Wikipedia title overrides for inventions &

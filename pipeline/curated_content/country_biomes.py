@@ -292,7 +292,7 @@ COUNTRY_BIOME_PHOTOS: dict[str, dict[str, tuple[str, str]]] = {
     },
     "FJI": {
         "coral_reef": ("Great Astrolabe Reef", "Soft Coral Reefs, Fiji"),
-        "island_tropical": ("Yasawa Islands", "Tropical Islands, Fiji"),
+        "island_tropical": ("Monuriki", "Mamanuca Tropical Islands, Fiji"),
         "tropical_rainforest": ("Bouma National Heritage Park", "Rainforest Waterfalls, Taveuni"),
     },
     "PNG": {

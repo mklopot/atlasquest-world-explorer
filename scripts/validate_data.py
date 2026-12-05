@@ -262,12 +262,15 @@ def main() -> int:
         for t in d.get("tld") or []:
             if t.lower() in (".xk", ".eh", ".bv", ".sj", ".bq", ".bl", ".mf", ".um"):
                 errors.append(f"{iso3}: must not include undelegated/reserved TLD '{t}'")
-        # Famous people, inventions, cultural items & foods, tidbits, founding, major events
-        for field in ("famousPeople", "famousInventions", "culturalItemsAndFoods", "wayOfLifeTidbits", "majorEvents"):
+        # Famous people, cultural items & foods, tidbits, founding, major events
+        # (famousInventions is intentionally empty for territories with no verified country-specific invention)
+        for field in ("famousPeople", "culturalItemsAndFoods", "wayOfLifeTidbits", "majorEvents"):
             if not d.get(field):
                 errors.append(f"{iso3}: empty {field}")
         if not d.get("overview"):
             errors.append(f"{iso3}: empty overview")
+        elif re.search(r"\(\s*[,;:\s]*\)|\(\s*[,;]|[,;]\s*\)", d["overview"]):
+            errors.append(f"{iso3}: broken pronunciation punctuation in overview: {d['overview'][:80]}")
         if not d.get("foundingHistory"):
             errors.append(f"{iso3}: empty foundingHistory")
         if not d.get("currency", {}).get("code"):

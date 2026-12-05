@@ -939,23 +939,27 @@ export function renderCountryPanel({
             .join('')}
         </div>
 
-        <h2 class="section-heading" style="margin-top: 18px;"><span class="sec-emoji">💡</span> Famous Inventions &amp; Innovations</h2>
-        <div class="photo-grid">
-          ${(country.famousInventions || [])
-            .map((inv) =>
-              renderPhotoCard({
-                url: inv.photoUrl,
-                title: inv.name,
-                subtitle: inv.note,
-                badge: inv.year || null,
-                badgeClass: 'badge-year',
-                caption: `${inv.name}${inv.year ? ` (${inv.year})` : ''} — ${inv.note}`,
-                sourceUrl: inv.sourceUrl,
-                emojiFallback: '💡',
-              })
-            )
-            .join('')}
-        </div>
+        ${
+          Array.isArray(country.famousInventions) && country.famousInventions.length > 0
+            ? `<h2 class="section-heading" style="margin-top: 18px;"><span class="sec-emoji">💡</span> Famous Inventions &amp; Innovations</h2>
+               <div class="photo-grid">
+                 ${country.famousInventions
+                   .map((inv) =>
+                     renderPhotoCard({
+                       url: inv.photoUrl,
+                       title: inv.name,
+                       subtitle: inv.note,
+                       badge: inv.year || null,
+                       badgeClass: 'badge-year',
+                       caption: `${inv.name}${inv.year ? ` (${inv.year})` : ''} — ${inv.note}`,
+                       sourceUrl: inv.sourceUrl,
+                       emojiFallback: '💡',
+                     })
+                   )
+                   .join('')}
+               </div>`
+            : ''
+        }
 
         <h2 class="section-heading" style="margin-top: 18px;"><span class="sec-emoji">🍜</span> Iconic Cultural Items &amp; National Foods</h2>
         <div class="photo-grid">
