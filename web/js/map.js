@@ -168,27 +168,50 @@ function hashCode(str) {
   return Math.abs(h);
 }
 
+function haversineKmFast(lon1, lat1, lon2, lat2) {
+  const rad = Math.PI / 180;
+  const p1 = lat1 * rad;
+  const p2 = lat2 * rad;
+  const dp = (lat2 - lat1) * rad;
+  const dl = (lon2 - lon1) * rad;
+  const a = Math.sin(dp / 2) ** 2 + Math.cos(p1) * Math.cos(p2) * Math.sin(dl / 2) ** 2;
+  return 12742 * Math.asin(Math.min(1, Math.sqrt(a)));
+}
+
 /**
- * Welsh-Powell greedy graph coloring using exact TopoJSON border neighbors so
- * NO TWO ADJACENT COUNTRIES EVER SHARE THE SAME COLOR!
+ * DSATUR dynamic-saturation graph coloring using BOTH exact TopoJSON land border
+ * arcs AND close across-the-water maritime straits (e.g., Denmark <-> Norway,
+ * Italy <-> Albania, Cuba <-> Jamaica, Spain <-> Morocco, Indonesia <-> Singapore)
+ * so neither land-bordering NOR close across-the-water countries share the same color!
  * Returns Map<iso3, paletteSlotIndex> (0..6, or -1 for Antarctica) so standard
  * and colorblind-safe assistive palettes can swap instantaneously.
  */
 function buildAdjacencyColorMap(topoData, geo) {
   const topojson = window.topojson;
   const colorIdxByIso3 = new Map();
-  const adj = new Map(); // iso3 -> Set<iso3>
+  const landAdj = new Map(); // iso3 -> Set<iso3> (hard land border constraints)
+  const fullAdj = new Map(); // iso3 -> Set<iso3> (land + close maritime straits)
   const paletteSize = POLITICAL_PALETTE.length;
 
   const ensureNode = (iso3) => {
-    if (!adj.has(iso3)) adj.set(iso3, new Set());
+    if (!landAdj.has(iso3)) landAdj.set(iso3, new Set());
+    if (!fullAdj.has(iso3)) fullAdj.set(iso3, new Set());
   };
-  const addEdge = (a, b) => {
+  const addLandEdge = (a, b) => {
     if (!a || !b || a === b) return;
     ensureNode(a);
     ensureNode(b);
-    adj.get(a).add(b);
-    adj.get(b).add(a);
+    landAdj.get(a).add(b);
+    landAdj.get(b).add(a);
+    fullAdj.get(a).add(b);
+    fullAdj.get(b).add(a);
+  };
+  const addSeaEdge = (a, b) => {
+    if (!a || !b || a === b) return;
+    ensureNode(a);
+    ensureNode(b);
+    fullAdj.get(a).add(b);
+    fullAdj.get(b).add(a);
   };
 
   // Register all matched features
@@ -196,7 +219,7 @@ function buildAdjacencyColorMap(topoData, geo) {
     if (feat.atlasEntry?.iso3) ensureNode(feat.atlasEntry.iso3);
   }
 
-  // Extract exact polygon-border neighbors directly from TopoJSON arcs
+  // 1. Exact land-border neighbors directly from TopoJSON shared arcs
   const origGeoms = topoData?.objects?.countries?.geometries || [];
   const rawNeighbors = topojson.neighbors(origGeoms);
   for (let i = 0; i < origGeoms.length; i += 1) {
@@ -207,63 +230,170 @@ function buildAdjacencyColorMap(topoData, geo) {
       const featB = geo.features[j];
       const isoB = featB?.atlasEntry?.iso3;
       if (isoB && isoA !== isoB) {
-        addEdge(isoA, isoB);
+        addLandEdge(isoA, isoB);
       }
     }
   }
 
-  // Add explicit borders for split/augmented territories & close maritime/island neighbors
-  const extraPairs = [
+  // 2. Explicit land borders for split/augmented territories
+  const extraLandPairs = [
     ['GUF', 'BRA'], ['GUF', 'SUR'],
     ['CRM', 'UKR'], ['CRM', 'RUS'],
     ['PMR', 'MDA'], ['PMR', 'UKR'],
     ['UKR', 'RUS'], ['UKR', 'MDA'], ['UKR', 'ROU'], ['UKR', 'POL'], ['UKR', 'BLR'], ['UKR', 'HUN'], ['UKR', 'SVK'],
-    ['GBR', 'IRL'], ['GBR', 'FRA'], ['ESP', 'PRT'], ['ESP', 'FRA'], ['ESP', 'MAR'],
+    ['ESP', 'PRT'], ['ESP', 'FRA'],
     ['FRA', 'DEU'], ['FRA', 'BEL'], ['FRA', 'ITA'], ['FRA', 'CHE'], ['FRA', 'LUX'],
     ['DEU', 'POL'], ['DEU', 'CZE'], ['DEU', 'AUT'], ['DEU', 'CHE'], ['DEU', 'NLD'], ['DEU', 'BEL'], ['DEU', 'DNK'], ['DEU', 'LUX'],
     ['LVA', 'EST'], ['LVA', 'LTU'], ['LVA', 'RUS'], ['LVA', 'BLR'], ['LTU', 'POL'], ['LTU', 'BLR'], ['LTU', 'RUS'],
     ['CYP', 'NCY'], ['ISR', 'PSE'], ['ISR', 'JOR'], ['ISR', 'EGY'], ['ISR', 'LBN'], ['ISR', 'SYR'],
     ['USA', 'CAN'], ['USA', 'MEX'], ['IND', 'PAK'], ['IND', 'CHN'], ['IND', 'NPL'], ['IND', 'BGD'], ['IND', 'MMR'], ['IND', 'BTN'],
     ['CHN', 'RUS'], ['CHN', 'MNG'], ['CHN', 'KAZ'], ['CHN', 'VNM'], ['CHN', 'MMR'], ['CHN', 'LAO'], ['CHN', 'PRK'],
-    ['KOR', 'PRK'], ['JPN', 'KOR'], ['IDN', 'MYS'], ['IDN', 'PNG'], ['IDN', 'TLS'], ['HTI', 'DOM'],
+    ['KOR', 'PRK'], ['IDN', 'MYS'], ['IDN', 'PNG'], ['IDN', 'TLS'], ['HTI', 'DOM'],
   ];
-  for (const [a, b] of extraPairs) addEdge(a, b);
+  for (const [a, b] of extraLandPairs) addLandEdge(a, b);
 
-  // Welsh-Powell: color highest-degree countries first so every neighbor gets a maximally distinct hue
-  const nodes = [...adj.keys()].sort((a, b) => {
-    const degDiff = adj.get(b).size - adj.get(a).size;
-    return degDiff !== 0 ? degDiff : a.localeCompare(b);
-  });
-
-  // Track global usage count to balance all 7 hues evenly across continents
-  const usageCount = new Array(paletteSize).fill(0);
-
-  for (const iso of nodes) {
-    if (iso === 'ATA') {
-      colorIdxByIso3.set(iso, -1);
-      continue;
+  // 3. Automatic spatial proximity detection for close across-the-water neighbors (<= 145 km)
+  const grid = new Map();
+  const sampleRing = (ring, iso, seenCell) => {
+    for (let i = 0; i < ring.length; i += 2) {
+      const [lon, lat] = ring[i];
+      const ck = `${Math.round(lon * 2)},${Math.round(lat * 2)}`;
+      if (seenCell.has(ck)) continue;
+      seenCell.add(ck);
+      const gk = `${Math.floor(lon / 3)},${Math.floor(lat / 3)}`;
+      if (!grid.has(gk)) grid.set(gk, []);
+      grid.get(gk).push([iso, lon, lat]);
     }
-    const usedByNeighbors = new Set();
-    for (const nb of adj.get(iso)) {
-      if (colorIdxByIso3.has(nb)) usedByNeighbors.add(colorIdxByIso3.get(nb));
+  };
+  for (const feat of geo.features) {
+    const iso = feat.atlasEntry?.iso3;
+    const geom = feat.geometry;
+    if (!iso || iso === 'ATA' || !geom) continue;
+    const seenCell = new Set();
+    if (geom.type === 'Polygon') {
+      for (const ring of geom.coordinates) sampleRing(ring, iso, seenCell);
+    } else if (geom.type === 'MultiPolygon') {
+      for (const poly of geom.coordinates) {
+        for (const ring of poly) sampleRing(ring, iso, seenCell);
+      }
     }
-    // Prefer an unused palette slot with the lowest global usage (+ deterministic tie-break)
-    const startIdx = hashCode(iso) % paletteSize;
-    let bestIdx = -1;
-    let bestScore = Infinity;
-    for (let offset = 0; offset < paletteSize; offset += 1) {
-      const idx = (startIdx + offset) % paletteSize;
-      if (!usedByNeighbors.has(idx)) {
-        const score = usageCount[idx];
-        if (score < bestScore) {
-          bestScore = score;
-          bestIdx = idx;
+  }
+
+  for (const [gk, cellPts] of grid.entries()) {
+    const [gx, gy] = gk.split(',').map(Number);
+    const nbPts = [];
+    for (let dx = -1; dx <= 1; dx += 1) {
+      for (let dy = -1; dy <= 1; dy += 1) {
+        const list = grid.get(`${gx + dx},${gy + dy}`);
+        if (list) nbPts.push(...list);
+      }
+    }
+    for (const [iso1, lon1, lat1] of cellPts) {
+      const land1 = landAdj.get(iso1);
+      for (const [iso2, lon2, lat2] of nbPts) {
+        if (iso1 >= iso2 || land1.has(iso2) || fullAdj.get(iso1).has(iso2)) continue;
+        // Skip 2-hop landlocked neighbors (already separated by a land neighbor) to keep maritime graph clean
+        let sharesLandNb = false;
+        const land2 = landAdj.get(iso2);
+        for (const x of land1) {
+          if (land2.has(x)) {
+            sharesLandNb = true;
+            break;
+          }
+        }
+        if (sharesLandNb) continue;
+        if (haversineKmFast(lon1, lat1, lon2, lat2) <= 145) {
+          addSeaEdge(iso1, iso2);
         }
       }
     }
-    const chosenIdx = bestIdx >= 0 ? bestIdx : startIdx;
+  }
+
+  // 4. Explicit major sea straits, channels & close across-the-water neighbors worldwide
+  const maritimeStraitPairs = [
+    // Northern & Western Europe (Skagerrak, Kattegat, Baltic, North Sea, English Channel, Irish Sea)
+    ['DNK', 'NOR'], ['DNK', 'SWE'], ['DNK', 'POL'], ['DNK', 'GBR'],
+    ['NOR', 'GBR'], ['SWE', 'POL'], ['SWE', 'LVA'], ['SWE', 'EST'], ['FIN', 'EST'],
+    ['GBR', 'IRL'], ['GBR', 'FRA'], ['GBR', 'NLD'], ['GBR', 'BEL'],
+    // Mediterranean & Black Sea
+    ['ESP', 'MAR'], ['PRT', 'MAR'], ['ITA', 'ALB'], ['ITA', 'HRV'], ['ITA', 'TUN'], ['ITA', 'MLT'], ['ITA', 'GRC'],
+    ['GRC', 'TUR'], ['GRC', 'CYP'], ['TUR', 'CYP'], ['TUR', 'NCY'], ['LBN', 'CYP'],
+    // Middle East, Red Sea, Persian Gulf & Caspian Sea
+    ['ISR', 'SAU'], ['EGY', 'SAU'], ['IRN', 'QAT'], ['IRN', 'ARE'], ['IRN', 'BHR'], ['IRN', 'OMN'], ['SAU', 'BHR'],
+    ['YEM', 'DJI'], ['YEM', 'ERI'], ['AZE', 'TKM'], ['AZE', 'KAZ'],
+    // Americas & Caribbean straits
+    ['CUB', 'JAM'], ['CUB', 'MEX'], ['CUB', 'HTI'], ['CUB', 'BHS'], ['BHS', 'TCA'], ['HTI', 'JAM'],
+    ['ABW', 'CUW'], ['CUW', 'VEN'], ['TTO', 'VEN'], ['BLM', 'SXM'], ['AIA', 'SXM'], ['AIA', 'KNA'],
+    // Asia, Pacific & Africa straits
+    ['IDN', 'SGP'], ['MYS', 'SGP'], ['IDN', 'PHL'], ['PHL', 'TWN'], ['TWN', 'CHN'], ['TWN', 'JPN'],
+    ['JPN', 'KOR'], ['JPN', 'RUS'], ['USA', 'RUS'], ['IND', 'LKA'], ['AUS', 'PNG'], ['AUS', 'IDN'],
+    ['GNQ', 'STP'], ['MDG', 'MOZ'], ['MDG', 'COM'],
+  ];
+  for (const [a, b] of maritimeStraitPairs) addSeaEdge(a, b);
+
+  // 5. DSATUR coloring: always color the most-constrained country next so BOTH land
+  //    borders AND close maritime straits get distinct colors with balanced palette usage!
+  const uncolored = new Set(fullAdj.keys());
+  if (uncolored.has('ATA')) {
+    colorIdxByIso3.set('ATA', -1);
+    uncolored.delete('ATA');
+  }
+  const usageCount = new Array(paletteSize).fill(0);
+
+  while (uncolored.size > 0) {
+    let bestNode = null;
+    let bestSat = -1;
+    let bestDeg = -1;
+    for (const iso of uncolored) {
+      const nbColors = new Set();
+      for (const nb of fullAdj.get(iso)) {
+        const c = colorIdxByIso3.get(nb);
+        if (c !== undefined && c >= 0) nbColors.add(c);
+      }
+      const sat = nbColors.size;
+      const deg = fullAdj.get(iso).size;
+      if (sat > bestSat || (sat === bestSat && deg > bestDeg) || (sat === bestSat && deg === bestDeg && iso < bestNode)) {
+        bestSat = sat;
+        bestDeg = deg;
+        bestNode = iso;
+      }
+    }
+    uncolored.delete(bestNode);
+
+    const usedFull = new Set();
+    for (const nb of fullAdj.get(bestNode)) {
+      const c = colorIdxByIso3.get(nb);
+      if (c !== undefined && c >= 0) usedFull.add(c);
+    }
+    const usedLand = new Set();
+    for (const nb of landAdj.get(bestNode)) {
+      const c = colorIdxByIso3.get(nb);
+      if (c !== undefined && c >= 0) usedLand.add(c);
+    }
+
+    const startIdx = hashCode(bestNode) % paletteSize;
+    let chosenIdx = -1;
+    let bestScore = Infinity;
+    for (let offset = 0; offset < paletteSize; offset += 1) {
+      const idx = (startIdx + offset) % paletteSize;
+      if (!usedFull.has(idx) && usageCount[idx] < bestScore) {
+        bestScore = usageCount[idx];
+        chosenIdx = idx;
+      }
+    }
+    // Safety fallback: strictly honor all land borders even in ultra-dense micro-island clusters
+    if (chosenIdx < 0) {
+      for (let offset = 0; offset < paletteSize; offset += 1) {
+        const idx = (startIdx + offset) % paletteSize;
+        if (!usedLand.has(idx) && usageCount[idx] < bestScore) {
+          bestScore = usageCount[idx];
+          chosenIdx = idx;
+        }
+      }
+    }
+    if (chosenIdx < 0) chosenIdx = startIdx;
     usageCount[chosenIdx] += 1;
-    colorIdxByIso3.set(iso, chosenIdx);
+    colorIdxByIso3.set(bestNode, chosenIdx);
   }
 
   return colorIdxByIso3;
