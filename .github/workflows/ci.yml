@@ -118,7 +118,7 @@ jobs:
                   'class="country-drawer open"' in dom
                   and 'airport-iata' in dom
                   and 'Common Biomes' in dom
-                  and 'Common Wild Animals' in dom
+                  and 'Wild Animals' in dom
                   and 'Historical Events' in dom
                   and 'QUESTION 1 OF' in dom
                   and 'Stamped in Passport' not in dom
