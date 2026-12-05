@@ -120,7 +120,8 @@ jobs:
                   and 'Common Biomes' in dom
                   and 'Wild Animals' in dom
                   and 'Historical Events' in dom
-                  and 'QUESTION 1 OF' in dom
+                  and 'QUESTION 1 OF 6' in dom
+                  and 'Travel There' in dom
                   and 'Stamped in Passport' not in dom
                   and 'Could not load' not in dom
                   and rec_ok

@@ -3,7 +3,7 @@
  * Uses Natural Earth I projection (visually accurate proportions for students).
  */
 
-import { escapeHtml, formatPopulation } from './formatters.js?v=1.16.0';
+import { escapeHtml, formatPopulation } from './formatters.js?v=1.18.0';
 
 // Classic 7-color Political Atlas palette (distinct hues + luminance variation so
 // bordering nations NEVER look alike; icy slate reserved for Antarctica)

@@ -16,8 +16,9 @@ import {
   formatPopulation,
   formatPopulationExact,
   formatUsdPerCapita,
-} from './formatters.js?v=1.16.0';
-import { buildCountryQuiz } from './quiz.js?v=1.16.0';
+} from './formatters.js?v=1.18.0';
+import { buildCountryQuiz } from './quiz.js?v=1.18.0';
+import { mountTravelPlanner } from './travelPlanner.js?v=1.18.0';
 
 // Shared audio playback state so switching countries or playing another clip stops the previous one cleanly
 let activeAudio = null;
@@ -720,6 +721,7 @@ export function renderCountryPanel({
       ${automotiveSectionHtml ? '<button class="sec-pill" data-jump="sec-auto">🚗 Cars</button>' : ''}
       <button class="sec-pill" data-jump="sec-history">📜 History</button>
       <button class="sec-pill quiz-pill" data-jump="sec-quiz">⚡ Quiz</button>
+      <button class="sec-pill travel-pill" data-jump="sec-travel">🧭 Travel</button>
     </nav>
 
     <div class="drawer-body">
@@ -1023,10 +1025,16 @@ export function renderCountryPanel({
         </div>
       </section>
 
-      <!-- 7. Interactive Middle-School Quick Country Quiz -->
+      <!-- 7. Interactive Middle-School Quick Country Quiz (6 Questions!) -->
       <section id="sec-quiz" class="fact-section">
         <h2 class="section-heading"><span class="sec-emoji">⚡</span> Quick Country Challenge</h2>
         <div id="country-quiz-root" class="quiz-card"></div>
+      </section>
+
+      <!-- 8. Interactive "Travel There" Multi-Modal Route Planner -->
+      <section id="sec-travel" class="fact-section">
+        <h2 class="section-heading"><span class="sec-emoji">🧭</span> Travel There</h2>
+        <div id="country-travel-root" class="travel-card"></div>
       </section>
 
       <!-- Footer metadata -->
@@ -1123,11 +1131,23 @@ export function renderCountryPanel({
     });
   });
 
-  // Mount interactive Quick Quiz
-  mountQuiz(container.querySelector('#country-quiz-root'), buildCountryQuiz(country, allIndex, sharedMedia), country.name);
+  // Mount interactive 6-Question Quick Quiz
+  mountQuiz(
+    container.querySelector('#country-quiz-root'),
+    () => buildCountryQuiz(country, allIndex, sharedMedia),
+    country.name
+  );
+
+  // Mount interactive "Travel There" Route Planner
+  mountTravelPlanner({
+    rootEl: container.querySelector('#country-travel-root'),
+    country,
+    unitSystem,
+  });
 }
 
-function mountQuiz(rootEl, questions, countryName) {
+function mountQuiz(rootEl, buildQuestionsFn, countryName) {
+  let questions = typeof buildQuestionsFn === 'function' ? buildQuestionsFn() : buildQuestionsFn;
   if (!rootEl || !questions.length) {
     if (rootEl) rootEl.innerHTML = `<p class="quiz-question">Explore more countries to unlock trivia challenges!</p>`;
     return;
@@ -1138,12 +1158,17 @@ function mountQuiz(rootEl, questions, countryName) {
 
   function renderStep() {
     if (idx >= questions.length) {
-      const cheer = score === questions.length ? '🏆 Perfect Explorer Score!' : score >= 2 ? '🌟 Awesome Geography Skills!' : '🧭 Good Try — Explore Again!';
+      const cheer = score === questions.length
+        ? '🏆 Perfect Explorer Score!'
+        : score >= Math.ceil(questions.length * 0.65)
+          ? '🌟 Awesome Geography Skills!'
+          : '🧭 Good Try — Explore Again!';
       rootEl.innerHTML = `
         <p class="quiz-question">${cheer} You got ${score} out of ${questions.length} right about ${escapeHtml(countryName)}!</p>
         <button class="quiz-next-btn" id="quiz-replay-btn">Play Again ↻</button>
       `;
       rootEl.querySelector('#quiz-replay-btn')?.addEventListener('click', () => {
+        if (typeof buildQuestionsFn === 'function') questions = buildQuestionsFn();
         idx = 0;
         score = 0;
         renderStep();
