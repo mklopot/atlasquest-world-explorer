@@ -369,9 +369,10 @@ function buildFlightSegmentsFromPath(graph, path, unitSystem) {
       .map((c) => graph.airlines[c] || c)
       .filter(Boolean)
       .slice(0, 3);
-    const carrierLine = carrierNames.length
-      ? `Published carrier${carrierNames.length > 1 ? 's' : ''}: ${carrierNames.join(', ')}`
-      : 'Published commercial corridor';
+    const flightStats = `~${formatDuration(legMin)} flying time (${formatDistance(legKm, unitSystem)})`;
+    const detailLine = carrierNames.length
+      ? `${carrierNames.join(', ')} • ${flightStats}`
+      : flightStats;
 
     const flightNum = i + 1;
     const labelPrefix = path.length === 2 ? 'Nonstop Flight' : `Flight ${flightNum} of ${path.length - 1}`;
@@ -380,7 +381,7 @@ function buildFlightSegmentsFromPath(graph, path, unitSystem) {
       kind: 'flight',
       icon: '✈️',
       title: `${labelPrefix}: ${fromCode} (${fromInfo[0]}) → ${toCode} (${toInfo[0]})`,
-      detail: `${carrierLine} • ~${formatDuration(legMin)} flying time (${formatDistance(legKm, unitSystem)})`,
+      detail: detailLine,
     });
 
     // Insert an explicit, clearly highlighted Layover card between EVERY consecutive pair of flights!
@@ -397,7 +398,7 @@ function buildFlightSegmentsFromPath(graph, path, unitSystem) {
         kind: 'layover',
         icon: '⏱️',
         title: `Layover ${i + 1} in ${toInfo[0]}, ${toInfo[1]} (${toCode})`,
-        detail: `Plan ~${layoverRange} for ${isDomesticTransfer ? 'domestic connection & gate change' : 'international transfer, security & customs'} — check live schedules below for exact connection times`,
+        detail: `Plan ~${layoverRange} for ${isDomesticTransfer ? 'domestic connection & gate change' : 'international transfer, security & customs'}`,
       });
     }
   }
@@ -786,7 +787,7 @@ export function mountTravelPlanner({ rootEl, country, unitSystem }) {
       <div class="travel-intro">
         <p class="travel-lead">
           Want to see how you&rsquo;d actually get to <strong>${escapeHtml(dest.city)}, ${escapeHtml(country.name)}</strong>?
-          Share your location (or pick a starting city) to see real published multi-stop airline connections with every layover, approximate driving directions, or rail &amp; ferry routes!
+          Share your location (or pick a starting city) to see multi-stop flight connections with layovers, driving directions, or rail &amp; ferry routes!
         </p>
         <div class="travel-launch-row">
           <button type="button" id="travel-geolocate-btn" class="travel-primary-btn">
@@ -1055,23 +1056,20 @@ export function mountTravelPlanner({ rootEl, country, unitSystem }) {
       });
     }
 
-    // Real Published Airline Route Graph card (all flights + every layover, ZERO fake clock times!)
+    // Multi-stop Airline Route card (all flights + every layover)
     if (flight) {
       cards.push({
         order: recommendedMode === 'flight' ? 0 : 1,
         html: `
           <div class="travel-option-card ${recommendedMode === 'flight' ? 'recommended' : ''}">
             <div class="travel-opt-head">
-              <span class="travel-opt-badge">✈️ Published Airline Route${recommendedMode === 'flight' ? ' • Fastest' : ''}</span>
+              <span class="travel-opt-badge">✈️ Flight Route${recommendedMode === 'flight' ? ' • Fastest' : ''}</span>
               <strong>~${escapeHtml(formatDuration(flight.totalDurationMin))} • ${escapeHtml(flight.stopsLabel)}</strong>
             </div>
-            <p class="travel-opt-note">
-              Real multi-stop commercial flight path from <strong>${escapeHtml(flight.origCity)} (${escapeHtml(flight.origIata)})</strong> to <strong>${escapeHtml(flight.destAirportLabel)}</strong> using published airline routes. Check Google Flights below for live departure times, flight numbers &amp; exact layover windows.
-            </p>
             ${renderLegList(flight.legs)}
             <div class="travel-links-row">
-              <a class="travel-ext-link primary" href="${flight.flightsUrl}" target="_blank" rel="noopener noreferrer">✈️ Live Schedules on Google Flights (${escapeHtml(flight.origIata)} &rarr; ${escapeHtml(flight.destIata)}) &nearr;</a>
-              <a class="travel-ext-link" href="${flight.connectionsUrl}" target="_blank" rel="noopener noreferrer">🗺️ Route Map on FlightConnections &nearr;</a>
+              <a class="travel-ext-link primary" href="${flight.flightsUrl}" target="_blank" rel="noopener noreferrer">✈️ Google Flights (${escapeHtml(flight.origIata)} &rarr; ${escapeHtml(flight.destIata)}) &nearr;</a>
+              <a class="travel-ext-link" href="${flight.connectionsUrl}" target="_blank" rel="noopener noreferrer">🗺️ FlightConnections &nearr;</a>
             </div>
           </div>
         `,

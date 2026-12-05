@@ -18,7 +18,7 @@ import {
   formatUsdPerCapita,
 } from './formatters.js?v=1.18.0';
 import { buildCountryQuiz } from './quiz.js?v=1.18.0';
-import { mountTravelPlanner } from './travelPlanner.js?v=1.22.0';
+import { mountTravelPlanner } from './travelPlanner.js?v=1.22.1';
 
 // Shared audio playback state so switching countries or playing another clip stops the previous one cleanly
 let activeAudio = null;
