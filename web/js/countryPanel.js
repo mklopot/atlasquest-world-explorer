@@ -875,7 +875,7 @@ export function renderCountryPanel({
             .join('')}
         </div>
 
-        <h2 class="section-heading" style="margin-top: 18px;"><span class="sec-emoji">🦁</span> Common Wild Animals</h2>
+        <h2 class="section-heading" style="margin-top: 18px;"><span class="sec-emoji">🦁</span> Wild Animals</h2>
         ${country.wildlifeNote ? `<div class="airport-note">🌿 ${escapeHtml(country.wildlifeNote)}</div>` : ''}
         <div class="photo-grid single-col-wide">
           ${animals
