@@ -40,6 +40,7 @@ from curated_content import (  # noqa: E402
     CLDR_NAME_NORMALIZE,
     COUNTRY_BIOME_OVERRIDES,
     COUNTRY_BIOME_PHOTOS,
+    COUNTRY_FOODS,
     COUNTRY_FOUNDING_EVENTS,
     COUNTRY_HISTORIES,
     COUNTRY_INVENTIONS,
@@ -56,6 +57,7 @@ from curated_content import (  # noqa: E402
     ICONIC_VIEW_COMMONS_FILES,
     ICONIC_VIEWS,
     INTERNATIONAL_ORGS,
+    INVENTION_SPLITS,
     LANGUAGES_CATALOG,
     LIMITED_RECOGNITION,
     MEDIA_COMMONS_FILES,
@@ -1727,6 +1729,14 @@ def run_refresh(
     for inv_list in COUNTRY_INVENTIONS.values():
         for inv in inv_list:
             photo_titles.append(inv.get("wiki") or resolve_media_wiki_title(inv["name"]))
+    for split_list in INVENTION_SPLITS.values():
+        for inv in split_list:
+            if inv.get("wiki"):
+                photo_titles.append(inv["wiki"])
+    for dish_list in COUNTRY_FOODS.values():
+        for dish in dish_list:
+            if dish.get("wiki"):
+                photo_titles.append(dish["wiki"])
     for sub_doc in SUBREGION_CULTURE_FALLBACKS.values():
         for inv in sub_doc.get("inventions", []):
             photo_titles.append(resolve_media_wiki_title(inv["name"]))
@@ -2398,14 +2408,9 @@ def run_refresh(
                 ],
                 "GEO": [
                     {
-                        "name": "Khachapuri (Georgian Cheese Bread)",
-                        "type": "Food",
-                        "note": "Georgia's beloved national dish—warm boat-shaped Adjarian bread filled with melted sulguni cheese, butter, and egg!",
-                    },
-                    {
-                        "name": "Khinkali Dumplings & Qvevri Heritage",
-                        "type": "Food & Heritage",
-                        "note": "Twisted spiced soup dumplings shared at lively supra feasts alongside UNESCO-listed polyphonic singing and 8,000-year-old clay-jar qvevri traditions!",
+                        "name": "Polyphonic Singing & Qvevri Heritage",
+                        "type": "Heritage",
+                        "note": "UNESCO-listed three-part Georgian polyphonic singing and 8,000-year-old underground clay-jar qvevri traditions shared at lively supra feasts!",
                     },
                 ],
                 "ARM": [
@@ -2444,12 +2449,54 @@ def run_refresh(
                         "note": "Bandar Seri Begawan's bustling evening food market glowing with colorful stalls serving grilled satay, fresh tropical fruit, and Bruneian kuih sweets!",
                     },
                 ],
+                "UMI": [
+                    {
+                        "name": "Pacific Remote Islands Marine National Monument",
+                        "type": "Nature & Science",
+                        "note": "Uninhabited coral atolls and seabird sanctuaries protected for reef conservation, green sea turtles, and climate research.",
+                        "_wiki": "Midway Atoll",
+                    },
+                ],
             }
             cultural_items = cultural_overrides.get(iso3) or fb["culturalItemsAndFoods"]
             tidbits = fb["wayOfLifeTidbits"]
             major_events = sort_events_chronologically(list(fb["majorEvents"]))
             founding_history = build_founding_milestones(iso3, ent["name"], major_events, founded_yr)
             data_quality = "standard"
+
+        # Expand any bundled multi-invention cards into individual single-invention cards
+        expanded_inventions: list[dict] = []
+        for inv in famous_inventions:
+            split_cards = INVENTION_SPLITS.get(inv["name"])
+            if split_cards:
+                for sc in split_cards:
+                    expanded_inventions.append({
+                        "name": sc["name"],
+                        "year": sc["year"],
+                        "note": sc["note"],
+                        "_wiki": sc.get("wiki"),
+                    })
+            else:
+                expanded_inventions.append(inv)
+        famous_inventions = expanded_inventions
+
+        # Replace bundled or generic subregional food cards with authentic per-country individual dishes
+        country_dishes = COUNTRY_FOODS.get(iso3)
+        if country_dishes:
+            non_food_items = [
+                c for c in cultural_items
+                if "food" not in (c.get("type") or "").lower()
+            ]
+            dish_cards = [
+                {
+                    "name": d["name"],
+                    "type": "Food",
+                    "note": d["note"],
+                    "_wiki": d.get("wiki"),
+                }
+                for d in country_dishes
+            ]
+            cultural_items = dish_cards + non_food_items
 
         # Country Overview (concise 2-3 sentence summary shown above Quick Country Facts!)
         raw_overview = (wiki_extracts.get(country_wiki) or "").replace("\n", " ").strip()
@@ -2567,7 +2614,7 @@ def run_refresh(
             for item in items:
                 copy = dict(item)
                 raw_w = copy.pop("_wiki", None)
-                cf = MEDIA_COMMONS_FILES.get(copy["name"])
+                cf = MEDIA_COMMONS_FILES.get(copy["name"]) or (MEDIA_COMMONS_FILES.get(raw_w) if raw_w else None)
                 if cf and media_commons_urls.get(cf):
                     copy["photoUrl"] = media_commons_urls[cf]
                     copy["sourceUrl"] = f"https://commons.wikimedia.org/wiki/{urllib.parse.quote(cf.replace(' ', '_'))}"
@@ -2937,7 +2984,7 @@ def run_refresh(
 
     manifest = {
         "appName": "AtlasQuest World Explorer",
-        "schemaVersion": "1.19",
+        "schemaVersion": "1.20",
         "lastRefreshedAt": now_iso,
         "nextScheduledRefresh": next_iso,
         "refreshSchedule": schedule_label,

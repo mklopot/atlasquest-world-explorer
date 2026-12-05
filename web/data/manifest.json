@@ -1,8 +1,8 @@
 {
   "appName": "AtlasQuest World Explorer",
-  "schemaVersion": "1.19",
-  "lastRefreshedAt": "2026-12-05T03:27:54Z",
-  "nextScheduledRefresh": "2026-12-12T03:27:54Z",
+  "schemaVersion": "1.20",
+  "lastRefreshedAt": "2026-12-05T06:35:00Z",
+  "nextScheduledRefresh": "2026-12-12T06:35:00Z",
   "refreshSchedule": "Weekly (Sundays 06:00 UTC via AWS EventBridge + Lambda)",
   "countryCount": 254,
   "curatedDeepCount": 82,

@@ -117,6 +117,16 @@ def main() -> int:
     # 2. Verify every index entry has a corresponding sharded JSON file & passes schema checks
     required_limited = {"TWN", "XKX", "PSE", "ESH", "SML", "NCY", "CRM", "PMR"}
     found_limited: set[str] = set()
+    global_inventions_seen: dict[str, str] = {}
+    forbidden_generic_foods = (
+        "rye bread, smoked fish & wild berries",
+        "artisan breads, regional cheeses & pastries",
+        "hearty soups, stuffed dumplings & honey cakes",
+        "mediterranean diet (olive oil, seafood & fresh vegetables)",
+        "plantains, rice & peas, and fresh seafood",
+        "corn tortillas, pupusas, tamales & plantains",
+        "empanadas, arepas, ceviche & yerba mate",
+    )
 
     for entry in index:
         iso3 = entry["iso3"]
@@ -291,11 +301,25 @@ def main() -> int:
             ptxt = f"{person.get('name', '')} {person.get('note', '')}".lower()
             if "scholars, artists & athletes" in ptxt or "local innovators & educators" in ptxt or "preserve local heritage" in ptxt:
                 errors.append(f"{iso3} ({d['name']}): generic placeholder in famousPeople: {person.get('name')}")
-        # Check inventions aren't generic 'STEM traditions' boilerplate
+        # Check inventions aren't generic 'STEM traditions' boilerplate, have photos, and aren't duplicated across countries
         for inv in d.get("famousInventions", []):
-            inv_txt = f"{inv.get('name', '')} {inv.get('note', '')}".lower()
+            inv_name = inv.get("name", "")
+            inv_txt = f"{inv_name} {inv.get('note', '')}".lower()
             if "strong stem traditions" in inv_txt or "precision engineering & rail" in inv_txt:
                 errors.append(f"{iso3}: generic STEM boilerplate in famousInventions")
+            if not inv.get("photoUrl"):
+                errors.append(f"{iso3} ({d['name']}): missing photoUrl for invention '{inv_name}'")
+            if inv_name in global_inventions_seen:
+                errors.append(f"{iso3} ({d['name']}): duplicated invention '{inv_name}' (already in {global_inventions_seen[inv_name]})")
+            else:
+                global_inventions_seen[inv_name] = iso3
+        # Check every cultural/food card has a photo and never uses generic subregional food fallbacks
+        for item in d.get("culturalItemsAndFoods", []):
+            iname = item.get("name", "")
+            if not item.get("photoUrl"):
+                errors.append(f"{iso3} ({d['name']}): missing photoUrl for cultural/food item '{iname}'")
+            if iname.lower() in forbidden_generic_foods:
+                errors.append(f"{iso3} ({d['name']}): generic subregional food fallback '{iname}' must be replaced with authentic national dishes")
         # Check historical events are strictly chronological and non-generic
         evs = d.get("majorEvents", [])
         ev_years = [_event_year_num(ev.get("year")) for ev in evs]

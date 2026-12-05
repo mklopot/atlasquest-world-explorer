@@ -18,9 +18,12 @@ from .countries_asia_oceania import CURATED_ASIA_OCEANIA
 from .countries_extra import CURATED_EXTRA, SPECIAL_MAP_ENTITIES
 from .country_biomes import COUNTRY_BIOME_PHOTOS
 from .country_exports import COUNTRY_EXPORTS, get_country_exports
+from .country_foods_africa_asia_oceania import COUNTRY_FOODS_AFRICA_ASIA_OCEANIA
+from .country_foods_europe_americas import COUNTRY_FOODS_EUROPE_AMERICAS
 from .country_founding import COUNTRY_FOUNDING_EVENTS, build_founding_milestones
 from .country_histories import COUNTRY_HISTORIES
 from .country_inventions import COUNTRY_INVENTIONS
+from .invention_splits import INVENTION_SPLITS
 from .currency_catalog import CURRENCY_COMMONS_FILES, CURRENCY_WIKI_PHOTOS, SPECIAL_ENTITY_CURRENCY
 from .famous_people_americas_africa import (
     CURATED_PERSON_WIKI_OVERRIDES,
@@ -65,6 +68,10 @@ CURATED_COUNTRIES.update(CURATED_EXTRA)
 FAMOUS_PEOPLE_EXTRA: dict[str, list[dict]] = {}
 FAMOUS_PEOPLE_EXTRA.update(FAMOUS_PEOPLE_EURASIA_OCEANIA)
 FAMOUS_PEOPLE_EXTRA.update(FAMOUS_PEOPLE_AMERICAS_AFRICA)
+
+COUNTRY_FOODS: dict[str, list[dict]] = {}
+COUNTRY_FOODS.update(COUNTRY_FOODS_EUROPE_AMERICAS)
+COUNTRY_FOODS.update(COUNTRY_FOODS_AFRICA_ASIA_OCEANIA)
 
 # Largest city overrides for countries outside the deep-curated set where
 # the largest city is NOT the capital (super important for geography accuracy!).
