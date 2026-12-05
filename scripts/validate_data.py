@@ -127,6 +127,30 @@ def main() -> int:
         "corn tortillas, pupusas, tamales & plantains",
         "empanadas, arepas, ceviche & yerba mate",
     )
+    forbidden_generic_traditions = (
+        "midsummer & song festivals",
+        "carnival & island music",
+        "beadwork, baskets & distance running",
+        "kora, djembe drumming & afrobeats",
+        "ukulele, hula/siva dance & flower leis",
+        "carved masks & rainforest conservation",
+        "circle folk dances (kolo / oro) & brass bands",
+        "calligraphy, oud music & hospitality",
+        "historic castles & cycling culture",
+        "folk dances & soccer passion",
+        "outrigger canoe racing & storytelling dances",
+        "hand-woven textiles & marimba music",
+        "cricket, kite festivals & classical dance",
+        "evening plaza strolls & coastal festivals",
+        "medina architecture & oud music",
+        "nowruz spring festival & horseback games",
+        "night markets & water festivals",
+        "mbira (thumb piano) & choral harmonies",
+        "hilltop castles & coffeehouse culture",
+        "island singing, drums & rugby",
+        "folk choirs & traditional dances",
+        "lunar new year & lantern festivals",
+    )
 
     for entry in index:
         iso3 = entry["iso3"]
@@ -313,13 +337,20 @@ def main() -> int:
                 errors.append(f"{iso3} ({d['name']}): duplicated invention '{inv_name}' (already in {global_inventions_seen[inv_name]})")
             else:
                 global_inventions_seen[inv_name] = iso3
-        # Check every cultural/food card has a photo and never uses generic subregional food fallbacks
+        # Check every cultural/food card has a photo and never uses generic subregional food/tradition fallbacks
         for item in d.get("culturalItemsAndFoods", []):
             iname = item.get("name", "")
             if not item.get("photoUrl"):
                 errors.append(f"{iso3} ({d['name']}): missing photoUrl for cultural/food item '{iname}'")
             if iname.lower() in forbidden_generic_foods:
                 errors.append(f"{iso3} ({d['name']}): generic subregional food fallback '{iname}' must be replaced with authentic national dishes")
+            if iname.lower() in forbidden_generic_traditions:
+                errors.append(f"{iso3} ({d['name']}): generic subregional tradition fallback '{iname}' must be replaced with authentic local traditions")
+        # Check wayOfLifeTidbits never contain lazy 'proudly multilingual' boilerplate
+        for tb in d.get("wayOfLifeTidbits", []):
+            low_tb = tb.lower()
+            if "proudly multilingual" in low_tb or "primary official language spoken in schools" in low_tb:
+                errors.append(f"{iso3} ({d['name']}): generic language boilerplate in wayOfLifeTidbits: {tb[:70]}")
         # Check historical events are strictly chronological and non-generic
         evs = d.get("majorEvents", [])
         ev_years = [_event_year_num(ev.get("year")) for ev in evs]

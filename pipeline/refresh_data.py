@@ -44,6 +44,7 @@ from curated_content import (  # noqa: E402
     COUNTRY_FOUNDING_EVENTS,
     COUNTRY_HISTORIES,
     COUNTRY_INVENTIONS,
+    COUNTRY_TRADITIONS,
     COUNTRY_WILDLIFE_NOTES,
     COUNTRY_WILDLIFE_OVERRIDES,
     CURATED_COUNTRIES,
@@ -1325,13 +1326,9 @@ def build_fallback_educational_sections(
             + (f"Its modern administrative or statehood status dates to {founded_year}." if founded_year else "")
         ).strip()
 
-    # Country-specific way-of-life tidbits crafted from real geographic & cultural data
+    # Country-specific way-of-life tidbits crafted from real geographic & civic data
+    # (never generic 'proudly multilingual' or boilerplate language-list filler!)
     tidbits: list[str] = []
-    if languages:
-        if len(languages) == 1:
-            tidbits.append(f"The primary official language spoken in schools, markets, and daily life across {name} is {languages[0]}.")
-        else:
-            tidbits.append(f"{name} is proudly multilingual—everyday life weaves together {', '.join(languages[:4])}{' and more' if len(languages) > 4 else ''}!")
     if landlocked:
         tidbits.append(f"{name} is landlocked—meaning it has no ocean coastline and connects with the wider world through neighboring countries ({len(borders)} land borders) and air travel!")
     elif area_km2 and area_km2 < 10000:
@@ -1348,6 +1345,8 @@ def build_fallback_educational_sections(
         tidbits.append(f"While {capital} is the seat of government, {largest_city} is actually {name}'s largest and most bustling urban center!")
     elif capital:
         tidbits.append(f"{capital} serves as both the political capital and a central hub for schools, museums, sports, and neighborhood markets.")
+    if not tidbits:
+        tidbits.append(f"{name} is located in {subregion or region}, with its unique landscapes shaped by local climate and geography.")
 
     # Country-specific, strictly chronological historical events (curated -> real Wikipedia dated sentences!)
     if iso3 in COUNTRY_HISTORIES:
@@ -1737,6 +1736,10 @@ def run_refresh(
         for dish in dish_list:
             if dish.get("wiki"):
                 photo_titles.append(dish["wiki"])
+    for trad_list in COUNTRY_TRADITIONS.values():
+        for trad in trad_list:
+            if trad.get("wiki"):
+                photo_titles.append(trad["wiki"])
     for sub_doc in SUBREGION_CULTURE_FALLBACKS.values():
         for inv in sub_doc.get("inventions", []):
             photo_titles.append(resolve_media_wiki_title(inv["name"]))
@@ -2480,23 +2483,37 @@ def run_refresh(
                 expanded_inventions.append(inv)
         famous_inventions = expanded_inventions
 
-        # Replace bundled or generic subregional food cards with authentic per-country individual dishes
+        # Replace bundled or generic subregional food & tradition cards with authentic per-country dishes and local traditions
         country_dishes = COUNTRY_FOODS.get(iso3)
-        if country_dishes:
-            non_food_items = [
-                c for c in cultural_items
-                if "food" not in (c.get("type") or "").lower()
-            ]
-            dish_cards = [
-                {
-                    "name": d["name"],
-                    "type": "Food",
-                    "note": d["note"],
-                    "_wiki": d.get("wiki"),
-                }
-                for d in country_dishes
-            ]
-            cultural_items = dish_cards + non_food_items
+        country_traditions = COUNTRY_TRADITIONS.get(iso3)
+        if country_dishes or country_traditions:
+            food_cards = (
+                [
+                    {
+                        "name": d["name"],
+                        "type": "Food",
+                        "note": d["note"],
+                        "_wiki": d.get("wiki"),
+                    }
+                    for d in country_dishes
+                ]
+                if country_dishes
+                else [c for c in cultural_items if "food" in (c.get("type") or "").lower()]
+            )
+            trad_cards = (
+                [
+                    {
+                        "name": t["name"],
+                        "type": t.get("type", "Celebration"),
+                        "note": t["note"],
+                        "_wiki": t.get("wiki"),
+                    }
+                    for t in country_traditions
+                ]
+                if country_traditions
+                else [c for c in cultural_items if "food" not in (c.get("type") or "").lower()]
+            )
+            cultural_items = food_cards + trad_cards
 
         # Country Overview (concise 2-3 sentence summary shown above Quick Country Facts!)
         raw_overview = (wiki_extracts.get(country_wiki) or "").replace("\n", " ").strip()
@@ -2984,7 +3001,7 @@ def run_refresh(
 
     manifest = {
         "appName": "AtlasQuest World Explorer",
-        "schemaVersion": "1.20",
+        "schemaVersion": "1.21",
         "lastRefreshedAt": now_iso,
         "nextScheduledRefresh": next_iso,
         "refreshSchedule": schedule_label,
