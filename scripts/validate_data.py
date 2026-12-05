@@ -45,6 +45,15 @@ def main() -> int:
     index = json.loads((DATA_DIR / "countries-index.json").read_text(encoding="utf-8"))
     shared = json.loads((DATA_DIR / "shared-media.json").read_text(encoding="utf-8"))
 
+    # 0. Verify published commercial flight route graph for Travel There planner
+    flight_routes_path = DATA_DIR / "flight-routes.json"
+    if not flight_routes_path.exists():
+        errors.append("Missing web/data/flight-routes.json for real multi-stop airline routing")
+    else:
+        fr = json.loads(flight_routes_path.read_text(encoding="utf-8"))
+        if fr.get("airportCount", 0) < 2000 or fr.get("routeCount", 0) < 25000:
+            errors.append(f"flight-routes.json looks incomplete: airports={fr.get('airportCount')}, routes={fr.get('routeCount')}")
+
     # 1. Verify shared biome, animal, language, and organization catalogs
     for bid, b in shared["biomes"].items():
         burl = b.get("photoUrl") or ""

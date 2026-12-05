@@ -1,13 +1,15 @@
 /**
  * Interactive "Travel There" Multi-Modal Route Planner for AtlasQuest.
- * On user button click, gets user location (or chosen starting city) and computes:
+ * On user click, gets user location (or chosen starting city) and computes:
  *  - Real approximate road driving directions (via OSRM open routing, including car ferries)
- *  - Soonest-leaving realistic flight itinerary (using user's local clock + nearest hub airport)
- *  - Combined rail / ferry / airport-transfer / polar-expedition itineraries as appropriate
- * Zero API keys required; includes one-click links to live Google Flights & Google Maps.
+ *  - Real multi-hop commercial flight paths (1, 2, 3, 4+ flights) computed via shortest-path
+ *    routing over published commercial airline routes (OpenFlights + verified 2024–2026 carriers),
+ *    showing actual operating airlines and EVERY layover airport — with ZERO fabricated clock times
+ *  - Combined rail / ferry / microstate airport-transfer / polar-expedition itineraries
+ * Zero API keys required; includes one-click links to live Google Flights, FlightConnections & Google Maps.
  */
 
-import { escapeHtml } from './formatters.js?v=1.18.0';
+import { escapeHtml } from './formatters.js?v=1.22.0';
 
 // Exact coordinates [lat, lon] of the primary major city for large/spread-out countries
 // so routing targets a real major city rather than a geographic country centroid.
@@ -90,144 +92,65 @@ const MAJOR_CITY_COORDS = {
   ATA: [-64.825, -62.85],     // Antarctic Peninsula (Palmer/Neko)
 };
 
-// Major world commercial airport hubs: [iata, city, country, lat, lon, isSuperHub]
-const WORLD_AIRPORT_HUBS = [
-  // North America
-  ['JFK', 'New York', 'USA', 40.6413, -73.7781, true],
-  ['BOS', 'Boston', 'USA', 42.3656, -71.0096, false],
-  ['IAD', 'Washington, D.C.', 'USA', 38.9531, -77.4565, false],
-  ['ATL', 'Atlanta', 'USA', 33.6407, -84.4277, true],
-  ['MIA', 'Miami', 'USA', 25.7959, -80.287, true],
-  ['ORD', 'Chicago', 'USA', 41.9742, -87.9073, true],
-  ['MSP', 'Minneapolis', 'USA', 44.8848, -93.2223, false],
-  ['DTW', 'Detroit', 'USA', 42.2162, -83.3554, false],
-  ['DFW', 'Dallas–Fort Worth', 'USA', 32.8998, -97.0403, true],
-  ['IAH', 'Houston', 'USA', 29.9902, -95.3368, false],
-  ['DEN', 'Denver', 'USA', 39.8561, -104.6737, false],
-  ['SLC', 'Salt Lake City', 'USA', 40.7899, -111.9791, false],
-  ['PHX', 'Phoenix', 'USA', 33.4373, -112.0078, false],
-  ['LAS', 'Las Vegas', 'USA', 36.084, -115.1537, false],
-  ['LAX', 'Los Angeles', 'USA', 33.9416, -118.4085, true],
-  ['SFO', 'San Francisco', 'USA', 37.6213, -122.379, true],
-  ['SEA', 'Seattle', 'USA', 47.4502, -122.3088, false],
-  ['HNL', 'Honolulu', 'USA', 21.3187, -157.9225, true],
-  ['ANC', 'Anchorage', 'USA', 61.1743, -149.9985, false],
-  ['YYZ', 'Toronto', 'Canada', 43.6777, -79.6248, true],
-  ['YUL', 'Montréal', 'Canada', 45.4706, -73.7408, false],
-  ['YYC', 'Calgary', 'Canada', 51.1215, -114.0076, false],
-  ['YVR', 'Vancouver', 'Canada', 49.1967, -123.1815, false],
-  ['MEX', 'Mexico City', 'Mexico', 19.4363, -99.0721, true],
-  ['CUN', 'Cancún', 'Mexico', 21.0365, -86.8771, false],
-  // Central & South America
-  ['PTY', 'Panama City', 'Panama', 9.0714, -79.3835, true],
-  ['SJU', 'San Juan', 'Puerto Rico', 18.4394, -66.0018, false],
-  ['BOG', 'Bogotá', 'Colombia', 4.7016, -74.1469, true],
-  ['LIM', 'Lima', 'Peru', -12.0219, -77.1143, false],
-  ['GRU', 'São Paulo', 'Brazil', -23.4356, -46.4731, true],
-  ['GIG', 'Rio de Janeiro', 'Brazil', -22.8099, -43.2506, false],
-  ['SCL', 'Santiago', 'Chile', -33.393, -70.7858, false],
-  ['EZE', 'Buenos Aires', 'Argentina', -34.8222, -58.5358, false],
-  ['USH', 'Ushuaia', 'Argentina', -54.8433, -68.2958, false],
-  // Europe
-  ['LHR', 'London', 'United Kingdom', 51.47, -0.4543, true],
-  ['DUB', 'Dublin', 'Ireland', 53.4213, -6.27, false],
-  ['KEF', 'Reykjavík', 'Iceland', 63.985, -22.6056, false],
-  ['CDG', 'Paris', 'France', 49.0097, 2.5479, true],
-  ['NCE', 'Nice', 'France', 43.6584, 7.2159, false],
-  ['AMS', 'Amsterdam', 'Netherlands', 52.3105, 4.7683, true],
-  ['BRU', 'Brussels', 'Belgium', 50.9014, 4.4844, false],
-  ['FRA', 'Frankfurt', 'Germany', 50.0379, 8.5622, true],
-  ['MUC', 'Munich', 'Germany', 48.3537, 11.775, false],
-  ['BER', 'Berlin', 'Germany', 52.3667, 13.5033, false],
-  ['ZRH', 'Zurich', 'Switzerland', 47.4647, 8.5492, false],
-  ['VIE', 'Vienna', 'Austria', 48.1103, 16.5697, false],
-  ['MAD', 'Madrid', 'Spain', 40.4983, -3.5676, true],
-  ['BCN', 'Barcelona', 'Spain', 41.2974, 2.0833, false],
-  ['LIS', 'Lisbon', 'Portugal', 38.7756, -9.1354, false],
-  ['FCO', 'Rome', 'Italy', 41.8003, 12.2389, false],
-  ['MXP', 'Milan', 'Italy', 45.6301, 8.7255, false],
-  ['ATH', 'Athens', 'Greece', 37.9364, 23.9445, false],
-  ['WAW', 'Warsaw', 'Poland', 52.1657, 20.9671, false],
-  ['PRG', 'Prague', 'Czechia', 50.1008, 14.26, false],
-  ['BUD', 'Budapest', 'Hungary', 47.4369, 19.2556, false],
-  ['OTP', 'Bucharest', 'Romania', 44.5711, 26.085, false],
-  ['CPH', 'Copenhagen', 'Denmark', 55.618, 12.6508, false],
-  ['ARN', 'Stockholm', 'Sweden', 59.6519, 17.9186, false],
-  ['OSL', 'Oslo', 'Norway', 60.1939, 11.1004, false],
-  ['HEL', 'Helsinki', 'Finland', 60.3172, 24.9633, false],
-  ['RIX', 'Riga', 'Latvia', 56.9236, 23.9711, false],
-  ['IST', 'Istanbul', 'Türkiye', 41.2753, 28.7519, true],
-  // Middle East & Africa
-  ['DXB', 'Dubai', 'UAE', 25.2532, 55.3657, true],
-  ['DOH', 'Doha', 'Qatar', 25.2731, 51.6081, true],
-  ['RUH', 'Riyadh', 'Saudi Arabia', 24.9576, 46.6988, false],
-  ['TLV', 'Tel Aviv', 'Israel', 32.0055, 34.8854, false],
-  ['CAI', 'Cairo', 'Egypt', 30.1219, 31.4056, false],
-  ['CMN', 'Casablanca', 'Morocco', 33.3675, -7.5899, false],
-  ['LOS', 'Lagos', 'Nigeria', 6.5774, 3.3212, false],
-  ['ACC', 'Accra', 'Ghana', 5.6052, -0.1668, false],
-  ['DKR', 'Dakar', 'Senegal', 14.67, -17.0733, false],
-  ['ADD', 'Addis Ababa', 'Ethiopia', 8.9779, 38.7993, true],
-  ['NBO', 'Nairobi', 'Kenya', -1.3192, 36.9278, true],
-  ['JNB', 'Johannesburg', 'South Africa', -26.1367, 28.2411, true],
-  ['CPT', 'Cape Town', 'South Africa', -33.9715, 18.6021, false],
-  // Asia & Oceania
-  ['DEL', 'New Delhi', 'India', 28.5562, 77.1, true],
-  ['BOM', 'Mumbai', 'India', 19.0896, 72.8656, false],
-  ['BLR', 'Bengaluru', 'India', 13.1986, 77.7066, false],
-  ['ALA', 'Almaty', 'Kazakhstan', 43.3521, 77.0405, false],
-  ['BKK', 'Bangkok', 'Thailand', 13.69, 100.7501, true],
-  ['SIN', 'Singapore', 'Singapore', 1.3644, 103.9915, true],
-  ['KUL', 'Kuala Lumpur', 'Malaysia', 2.7456, 101.7072, false],
-  ['CGK', 'Jakarta', 'Indonesia', -6.1256, 106.6559, false],
-  ['MNL', 'Manila', 'Philippines', 14.5086, 121.0198, false],
-  ['SGN', 'Ho Chi Minh City', 'Vietnam', 10.8188, 106.6519, false],
-  ['HKG', 'Hong Kong', 'Hong Kong', 22.308, 113.9185, true],
-  ['TPE', 'Taipei', 'Taiwan', 25.0797, 121.2342, false],
-  ['PEK', 'Beijing', 'China', 40.0799, 116.6031, false],
-  ['PVG', 'Shanghai', 'China', 31.1443, 121.8083, true],
-  ['ICN', 'Seoul', 'South Korea', 37.4602, 126.4407, true],
-  ['HND', 'Tokyo', 'Japan', 35.5494, 139.7798, true],
-  ['KIX', 'Osaka', 'Japan', 34.432, 135.2304, false],
-  ['SYD', 'Sydney', 'Australia', -33.9399, 151.1753, true],
-  ['MEL', 'Melbourne', 'Australia', -37.669, 144.841, false],
-  ['PER', 'Perth', 'Australia', -31.9403, 115.9672, false],
-  ['AKL', 'Auckland', 'New Zealand', -37.0082, 174.785, true],
-  ['NAN', 'Nadi', 'Fiji', -17.7554, 177.4434, false],
-  ['PPT', 'Papeete', 'French Polynesia', -17.5537, -149.6069, false],
-];
+// Direct destination IATA overrides for special territories whose airport isn't in airports.list[0]
+const DESTINATION_AIRPORT_OVERRIDES = {
+  ALA: 'MHQ', // Mariehamn Airport, Åland Islands
+  SJM: 'LYR', // Svalbard Airport, Longyearbyen
+  DMA: 'DOM', // Douglas–Charles Airport (Dominica's main commercial airport)
+  GRL: 'GOH', // Nuuk International Airport
+};
 
-// Microstate last-mile ground transfers from gateway airport
+// Microstate / suspended-airspace last-mile ground transfers from gateway airport
 const MICROSTATE_GROUND_TRANSFERS = {
   VAT: { mode: '🚆', label: 'Leonardo Express Train + Rome Metro', fromIata: 'FCO', fromCity: 'Rome Fiumicino (FCO)', mins: 45, note: 'Direct 32-min airport train to Roma Termini, then Metro Line A to Ottaviano–San Pietro.' },
   MCO: { mode: '🚆', label: 'TER Coastal Train or Heli-Shuttle', fromIata: 'NCE', fromCity: 'Nice Côte d’Azur (NCE)', mins: 35, note: 'Scenic Mediterranean coastal rail along the French Riviera straight into Monaco–Monte-Carlo station.' },
   LIE: { mode: '🚆', label: 'SBB Swiss Train + LIEmobil Bus', fromIata: 'ZRH', fromCity: 'Zurich Airport (ZRH)', mins: 105, note: 'Direct Swiss intercity train to Sargans or Buchs, then a 15-min cross-border bus into Vaduz.' },
   AND: { mode: '🚌', label: 'Pyrenees Direct Shuttle Bus', fromIata: 'BCN', fromCity: 'Barcelona–El Prat (BCN)', mins: 185, note: 'Comfortable mountain coach through the Pyrenees straight to Andorra la Vella.' },
-  SMR: { mode: '🚌', label: 'Regional Train + Mountain Bus', fromIata: 'BLQ', fromCity: 'Bologna / Rimini', mins: 90, note: 'Italian regional rail to Rimini followed by a 45-min uphill coach onto Mount Titano.' },
+  SMR: { mode: '🚌', label: 'Regional Train + Mountain Bus', fromIata: 'BLQ', fromCity: 'Bologna (BLQ) / Rimini', mins: 90, note: 'Italian regional rail to Rimini followed by a 45-min uphill coach onto Mount Titano.' },
+  UKR: { mode: '🚆', label: 'International Overnight Train (Warsaw / Przemyśl → Kyiv)', fromIata: 'WAW', fromCity: 'Warsaw Chopin (WAW), Poland', mins: 840, note: 'Ukraine’s civil airspace is closed; travelers fly to Warsaw (WAW) or Rzeszów (RZE) in Poland and continue by rail into Ukraine.' },
+  PSE: { mode: '🚌', label: 'Overland Border Transfer via Amman / Tel Aviv', fromIata: 'AMM', fromCity: 'Amman Queen Alia (AMM), Jordan', mins: 150, note: 'Palestine has no operating commercial airport; travelers fly into Amman (AMM) or Tel Aviv (TLV) and cross overland.' },
 };
 
-// Remote polar / supply-vessel expedition itineraries
+// Remote polar / supply-vessel / restricted expedition itineraries
 const EXPEDITION_DESTINATIONS = {
-  ATA: { gatewayIata: 'USH', gatewayName: 'Ushuaia, Argentina', gatewayLat: -54.8433, gatewayLon: -68.2958, vessel: 'Ice-Class Expedition Ship across the Drake Passage', seaHours: 48, note: 'Most travelers fly to Ushuaia ("End of the World") and sail 2 days across the Drake Passage to the Antarctic Peninsula (Nov–Mar season).' },
-  SGS: { gatewayIata: 'USH', gatewayName: 'Ushuaia, Argentina', gatewayLat: -54.8433, gatewayLon: -68.2958, vessel: 'Polar Expedition Vessel across the South Atlantic', seaHours: 84, note: 'No airstrip exists on South Georgia—visitors sail ~3.5 days by expedition ship from Ushuaia or the Falkland Islands.' },
-  PCN: { gatewayIata: 'PPT', gatewayName: 'Tahiti (Papeete), French Polynesia', gatewayLat: -17.5537, gatewayLon: -149.6069, vessel: 'Regional flight to Mangareva + MV Silver Supporter Supply Ship', seaHours: 36, note: 'Pitcairn has no airport! Fly to Tahiti, hop to Mangareva in the Gambier Islands, then sail ~32 hours across the open South Pacific.' },
-  BVT: { gatewayIata: 'CPT', gatewayName: 'Cape Town, South Africa', gatewayLat: -33.9715, gatewayLon: 18.6021, vessel: 'Polar Research Vessel (Permit Only)', seaHours: 132, note: 'Earth’s most remote island is an uninhabited Norwegian nature reserve ~2,500 km southwest of Cape Town—accessible only by research ship + helicopter.' },
-  HMD: { gatewayIata: 'PER', gatewayName: 'Perth / Fremantle, Australia', gatewayLat: -31.9403, gatewayLon: 115.9672, vessel: 'Southern Ocean Research Vessel (Permit Only)', seaHours: 240, note: 'Uninhabited sub-Antarctic volcanic islands ~4,100 km southwest of Perth—reachable only by a 10-day Southern Ocean voyage with an Australian scientific permit.' },
-  ATF: { gatewayIata: 'JNB', gatewayName: 'Réunion Island (via Johannesburg / Paris)', gatewayLat: -20.8871, gatewayLon: 55.5103, vessel: 'French Polar Supply Ship Marion Dufresne', seaHours: 144, note: 'Only reachable aboard the French research/supply ship Marion Dufresne departing Réunion ~4 times a year.' },
-  UMI: { gatewayIata: 'HNL', gatewayName: 'Honolulu, Hawaii (HNL)', gatewayLat: 21.3187, gatewayLon: -157.9225, vessel: 'Chartered Wildlife Research Flight / Vessel (Permit Only)', seaHours: 48, note: 'Protected U.S. Pacific marine wildlife refuges—general tourism is closed; only researchers & conservation teams visit from Honolulu.' },
+  ATA: { gatewayIata: 'USH', gatewayName: 'Ushuaia, Argentina', vessel: 'Ice-Class Expedition Ship across the Drake Passage', seaHours: 48, note: 'Most travelers fly via Buenos Aires to Ushuaia ("End of the World") and sail ~2 days across the Drake Passage to the Antarctic Peninsula (Nov–Mar season).' },
+  SGS: { gatewayIata: 'USH', gatewayName: 'Ushuaia, Argentina', vessel: 'Polar Expedition Vessel across the South Atlantic', seaHours: 84, note: 'No airstrip exists on South Georgia—visitors sail ~3.5 days by expedition ship from Ushuaia or the Falkland Islands.' },
+  PCN: { gatewayIata: 'GMR', gatewayName: 'Mangareva (Gambier Islands), French Polynesia', vessel: 'MV Silver Supporter Supply Ship', seaHours: 32, note: 'Pitcairn has no airport! Fly via Tahiti (PPT) to Mangareva (GMR), then sail ~32 hours across the open South Pacific aboard the MV Silver Supporter.' },
+  TKL: { gatewayIata: 'APW', gatewayName: 'Apia, Samoa', vessel: 'MV Mataliki / Tokelau Passenger Ferry', seaHours: 28, note: 'Tokelau has no airport—travelers fly into Apia, Samoa (APW) and sail ~24–30 hours north to the atolls.' },
+  BVT: { gatewayIata: 'CPT', gatewayName: 'Cape Town, South Africa', vessel: 'Polar Research Vessel (Permit Only)', seaHours: 132, note: 'Earth’s most remote island is an uninhabited Norwegian nature reserve ~2,500 km southwest of Cape Town—accessible only by research ship + helicopter.' },
+  HMD: { gatewayIata: 'PER', gatewayName: 'Perth / Fremantle, Australia', vessel: 'Southern Ocean Research Vessel (Permit Only)', seaHours: 240, note: 'Uninhabited sub-Antarctic volcanic islands ~4,100 km southwest of Perth—reachable only by a 10-day Southern Ocean voyage with an Australian scientific permit.' },
+  ATF: { gatewayIata: 'RUN', gatewayName: 'Saint-Denis, Réunion Island', vessel: 'French Polar Supply Ship Marion Dufresne', seaHours: 144, note: 'Only reachable aboard the French research/supply ship Marion Dufresne departing Réunion ~4 times a year.' },
+  UMI: { gatewayIata: 'HNL', gatewayName: 'Honolulu, Hawaii', vessel: 'Chartered Wildlife Research Flight / Vessel (Permit Only)', seaHours: 48, note: 'Protected U.S. Pacific marine wildlife refuges—general tourism is closed; only researchers & conservation teams visit from Honolulu.' },
+  IOT: { gatewayIata: 'SIN', gatewayName: 'Singapore (Restricted Access)', vessel: 'Authorized Military / Scientific Charter Only', seaHours: 72, note: 'Diego Garcia is a restricted UK–US naval facility with no commercial public flights; general tourism is not permitted.' },
 };
 
 const QUICK_START_CITIES = [
   { label: 'New York', lat: 40.7128, lon: -74.006 },
+  { label: 'Denver', lat: 39.7392, lon: -104.9903 },
   { label: 'Los Angeles', lat: 34.0522, lon: -118.2437 },
-  { label: 'Chicago', lat: 41.8781, lon: -87.6298 },
   { label: 'London', lat: 51.5074, lon: -0.1278 },
   { label: 'Tokyo', lat: 35.6762, lon: 139.6503 },
   { label: 'Sydney', lat: -33.8688, lon: 151.2093 },
 ];
 
-// Remember user's last resolved origin across country switches in this session
+// Remember user's last resolved origin & lazy-loaded real commercial airline route graph
 let cachedUserOrigin = null;
+let flightGraphPromise = null;
+
+function loadFlightGraph() {
+  if (!flightGraphPromise) {
+    flightGraphPromise = fetch('data/flight-routes.json?v=1.22.0')
+      .then((res) => {
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        return res.json();
+      })
+      .catch((err) => {
+        flightGraphPromise = null;
+        throw err;
+      });
+  }
+  return flightGraphPromise;
+}
 
 function toRad(deg) {
   return (deg * Math.PI) / 180;
@@ -261,53 +184,234 @@ function formatDuration(totalMinutes) {
   return rem > 0 ? `${totalHrs} hr ${rem} min` : `${totalHrs} hr`;
 }
 
-function formatClockTime(dateObj) {
-  const now = new Date();
-  const sameDay = dateObj.toDateString() === now.toDateString();
-  const tomorrow = new Date(now);
-  tomorrow.setDate(now.getDate() + 1);
-  const isTomorrow = dateObj.toDateString() === tomorrow.toDateString();
-  const dayTag = sameDay
-    ? 'Today'
-    : isTomorrow
-      ? 'Tomorrow'
-      : dateObj.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
-  const timeStr = dateObj.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
-  return `${dayTag} at ${timeStr}`;
+function estimateFlightMinutes(distKm) {
+  const cruiseKmh = distKm < 900 ? 680 : distKm < 3200 ? 800 : 855;
+  return Math.round((distKm / cruiseKmh) * 60 + 35);
 }
 
-function nearestHub(lat, lon, excludeIata = null) {
+/**
+ * Find the best nearby commercial airport in the real 2,188-airport route graph.
+ * Prefers well-connected commercial hubs when a small regional strip is within the same metro area.
+ */
+function findNearestOriginAirport(graph, lat, lon) {
+  const candidates = [];
+  for (const [iata, info] of Object.entries(graph.airports)) {
+    const deg = Object.keys(graph.routes[iata] || {}).length;
+    if (deg < 2) continue;
+    const distKm = haversineKm(lat, lon, info[2], info[3]);
+    if (distKm <= 380) {
+      candidates.push({ iata, city: info[0], country: info[1], lat: info[2], lon: info[3], distKm, deg });
+    }
+  }
+  if (!candidates.length) {
+    // Fallback: closest commercial airport anywhere on Earth
+    let best = null;
+    for (const [iata, info] of Object.entries(graph.airports)) {
+      const deg = Object.keys(graph.routes[iata] || {}).length;
+      if (deg < 1) continue;
+      const distKm = haversineKm(lat, lon, info[2], info[3]);
+      if (!best || distKm < best.distKm) {
+        best = { iata, city: info[0], country: info[1], lat: info[2], lon: info[3], distKm, deg };
+      }
+    }
+    return best;
+  }
+  // Prefer major commercial airport within reasonable drive over tiny 2-route commuter fields
+  candidates.sort((a, b) => {
+    const scoreA = a.distKm - Math.min(a.deg, 60) * 1.1;
+    const scoreB = b.distKm - Math.min(b.deg, 60) * 1.1;
+    return scoreA - scoreB;
+  });
+  return candidates[0];
+}
+
+/**
+ * Resolve the destination's real commercial IATA airport in the route graph.
+ */
+function findDestinationAirport(graph, dest, country) {
+  const micro = MICROSTATE_GROUND_TRANSFERS[country.iso3];
+  if (micro && graph.airports[micro.fromIata]) {
+    const info = graph.airports[micro.fromIata];
+    return { iata: micro.fromIata, city: info[0], country: info[1], lat: info[2], lon: info[3] };
+  }
+  const override = DESTINATION_AIRPORT_OVERRIDES[country.iso3];
+  if (override && graph.airports[override]) {
+    const info = graph.airports[override];
+    return { iata: override, city: info[0], country: info[1], lat: info[2], lon: info[3] };
+  }
+  // Check country's listed airports in priority order
+  for (const ap of country.airports?.list || []) {
+    if (ap.iata && graph.airports[ap.iata]) {
+      const info = graph.airports[ap.iata];
+      return { iata: ap.iata, city: info[0], country: info[1], lat: info[2], lon: info[3] };
+    }
+  }
+  // Nearest commercial airport to destination coordinates
   let best = null;
-  let bestDist = Infinity;
-  for (const h of WORLD_AIRPORT_HUBS) {
-    if (excludeIata && h[0] === excludeIata) continue;
-    const d = haversineKm(lat, lon, h[3], h[4]);
-    if (d < bestDist) {
-      bestDist = d;
-      best = { iata: h[0], city: h[1], country: h[2], lat: h[3], lon: h[4], isSuperHub: h[5], distKm: d };
+  for (const [iata, info] of Object.entries(graph.airports)) {
+    const distKm = haversineKm(dest.lat, dest.lon, info[2], info[3]);
+    if (!best || distKm < best.distKm) {
+      best = { iata, city: info[0], country: info[1], lat: info[2], lon: info[3], distKm };
     }
   }
   return best;
 }
 
-function bestConnectingHub(origHub, destLat, destLon, destIata) {
-  const directKm = haversineKm(origHub.lat, origHub.lon, destLat, destLon);
-  let best = null;
-  let bestScore = Infinity;
-  for (const h of WORLD_AIRPORT_HUBS) {
-    if (!h[5]) continue; // Super-hubs only
-    if (h[0] === origHub.iata || h[0] === destIata) continue;
-    const d1 = haversineKm(origHub.lat, origHub.lon, h[3], h[4]);
-    const d2 = haversineKm(h[3], h[4], destLat, destLon);
-    // Avoid hopping to a hub that's basically right on top of origin or destination
-    if (d1 < 500 || d2 < 450) continue;
-    const total = d1 + d2;
-    if (total < bestScore && total < directKm * 1.42) {
-      bestScore = total;
-      best = { iata: h[0], city: h[1], country: h[2], lat: h[3], lon: h[4], leg1Km: d1, leg2Km: d2 };
+/**
+ * Real shortest-path Dijkstra over published nonstop commercial airline routes.
+ * Finds actual 1-, 2-, 3-, 4-, or 5-flight itineraries minimizing total flight + layover time.
+ */
+function findRealFlightPath(graph, srcIata, dstIata) {
+  if (!srcIata || !dstIata || srcIata === dstIata) return null;
+  if (!graph.airports[srcIata] || !graph.airports[dstIata]) return null;
+
+  const dist = new Map([[srcIata, 0]]);
+  const prev = new Map();
+  const hopsMap = new Map([[srcIata, 0]]);
+  const visited = new Set();
+
+  // Lightweight binary min-heap for fast browser Dijkstra (~5–15 ms over 2,188 nodes!)
+  const heap = [[0, 0, srcIata]];
+  const push = (item) => {
+    heap.push(item);
+    let i = heap.length - 1;
+    while (i > 0) {
+      const p = (i - 1) >> 1;
+      if (heap[p][0] <= heap[i][0]) break;
+      [heap[p], heap[i]] = [heap[i], heap[p]];
+      i = p;
+    }
+  };
+  const pop = () => {
+    const top = heap[0];
+    const last = heap.pop();
+    if (heap.length > 0) {
+      heap[0] = last;
+      let i = 0;
+      const n = heap.length;
+      while (true) {
+        let smallest = i;
+        const l = 2 * i + 1;
+        const r = 2 * i + 2;
+        if (l < n && heap[l][0] < heap[smallest][0]) smallest = l;
+        if (r < n && heap[r][0] < heap[smallest][0]) smallest = r;
+        if (smallest === i) break;
+        [heap[i], heap[smallest]] = [heap[smallest], heap[i]];
+        i = smallest;
+      }
+    }
+    return top;
+  };
+
+  while (heap.length > 0) {
+    const [cost, hops, u] = pop();
+    if (visited.has(u)) continue;
+    visited.add(u);
+    if (u === dstIata) break;
+    if (hops >= 5) continue;
+
+    const uInfo = graph.airports[u];
+    const neighbors = graph.routes[u];
+    if (!neighbors) continue;
+
+    for (const v of Object.keys(neighbors)) {
+      if (visited.has(v)) continue;
+      const vInfo = graph.airports[v];
+      if (!vInfo) continue;
+      const legKm = haversineKm(uInfo[2], uInfo[3], vInfo[2], vInfo[3]);
+      const legMin = estimateFlightMinutes(legKm);
+      // Realistic connection penalty so routing prefers fewest stops unless detour is huge
+      const layoverPenalty = hops > 0 ? 165 : 0;
+      const nextCost = cost + legMin + layoverPenalty;
+      if (nextCost < (dist.get(v) ?? Infinity)) {
+        dist.set(v, nextCost);
+        prev.set(v, u);
+        hopsMap.set(v, hops + 1);
+        push([nextCost, hops + 1, v]);
+      }
     }
   }
-  return best;
+
+  if (!prev.has(dstIata)) return null;
+  const path = [];
+  let cur = dstIata;
+  while (cur) {
+    path.push(cur);
+    cur = prev.get(cur);
+  }
+  path.reverse();
+  return path;
+}
+
+/**
+ * Convert a verified airport path [A, B, C, D] into detailed flight + layover leg objects
+ * with REAL operating carrier names and EVERY layover explicitly listed (ZERO fake clock times!).
+ */
+function buildFlightSegmentsFromPath(graph, path, unitSystem) {
+  const legs = [];
+  let totalFlightMin = 0;
+  let totalLayoverMin = 0;
+  let totalFlightKm = 0;
+  const layoverAirports = [];
+
+  for (let i = 0; i < path.length - 1; i++) {
+    const fromCode = path[i];
+    const toCode = path[i + 1];
+    const fromInfo = graph.airports[fromCode];
+    const toInfo = graph.airports[toCode];
+    const legKm = haversineKm(fromInfo[2], fromInfo[3], toInfo[2], toInfo[3]);
+    const legMin = estimateFlightMinutes(legKm);
+    totalFlightMin += legMin;
+    totalFlightKm += legKm;
+
+    const carrierCodes = graph.routes[fromCode]?.[toCode] || [];
+    const carrierNames = carrierCodes
+      .map((c) => graph.airlines[c] || c)
+      .filter(Boolean)
+      .slice(0, 3);
+    const carrierLine = carrierNames.length
+      ? `Published carrier${carrierNames.length > 1 ? 's' : ''}: ${carrierNames.join(', ')}`
+      : 'Published commercial corridor';
+
+    const flightNum = i + 1;
+    const labelPrefix = path.length === 2 ? 'Nonstop Flight' : `Flight ${flightNum} of ${path.length - 1}`;
+
+    legs.push({
+      kind: 'flight',
+      icon: '✈️',
+      title: `${labelPrefix}: ${fromCode} (${fromInfo[0]}) → ${toCode} (${toInfo[0]})`,
+      detail: `${carrierLine} • ~${formatDuration(legMin)} flying time (${formatDistance(legKm, unitSystem)})`,
+    });
+
+    // Insert an explicit, clearly highlighted Layover card between EVERY consecutive pair of flights!
+    if (i < path.length - 2) {
+      const nextCode = path[i + 2];
+      const nextInfo = graph.airports[nextCode];
+      const isDomesticTransfer = fromInfo[1] === toInfo[1] && toInfo[1] === nextInfo[1];
+      const estLayoverMin = isDomesticTransfer ? 105 : 150;
+      const layoverRange = isDomesticTransfer ? '1.5–2.5 hr' : '2–3.5 hr';
+      totalLayoverMin += estLayoverMin;
+      layoverAirports.push(`${toInfo[0]} (${toCode})`);
+
+      legs.push({
+        kind: 'layover',
+        icon: '⏱️',
+        title: `Layover ${i + 1} in ${toInfo[0]}, ${toInfo[1]} (${toCode})`,
+        detail: `Plan ~${layoverRange} for ${isDomesticTransfer ? 'domestic connection & gate change' : 'international transfer, security & customs'} — check live schedules below for exact connection times`,
+      });
+    }
+  }
+
+  return {
+    legs,
+    flightCount: path.length - 1,
+    layoverCount: Math.max(0, path.length - 2),
+    layoverAirports,
+    totalFlightMin,
+    totalLayoverMin,
+    totalDurationMin: totalFlightMin + totalLayoverMin,
+    totalFlightKm,
+  };
 }
 
 function getDestinationInfo(country) {
@@ -380,7 +484,6 @@ async function fetchOsrmDrivingRoute(oLat, oLon, dLat, dLon) {
     const durationMin = route.duration / 60;
     const rawSteps = route.legs?.[0]?.steps || [];
 
-    // Summarize steps into clean major highways, ferries & key turns (6-9 readable legs)
     const keySteps = [];
     let hasFerry = false;
     for (const s of rawSteps) {
@@ -401,7 +504,6 @@ async function fetchOsrmDrivingRoute(oLat, oLon, dLat, dLon) {
         continue;
       }
 
-      // Keep departure + major highway/road segments (ignore tiny 200m local turns on long trips)
       const minKeepKm = distKm > 400 ? 15 : distKm > 80 ? 4 : 0.8;
       if (keySteps.length === 0 || sKm >= minKeepKm) {
         const prev = keySteps[keySteps.length - 1];
@@ -423,7 +525,6 @@ async function fetchOsrmDrivingRoute(oLat, oLon, dLat, dLon) {
       }
     }
 
-    // Trim to most significant 7 legs if very long
     const summarized = keySteps.length > 7
       ? [
           keySteps[0],
@@ -442,122 +543,89 @@ async function fetchOsrmDrivingRoute(oLat, oLon, dLat, dLon) {
 }
 
 /**
- * Compute realistic soonest-leaving commercial flight itinerary based on user's current local time.
+ * Compute real multi-hop commercial flight itinerary from the published airline route graph.
+ * Shows ALL flights (1, 2, 3, 4+) and EVERY layover — never fabricates departure clock times!
  */
-function buildFlightItinerary(origin, dest, country) {
-  const origHub = nearestHub(origin.lat, origin.lon);
+function buildFlightItinerary(graph, origin, dest, country, unitSystem) {
+  if (!graph || country.iso3 === 'CRM') return null;
+
+  const origAp = findNearestOriginAirport(graph, origin.lat, origin.lon);
+  const destAp = findDestinationAirport(graph, dest, country);
+  if (!origAp || !destAp) return null;
+
+  const directKm = haversineKm(origAp.lat, origAp.lon, destAp.lat, destAp.lon);
+  if (origAp.iata === destAp.iata || directKm < 140) return null;
+
+  const path = findRealFlightPath(graph, origAp.iata, destAp.iata);
+  if (!path) return null;
+
   const micro = MICROSTATE_GROUND_TRANSFERS[country.iso3];
-  const destIata = micro ? micro.fromIata : (dest.airport?.iata || nearestHub(dest.lat, dest.lon)?.iata || 'INT');
   const destAirportLabel = micro
     ? micro.fromCity
-    : dest.airport
-      ? `${dest.airport.name} (${dest.airport.iata})`
-      : `${dest.city} International Airport`;
+    : `${destAp.city} (${destAp.iata})`;
 
-  const directKm = haversineKm(origHub.lat, origHub.lon, dest.lat, dest.lon);
-  const sameAirport = origHub.iata === destIata || directKm < 140;
-  if (sameAirport) return null;
-
-  const isInternational = origin.countryCode && country.iso2 && origin.countryCode.toUpperCase() !== country.iso2.toUpperCase();
-  const minCheckinMins = isInternational ? 165 : 115;
-
-  // Soonest realistic commercial departure snapped to 15-min slot (avoiding 1 AM–5:30 AM curfew dead-zone)
-  const soonest = new Date(Date.now() + minCheckinMins * 60000);
-  soonest.setMinutes(Math.ceil(soonest.getMinutes() / 15) * 15, 0, 0);
-  if (soonest.getHours() >= 1 && soonest.getHours() < 5) {
-    soonest.setHours(6, 15, 0, 0);
-  }
-
-  // Decide direct vs 1-stop connecting itinerary realistically
-  const needsConnection =
-    directKm > 10200
-    || (!origHub.isSuperHub && directKm > 4600)
-    || (country.region === 'Oceania' && directKm > 6200)
-    || (country.region === 'Africa' && directKm > 6800);
-
-  const hub = needsConnection ? bestConnectingHub(origHub, dest.lat, dest.lon, destIata) : null;
   const legs = [];
-  let cursor = new Date(soonest.getTime());
 
-  // Airport access leg if user is > 15 km from nearest hub
-  if (origHub.distKm > 18) {
+  // Airport access leg if user is > 18 km from nearest commercial airport
+  if (origAp.distKm > 18) {
     legs.push({
+      kind: 'ground',
       icon: '🚗',
-      title: `Transfer to ${origHub.city} Airport (${origHub.iata})`,
-      detail: `${Math.round(origHub.distKm)} km (~${formatDuration((origHub.distKm / 65) * 60)} drive / rail)`,
+      title: `Airport Access to ${origAp.city} (${origAp.iata})`,
+      detail: `${formatDistance(origAp.distKm, unitSystem)} (~${formatDuration((origAp.distKm / 65) * 60)} drive / rail)`,
     });
   }
 
-  let totalFlightMin = 0;
-  if (hub) {
-    const leg1Min = Math.round((hub.leg1Km / 840) * 60 + 38);
-    const layoverMin = 115; // Realistic 1h 55m international transfer
-    const leg2Min = Math.round((hub.leg2Km / 840) * 60 + 38);
-    totalFlightMin = leg1Min + layoverMin + leg2Min;
+  const segs = buildFlightSegmentsFromPath(graph, path, unitSystem);
+  legs.push(...segs.legs);
 
-    const dep1 = new Date(cursor.getTime());
-    const arr1 = new Date(dep1.getTime() + leg1Min * 60000);
-    const dep2 = new Date(arr1.getTime() + layoverMin * 60000);
-    const arr2 = new Date(dep2.getTime() + leg2Min * 60000);
+  let totalDurationMin = segs.totalDurationMin;
 
-    legs.push({
-      icon: '✈️',
-      title: `Flight 1: ${origHub.iata} (${origHub.city}) → ${hub.iata} (${hub.city})`,
-      detail: `Departs ${formatClockTime(dep1)} • Est. ${formatDuration(leg1Min)}`,
-    });
-    legs.push({
-      icon: '⏱️',
-      title: `Connection in ${hub.city} (${hub.iata})`,
-      detail: `Est. ${formatDuration(layoverMin)} layover`,
-    });
-    legs.push({
-      icon: '✈️',
-      title: `Flight 2: ${hub.iata} → ${destIata} (${dest.city})`,
-      detail: `Departs ${formatClockTime(dep2)} • Est. ${formatDuration(leg2Min)} • Arrives ${formatClockTime(arr2)} (your local time)`,
-    });
-  } else {
-    const legMin = Math.round((directKm / 840) * 60 + 38);
-    totalFlightMin = legMin;
-    const dep = new Date(cursor.getTime());
-    const arr = new Date(dep.getTime() + legMin * 60000);
-    legs.push({
-      icon: '✈️',
-      title: `Nonstop / Direct Flight: ${origHub.iata} (${origHub.city}) → ${destIata}`,
-      detail: `Soonest est. departure ${formatClockTime(dep)} • ${formatDuration(legMin)} • Arrives ${formatClockTime(arr)} (your local time)`,
-    });
-  }
-
-  // Final transfer leg for microstates without airports (Vatican, Monaco, Andorra, Liechtenstein, San Marino)
+  // Final transfer leg for microstates / suspended-airspace rail gateways / standard airport transit
   if (micro) {
-    totalFlightMin += micro.mins;
+    totalDurationMin += micro.mins + 45;
     legs.push({
+      kind: 'layover',
+      icon: '⏱️',
+      title: `Airport Arrival & Customs Transfer at ${micro.fromCity}`,
+      detail: 'Plan ~45–60 min for baggage claim, passport control & boarding onward ground transit',
+    });
+    legs.push({
+      kind: 'ground',
       icon: micro.mode,
       title: `${micro.label} → ${dest.city}`,
       detail: `Est. ${formatDuration(micro.mins)} • ${micro.note}`,
     });
   } else {
     legs.push({
+      kind: 'ground',
       icon: '🚆',
-      title: `Airport Rail / Shuttle from ${destAirportLabel} to central ${dest.city}`,
-      detail: 'Est. 30–50 min local transit',
+      title: `Local Transit from ${destAirportLabel} to central ${dest.city}`,
+      detail: 'Est. 30–50 min airport rail, bus, or taxi',
     });
   }
 
-  // Live Google Flights search URL pre-filled with origin -> destination
-  const dateIso = soonest.toISOString().slice(0, 10);
-  const flightsUrl = `https://www.google.com/travel/flights?q=${encodeURIComponent(`Flights from ${origHub.iata} to ${destIata} on ${dateIso}`)}`;
+  const flightsUrl = `https://www.google.com/travel/flights?q=${encodeURIComponent(`Flights from ${origAp.iata} to ${destAp.iata}`)}`;
+  const connectionsUrl = `https://www.flightconnections.com/flights-from-${origAp.iata.toLowerCase()}-to-${destAp.iata.toLowerCase()}`;
+
+  const stopsLabel = segs.layoverCount === 0
+    ? '1 flight (Nonstop)'
+    : `${segs.flightCount} flights • ${segs.layoverCount} ${segs.layoverCount === 1 ? 'layover' : 'layovers'}`;
 
   return {
-    origIata: origHub.iata,
-    origCity: origHub.city,
-    destIata,
+    origIata: origAp.iata,
+    origCity: origAp.city,
+    destIata: destAp.iata,
     destAirportLabel,
     directKm,
-    totalDurationMin: totalFlightMin,
-    soonestLabel: formatClockTime(soonest),
-    stopsLabel: hub ? `1 stop via ${hub.city} (${hub.iata})` : 'Nonstop / Direct corridor',
+    flightCount: segs.flightCount,
+    layoverCount: segs.layoverCount,
+    layoverAirports: segs.layoverAirports,
+    totalDurationMin,
+    stopsLabel,
     legs,
     flightsUrl,
+    connectionsUrl,
   };
 }
 
@@ -587,7 +655,6 @@ function buildRailFerryOption(origin, dest, country, drivingRoute, directKm) {
     || country.iso3 === 'JPN'
     || country.iso3 === 'TWN';
 
-  // Estimate realistic rail + ferry transit speed
   const avgRailKmh = isEastAsia ? 210 : isEuroOrigin ? 145 : 95;
   const railMin = Math.round(((directKm * 1.18) / avgRailKmh) * 60 + (involvesIslandFerry ? 90 : 35));
   const legs = [];
@@ -630,38 +697,81 @@ function buildRailFerryOption(origin, dest, country, drivingRoute, directKm) {
 }
 
 /**
- * Build Expedition itinerary for Antarctica, Pitcairn, Bouvet, South Georgia, etc.
+ * Build Expedition itinerary for Antarctica, Pitcairn, Tokelau, Bouvet, South Georgia, etc.
+ * Reuses the REAL commercial airline graph to display EVERY flight & layover to the embarkation port!
  */
-function buildExpeditionItinerary(origin, country, unitSystem) {
+function buildExpeditionItinerary(graph, origin, country, unitSystem) {
   const exp = EXPEDITION_DESTINATIONS[country.iso3];
   if (!exp) return null;
-  const origHub = nearestHub(origin.lat, origin.lon);
-  const flightKm = haversineKm(origHub.lat, origHub.lon, exp.gatewayLat, exp.gatewayLon);
-  const flightMin = Math.round((flightKm / 830) * 60 + 95);
-  const soonest = new Date(Date.now() + 180 * 60000);
-  soonest.setMinutes(Math.ceil(soonest.getMinutes() / 15) * 15, 0, 0);
-  const dateIso = soonest.toISOString().slice(0, 10);
-  const flightsUrl = `https://www.google.com/travel/flights?q=${encodeURIComponent(`Flights from ${origHub.iata} to ${exp.gatewayIata} on ${dateIso}`)}`;
+
+  const origAp = graph ? findNearestOriginAirport(graph, origin.lat, origin.lon) : null;
+  const legs = [];
+  let airDurationMin = 0;
+  let flightSummary = '';
+
+  if (origAp && graph?.airports[exp.gatewayIata] && origAp.iata !== exp.gatewayIata) {
+    if (origAp.distKm > 18) {
+      legs.push({
+        kind: 'ground',
+        icon: '🚗',
+        title: `Airport Access to ${origAp.city} (${origAp.iata})`,
+        detail: `${formatDistance(origAp.distKm, unitSystem)} (~${formatDuration((origAp.distKm / 65) * 60)} drive / rail)`,
+      });
+    }
+    const path = findRealFlightPath(graph, origAp.iata, exp.gatewayIata);
+    if (path) {
+      const segs = buildFlightSegmentsFromPath(graph, path, unitSystem);
+      legs.push(...segs.legs);
+      airDurationMin = segs.totalDurationMin;
+      flightSummary = `${segs.flightCount} ${segs.flightCount === 1 ? 'flight' : 'flights'} (${segs.layoverCount} ${segs.layoverCount === 1 ? 'layover' : 'layovers'}) + Vessel`;
+    }
+  }
+
+  legs.push({
+    kind: 'layover',
+    icon: '⏱️',
+    title: `Port Embarkation Stay in ${exp.gatewayName} (${exp.gatewayIata})`,
+    detail: 'Plan at least 1 overnight stay before vessel embarkation for weather buffers & port check-in',
+  });
+  legs.push({
+    kind: 'sea',
+    icon: '🚢',
+    title: exp.vessel,
+    detail: `Est. ${formatDuration(exp.seaHours * 60)} ocean voyage to ${country.name}`,
+  });
+
+  const origCode = origAp?.iata || 'JFK';
+  const flightsUrl = `https://www.google.com/travel/flights?q=${encodeURIComponent(`Flights from ${origCode} to ${exp.gatewayIata}`)}`;
 
   return {
     gatewayName: exp.gatewayName,
     gatewayIata: exp.gatewayIata,
-    totalDurationMin: flightMin + exp.seaHours * 60,
+    totalDurationMin: airDurationMin + 12 * 60 + exp.seaHours * 60,
+    flightSummary: flightSummary || 'Air + Expedition Vessel',
     note: exp.note,
     flightsUrl,
-    legs: [
-      {
-        icon: '✈️',
-        title: `Fly from ${origHub.city} (${origHub.iata}) → ${exp.gatewayName} (${exp.gatewayIata})`,
-        detail: `Soonest est. departure ${formatClockTime(soonest)} • ${formatDistance(flightKm, unitSystem)} (~${formatDuration(flightMin)} incl. connections)`,
-      },
-      {
-        icon: '🚢',
-        title: exp.vessel,
-        detail: `Est. ${formatDuration(exp.seaHours * 60)} ocean voyage to ${country.name}`,
-      },
-    ],
+    legs,
   };
+}
+
+function renderLegList(legs) {
+  return `
+    <ol class="travel-legs">
+      ${legs
+        .map(
+          (leg) => `
+            <li class="travel-leg${leg.kind === 'layover' ? ' is-layover' : ''}">
+              <span class="travel-leg-icon" aria-hidden="true">${leg.icon}</span>
+              <div>
+                <div class="travel-leg-title">${escapeHtml(leg.title)}</div>
+                <div class="travel-leg-detail">${escapeHtml(leg.detail)}</div>
+              </div>
+            </li>
+          `
+        )
+        .join('')}
+    </ol>
+  `;
 }
 
 /**
@@ -676,7 +786,7 @@ export function mountTravelPlanner({ rootEl, country, unitSystem }) {
       <div class="travel-intro">
         <p class="travel-lead">
           Want to see how you&rsquo;d actually get to <strong>${escapeHtml(dest.city)}, ${escapeHtml(country.name)}</strong>?
-          Share your location (or pick a starting city) to get approximate driving directions, the soonest realistic flight itinerary, or a combined train &amp; ferry route!
+          Share your location (or pick a starting city) to see real published multi-stop airline connections with every layover, approximate driving directions, or rail &amp; ferry routes!
         </p>
         <div class="travel-launch-row">
           <button type="button" id="travel-geolocate-btn" class="travel-primary-btn">
@@ -693,7 +803,7 @@ export function mountTravelPlanner({ rootEl, country, unitSystem }) {
         <div class="travel-manual-wrap">
           <span class="travel-manual-label">Or start from any city:</span>
           <form id="travel-city-form" class="travel-city-form">
-            <input id="travel-city-input" type="text" placeholder="e.g. Denver, Toronto, London, Tokyo..." aria-label="Starting city" />
+            <input id="travel-city-input" type="text" placeholder="e.g. Denver, Boise, Toronto, London, Tokyo..." aria-label="Starting city" />
             <button type="submit" class="travel-go-btn">Route &rarr;</button>
           </form>
           <div class="travel-quick-chips">
@@ -719,7 +829,7 @@ export function mountTravelPlanner({ rootEl, country, unitSystem }) {
         showStatus('Location services are not available in this browser — enter a starting city below!', true);
         return;
       }
-      showStatus('📡 Finding your location and calculating the best route...');
+      showStatus('📡 Finding your location and routing across real airline networks...');
       navigator.geolocation.getCurrentPosition(
         async (pos) => {
           const lat = pos.coords.latitude;
@@ -741,7 +851,7 @@ export function mountTravelPlanner({ rootEl, country, unitSystem }) {
 
     rootEl.querySelector('#travel-cached-btn')?.addEventListener('click', async () => {
       if (cachedUserOrigin) {
-        showStatus(`🧭 Calculating route from ${cachedUserOrigin.label}...`);
+        showStatus(`🧭 Computing real multi-stop routes from ${cachedUserOrigin.label}...`);
         await computeAndRender(cachedUserOrigin);
       }
     });
@@ -750,11 +860,11 @@ export function mountTravelPlanner({ rootEl, country, unitSystem }) {
       e.preventDefault();
       const q = rootEl.querySelector('#travel-city-input')?.value?.trim();
       if (!q) return;
-      showStatus(`🔍 Finding "${q}" and calculating route...`);
+      showStatus(`🔍 Finding "${q}" and checking real commercial airline connections...`);
       try {
         const origin = await geocodeCityQuery(q);
         if (!origin) {
-          showStatus(`Could not find "${q}" — try a major city name like "Chicago" or "Paris".`, true);
+          showStatus(`Could not find "${q}" — try a major city name like "Denver", "Chicago", or "Paris".`, true);
           return;
         }
         cachedUserOrigin = origin;
@@ -769,7 +879,7 @@ export function mountTravelPlanner({ rootEl, country, unitSystem }) {
         const lat = parseFloat(chip.getAttribute('data-lat'));
         const lon = parseFloat(chip.getAttribute('data-lon'));
         const label = chip.getAttribute('data-label') || 'Selected City';
-        showStatus(`🧭 Calculating route from ${label}...`);
+        showStatus(`🧭 Computing real multi-stop routes from ${label}...`);
         const geo = await reverseGeocode(lat, lon);
         const origin = { lat, lon, label: geo.label || label, countryCode: geo.countryCode };
         cachedUserOrigin = origin;
@@ -781,6 +891,9 @@ export function mountTravelPlanner({ rootEl, country, unitSystem }) {
   async function computeAndRender(origin) {
     const directKm = haversineKm(origin.lat, origin.lon, dest.lat, dest.lon);
     const mapsBase = `https://www.google.com/maps/dir/?api=1&origin=${encodeURIComponent(`${origin.lat.toFixed(4)},${origin.lon.toFixed(4)}`)}&destination=${encodeURIComponent(`${dest.city}, ${country.name}`)}`;
+
+    // Load the real published airline route network in parallel with any OSRM road check
+    const graphPromise = loadFlightGraph().catch(() => null);
 
     // 1. Already right there!
     if (directKm < 35) {
@@ -807,40 +920,28 @@ export function mountTravelPlanner({ rootEl, country, unitSystem }) {
       return;
     }
 
-    // 2. Remote polar / uninhabited expedition destination
-    const expedition = buildExpeditionItinerary(origin, country, unitSystem);
+    const graph = await graphPromise;
+
+    // 2. Remote polar / supply-vessel / restricted expedition destination
+    const expedition = buildExpeditionItinerary(graph, origin, country, unitSystem);
     if (expedition) {
       rootEl.innerHTML = `
         <div class="travel-header-bar">
           <div>
             <div class="travel-route-title">🧭 ${escapeHtml(origin.label)} &rarr; ${escapeHtml(country.name)}</div>
-            <div class="travel-route-sub">Straight-line distance: ${escapeHtml(formatDistance(directKm, unitSystem))} • Combined Air + Expedition Vessel</div>
+            <div class="travel-route-sub">Straight-line distance: ${escapeHtml(formatDistance(directKm, unitSystem))} • ${escapeHtml(expedition.flightSummary)}</div>
           </div>
           <button type="button" id="travel-change-origin" class="travel-reset-btn">Change Start</button>
         </div>
         <div class="travel-option-card recommended">
           <div class="travel-opt-head">
-            <span class="travel-opt-badge">🚢 Combined Flight + Expedition Ship</span>
+            <span class="travel-opt-badge">🚢 Combined Flights + Expedition Vessel</span>
             <strong>Est. Total: ${escapeHtml(formatDuration(expedition.totalDurationMin))}</strong>
           </div>
           <p class="travel-opt-note">${escapeHtml(expedition.note)}</p>
-          <ol class="travel-legs">
-            ${expedition.legs
-              .map(
-                (leg) => `
-                  <li class="travel-leg">
-                    <span class="travel-leg-icon" aria-hidden="true">${leg.icon}</span>
-                    <div>
-                      <div class="travel-leg-title">${escapeHtml(leg.title)}</div>
-                      <div class="travel-leg-detail">${escapeHtml(leg.detail)}</div>
-                    </div>
-                  </li>
-                `
-              )
-              .join('')}
-          </ol>
+          ${renderLegList(expedition.legs)}
           <div class="travel-links-row">
-            <a class="travel-ext-link" href="${expedition.flightsUrl}" target="_blank" rel="noopener noreferrer">✈️ Check Live Flights to ${escapeHtml(expedition.gatewayIata)} &nearr;</a>
+            <a class="travel-ext-link primary" href="${expedition.flightsUrl}" target="_blank" rel="noopener noreferrer">✈️ Check Live Flights to ${escapeHtml(expedition.gatewayIata)} on Google Flights &nearr;</a>
           </div>
         </div>
       `;
@@ -848,7 +949,29 @@ export function mountTravelPlanner({ rootEl, country, unitSystem }) {
       return;
     }
 
-    // 3. Query real OSRM road driving route when within plausible driving distance (<= 4,200 km)
+    // 3. Suspended international aviation advisory (Crimea)
+    if (country.iso3 === 'CRM') {
+      rootEl.innerHTML = `
+        <div class="travel-header-bar">
+          <div>
+            <div class="travel-route-title">🧭 ${escapeHtml(origin.label)} &rarr; ${escapeHtml(country.name)}</div>
+            <div class="travel-route-sub">Straight-line distance: ${escapeHtml(formatDistance(directKm, unitSystem))}</div>
+          </div>
+          <button type="button" id="travel-change-origin" class="travel-reset-btn">Change Start</button>
+        </div>
+        <div class="travel-option-card">
+          <div class="travel-opt-head">
+            <span class="travel-opt-badge">⚠️ Commercial Flights Suspended</span>
+            <strong>No Active International Air Service</strong>
+          </div>
+          <p class="travel-opt-note">Simferopol International Airport (SIP) is closed to commercial aviation and international travel advisories advise against travel to Crimea due to the ongoing conflict.</p>
+        </div>
+      `;
+      rootEl.querySelector('#travel-change-origin')?.addEventListener('click', renderInitial);
+      return;
+    }
+
+    // 4. Query real OSRM road driving route when within plausible driving distance (<= 4,200 km)
     let driving = null;
     if (directKm <= 4200) {
       const osrm = await fetchOsrmDrivingRoute(origin.lat, origin.lon, dest.lat, dest.lon);
@@ -857,15 +980,15 @@ export function mountTravelPlanner({ rootEl, country, unitSystem }) {
       }
     }
 
-    const flight = buildFlightItinerary(origin, dest, country);
+    const flight = buildFlightItinerary(graph, origin, dest, country, unitSystem);
     const railFerry = buildRailFerryOption(origin, dest, country, driving, directKm);
 
     // Pick which mode to highlight as Recommended
     let recommendedMode = 'flight';
     if (driving && driving.durationMin <= 420) {
-      recommendedMode = 'driving'; // <= 7 hr drive -> Driving recommended!
+      recommendedMode = 'driving';
     } else if (railFerry && railFerry.durationMin <= 360) {
-      recommendedMode = 'rail'; // <= 6 hr high-speed train -> Rail recommended!
+      recommendedMode = 'rail';
     } else if (!flight && driving) {
       recommendedMode = 'driving';
     }
@@ -923,21 +1046,7 @@ export function mountTravelPlanner({ rootEl, country, unitSystem }) {
               <span class="travel-opt-badge">🚆 ${escapeHtml(railFerry.title)}${recommendedMode === 'rail' ? ' • Recommended' : ''}</span>
               <strong>Est. ${escapeHtml(formatDuration(railFerry.durationMin))}</strong>
             </div>
-            <ol class="travel-legs">
-              ${railFerry.legs
-                .map(
-                  (leg) => `
-                    <li class="travel-leg">
-                      <span class="travel-leg-icon" aria-hidden="true">${leg.icon}</span>
-                      <div>
-                        <div class="travel-leg-title">${escapeHtml(leg.title)}</div>
-                        <div class="travel-leg-detail">${escapeHtml(leg.detail)}</div>
-                      </div>
-                    </li>
-                  `
-                )
-                .join('')}
-            </ol>
+            ${renderLegList(railFerry.legs)}
             <div class="travel-links-row">
               <a class="travel-ext-link" href="${mapsBase}&travelmode=transit" target="_blank" rel="noopener noreferrer">🚆 Check Live Train &amp; Ferry Schedules &nearr;</a>
             </div>
@@ -946,36 +1055,23 @@ export function mountTravelPlanner({ rootEl, country, unitSystem }) {
       });
     }
 
-    // Soonest-Leaving Flight Itinerary card
+    // Real Published Airline Route Graph card (all flights + every layover, ZERO fake clock times!)
     if (flight) {
       cards.push({
         order: recommendedMode === 'flight' ? 0 : 1,
         html: `
           <div class="travel-option-card ${recommendedMode === 'flight' ? 'recommended' : ''}">
             <div class="travel-opt-head">
-              <span class="travel-opt-badge">✈️ Soonest Est. Flight Itinerary${recommendedMode === 'flight' ? ' • Fastest' : ''}</span>
-              <strong>${escapeHtml(formatDuration(flight.totalDurationMin))} • ${escapeHtml(flight.stopsLabel)}</strong>
+              <span class="travel-opt-badge">✈️ Published Airline Route${recommendedMode === 'flight' ? ' • Fastest' : ''}</span>
+              <strong>~${escapeHtml(formatDuration(flight.totalDurationMin))} • ${escapeHtml(flight.stopsLabel)}</strong>
             </div>
             <p class="travel-opt-note">
-              Estimated schedule based on your local clock (${escapeHtml(flight.soonestLabel)} earliest realistic check-in window from <strong>${escapeHtml(flight.origCity)} ${escapeHtml(flight.origIata)}</strong>).
+              Real multi-stop commercial flight path from <strong>${escapeHtml(flight.origCity)} (${escapeHtml(flight.origIata)})</strong> to <strong>${escapeHtml(flight.destAirportLabel)}</strong> using published airline routes. Check Google Flights below for live departure times, flight numbers &amp; exact layover windows.
             </p>
-            <ol class="travel-legs">
-              ${flight.legs
-                .map(
-                  (leg) => `
-                    <li class="travel-leg">
-                      <span class="travel-leg-icon" aria-hidden="true">${leg.icon}</span>
-                      <div>
-                        <div class="travel-leg-title">${escapeHtml(leg.title)}</div>
-                        <div class="travel-leg-detail">${escapeHtml(leg.detail)}</div>
-                      </div>
-                    </li>
-                  `
-                )
-                .join('')}
-            </ol>
+            ${renderLegList(flight.legs)}
             <div class="travel-links-row">
-              <a class="travel-ext-link primary" href="${flight.flightsUrl}" target="_blank" rel="noopener noreferrer">✈️ View Live Soonest Flights (${escapeHtml(flight.origIata)} &rarr; ${escapeHtml(flight.destIata)}) &nearr;</a>
+              <a class="travel-ext-link primary" href="${flight.flightsUrl}" target="_blank" rel="noopener noreferrer">✈️ Live Schedules on Google Flights (${escapeHtml(flight.origIata)} &rarr; ${escapeHtml(flight.destIata)}) &nearr;</a>
+              <a class="travel-ext-link" href="${flight.connectionsUrl}" target="_blank" rel="noopener noreferrer">🗺️ Route Map on FlightConnections &nearr;</a>
             </div>
           </div>
         `,

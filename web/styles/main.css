@@ -3068,6 +3068,21 @@ body.assistive-colors .microstate-pin.selected circle.pin-dot {
   border: 1px solid #e2e8f0;
 }
 
+.travel-leg.is-layover {
+  background: #fffbeb;
+  border: 1px dashed #f59e0b;
+  border-left: 4px solid #d97706;
+  margin-left: 10px;
+}
+
+.travel-leg.is-layover .travel-leg-title {
+  color: #92400e;
+}
+
+.travel-leg.is-layover .travel-leg-detail {
+  color: #78350f;
+}
+
 .travel-leg-icon {
   font-size: 1rem;
   line-height: 1.25;

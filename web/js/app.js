@@ -3,7 +3,7 @@
  * Zero-backend static web app optimized for S3 + CloudFront delivery.
  */
 
-import { renderCountryPanel, stopAllAudio } from './countryPanel.js?v=1.19.0';
+import { renderCountryPanel, stopAllAudio } from './countryPanel.js?v=1.22.0';
 import { escapeHtml, formatFriendlyDate, getExplorerRank } from './formatters.js?v=1.18.0';
 import { WorldMap } from './map.js?v=1.18.1';
 
