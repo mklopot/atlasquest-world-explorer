@@ -904,7 +904,7 @@ export function mountTravelPlanner({ rootEl, country, unitSystem }) {
             <div class="travel-route-title">📍 ${escapeHtml(origin.label)} &rarr; ${escapeHtml(dest.city)}</div>
             <div class="travel-route-sub">Straight-line distance: ${escapeHtml(formatDistance(directKm, unitSystem))}</div>
           </div>
-          <button type="button" id="travel-change-origin" class="travel-reset-btn">Change Start</button>
+          <button type="button" id="travel-change-origin" class="travel-reset-btn">Change Starting Point</button>
         </div>
         <div class="travel-option-card recommended">
           <div class="travel-opt-head">
@@ -932,7 +932,7 @@ export function mountTravelPlanner({ rootEl, country, unitSystem }) {
             <div class="travel-route-title">🧭 ${escapeHtml(origin.label)} &rarr; ${escapeHtml(country.name)}</div>
             <div class="travel-route-sub">Straight-line distance: ${escapeHtml(formatDistance(directKm, unitSystem))} • ${escapeHtml(expedition.flightSummary)}</div>
           </div>
-          <button type="button" id="travel-change-origin" class="travel-reset-btn">Change Start</button>
+          <button type="button" id="travel-change-origin" class="travel-reset-btn">Change Starting Point</button>
         </div>
         <div class="travel-option-card recommended">
           <div class="travel-opt-head">
@@ -958,7 +958,7 @@ export function mountTravelPlanner({ rootEl, country, unitSystem }) {
             <div class="travel-route-title">🧭 ${escapeHtml(origin.label)} &rarr; ${escapeHtml(country.name)}</div>
             <div class="travel-route-sub">Straight-line distance: ${escapeHtml(formatDistance(directKm, unitSystem))}</div>
           </div>
-          <button type="button" id="travel-change-origin" class="travel-reset-btn">Change Start</button>
+          <button type="button" id="travel-change-origin" class="travel-reset-btn">Change Starting Point</button>
         </div>
         <div class="travel-option-card">
           <div class="travel-opt-head">
@@ -1084,7 +1084,7 @@ export function mountTravelPlanner({ rootEl, country, unitSystem }) {
           <div class="travel-route-title">🧭 ${escapeHtml(origin.label)} &rarr; ${escapeHtml(dest.city)}, ${escapeHtml(country.name)}</div>
           <div class="travel-route-sub">Straight-line distance: ${escapeHtml(formatDistance(directKm, unitSystem))}</div>
         </div>
-        <button type="button" id="travel-change-origin" class="travel-reset-btn">Change Start</button>
+        <button type="button" id="travel-change-origin" class="travel-reset-btn">Change Starting Point</button>
       </div>
       <div class="travel-options-stack">
         ${cards.map((c) => c.html).join('')}
